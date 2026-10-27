@@ -8,6 +8,9 @@ import '../../features/acceso/pantalla_usuarios.dart';
 import '../../features/acceso/rol.dart';
 import '../../features/ajustes/pantalla_ajustes.dart';
 import '../../features/bitacora/pantalla_bitacora.dart';
+import '../../features/cierre/pantalla_cierre.dart';
+import '../../features/cierre/pantalla_detalle_cierre.dart';
+import '../../features/cierre/pantalla_nuevo_cierre.dart';
 import '../../features/compras/compras_repository.dart';
 import '../../features/compras/pantalla_compras.dart';
 import '../../features/compras/pantalla_detalle_compra.dart';
@@ -23,7 +26,6 @@ import '../../features/mas/pantalla_mas.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
 import '../../features/salidas/pantalla_nueva_salida.dart';
 import '../../features/salidas/pantalla_salidas.dart';
-import '../widgets/pantalla_proxima.dart';
 import 'esqueleto_app.dart';
 
 /// Rutas que solo puede abrir un administrador.
@@ -161,12 +163,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/cierre',
-                builder: (context, state) => const PantallaProxima(
-                  titulo: 'Cierre de la noche',
-                  icono: Icons.nightlife_outlined,
-                  mensaje: 'Aquí se hará el conteo al cerrar, el cálculo de '
-                      'lo vendido y el cuadre de caja (módulo 6).',
-                ),
+                builder: (context, state) => const PantallaCierre(),
+                routes: [
+                  GoRoute(
+                    path: 'nuevo',
+                    builder: (context, state) => const PantallaNuevoCierre(),
+                  ),
+                  GoRoute(
+                    path: ':cierreId',
+                    builder: (context, state) => PantallaDetalleCierre(
+                      cierreId: state.pathParameters['cierreId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

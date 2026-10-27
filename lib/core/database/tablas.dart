@@ -230,6 +230,83 @@ class Salidas extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Cierre de una noche: conteo final, lo vendido y el cuadre de caja.
+@DataClassName('Cierre')
+class Cierres extends Table with ColumnasSync {
+  /// La noche que se cierra (según la hora de corte).
+  DateTimeColumn get jornada => dateTime()();
+  DateTimeColumn get fecha => dateTime().clientDefault(DateTime.now)();
+  TextColumn get usuarioId => text().nullable()();
+
+  IntColumn get unidadesVendidas => integer()();
+
+  /// Lo vendido por el precio de venta de cada producto en ese momento.
+  IntColumn get ventasEsperadas => integer()();
+
+  /// Lo vendido por el costo de cada producto en ese momento.
+  IntColumn get costoVendido => integer()();
+
+  /// Dinero que entró, sumando todos los métodos de pago.
+  IntColumn get recaudado => integer()();
+
+  /// Recaudado menos ventas esperadas: negativo = faltante.
+  IntColumn get diferencia => integer()();
+
+  TextColumn get nota => text().nullable()();
+
+  /// Un cierre anulado se puede volver a hacer (corrección).
+  BoolColumn get anulado => boolean().withDefault(const Constant(false))();
+  TextColumn get motivoAnulacion => text().nullable()();
+  TextColumn get anuladoPor => text().nullable()();
+  DateTimeColumn get anuladoEn => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cómo quedó cada producto en un cierre. Guarda los precios del momento
+/// para que un cambio de precio no altere cierres pasados.
+@DataClassName('LineaCierre')
+class LineasCierre extends Table with ColumnasSync {
+  TextColumn get cierreId => text().references(Cierres, #id)();
+  TextColumn get productoId => text().references(Productos, #id)();
+
+  /// Inicial + entradas - salidas + ajustes = sistema.
+  IntColumn get stockInicial => integer()();
+  IntColumn get entradas => integer()();
+  IntColumn get salidas => integer()();
+  IntColumn get ajustes => integer()();
+  IntColumn get stockSistema => integer()();
+
+  IntColumn get contado => integer()();
+
+  /// Sistema - contado (si es positivo).
+  IntColumn get vendido => integer()();
+
+  /// Contado - sistema (si hubo más de lo esperado).
+  IntColumn get sobrante => integer()();
+
+  IntColumn get precioVenta => integer()();
+  IntColumn get costoUnitario => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Dinero recaudado en un cierre por cada método de pago.
+@DataClassName('RecaudoCierre')
+class RecaudosCierre extends Table with ColumnasSync {
+  TextColumn get cierreId => text().references(Cierres, #id)();
+  TextColumn get metodoPagoId => text().references(MetodosPago, #id)();
+
+  /// Nombre del método en ese momento (por si después lo renombran).
+  TextColumn get nombreMetodo => text()();
+  IntColumn get valor => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {

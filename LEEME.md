@@ -11,13 +11,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 3 · Productos e inventario inicial | Categorías, productos con precios, libro de movimientos, conteo de inventario y resumen en Inicio |
 | 4 · Proveedores y compras | Proveedores, compras por caja o unidad, costo promedio, devoluciones y anulaciones |
 | 5 · Salidas sin venta | Cortesías, roturas, consumo del personal y vencidos, con motivo y responsable |
+| 6 · Jornadas y cierre | Conteo al cerrar, cálculo de lo vendido, recaudo por método de pago, diferencia de caja, ganancia, corrección y compartir por WhatsApp o PDF |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-5
+cd $HOME\Downloads\70zo-modulo-6
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -72,6 +73,24 @@ El script guarda la versión anterior en Git, copia el código nuevo, regenera l
 - [ ] **Inicio** muestra "Salidas esta noche" con las unidades (y el costo, para el administrador).
 - [ ] La Bitácora muestra cada salida con productos, responsable y motivo.
 
+## Cómo saber que el Módulo 6 está terminado
+
+Prueba una noche completa:
+
+- [ ] Antes de empezar: productos creados, conteo inicial hecho y alguna compra o salida registrada.
+- [ ] Pestaña **Cierre → Cerrar la noche**: aparece la noche actual (y la anterior, si no se cerró).
+- [ ] Cuentas todos los productos. El botón no se activa hasta contarlos todos y muestra cuántos faltan.
+- [ ] Como empleado, el conteo es **a ciegas**: no se ve lo que dice la app. El administrador puede mostrarlo con un interruptor.
+- [ ] Escribes el dinero recaudado por cada método de pago.
+- [ ] **Revisar y cerrar** muestra el resumen: unidades vendidas, recaudado y, para el administrador, ventas, **diferencia** (faltante o sobrante) y ganancia.
+- [ ] Al confirmar, el stock queda igual a lo contado y en la ficha de cada producto aparece "Vendido en la noche".
+- [ ] Si cuentas más de lo que había, no lo toma como venta: aparece como "de más" y se ajusta el inventario.
+- [ ] El detalle del cierre muestra el desglose por producto: inicial + entradas − salidas + ajustes − contado = vendido.
+- [ ] **Compartir por WhatsApp** envía el resumen en texto y **Compartir PDF** envía el informe completo.
+- [ ] **Corregir cierre** (administrador) lo anula con motivo y deja cerrar la noche de nuevo. Solo se puede corregir el último cierre.
+- [ ] No deja cerrar dos veces la misma noche.
+- [ ] Cambias el precio de un producto: los cierres anteriores no cambian.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -83,6 +102,9 @@ El script guarda la versión anterior en Git, copia el código nuevo, regenera l
 | Compras, devoluciones y proveedores | Sí | No |
 | Registrar salidas sin venta | Sí | Sí |
 | Ver el valor de las salidas y anularlas | Sí | No |
+| Cerrar la noche (conteo y recaudo) | Sí | Sí, a ciegas |
+| Ver ventas, diferencia y ganancia del cierre | Sí | No |
+| Corregir cierres y compartirlos | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -93,7 +115,19 @@ El stock nunca se escribe a mano. Es la suma de los **movimientos** de cada prod
 - **Ajuste por conteo**: la diferencia en conteos posteriores.
 - **Compra** y **Devolución al proveedor** (módulo 4).
 - **Cortesía**, **Rotura**, **Consumo del personal** y **Vencido o dañado** (módulo 5).
-- **Vendido en la noche** (módulo 6).
+- **Vendido en la noche** (módulo 6), calculado al cerrar.
+
+## Cómo funciona el cierre
+
+Nadie registra ventas durante la noche. Al cerrar se cuenta lo que quedó y la app calcula:
+
+**Vendido = inicial + entradas − salidas + ajustes − contado**
+
+- **Ventas según el conteo** = lo vendido × precio de venta de cada producto.
+- **Diferencia** = dinero recaudado − ventas según el conteo. Si es negativa hay **faltante**: pudo ser un robo, una cortesía sin registrar o un error al cobrar.
+- **Ganancia bruta** = ventas − costo de lo vendido (costo promedio).
+
+Cada cierre guarda los precios y costos del momento: si después cambian, los cierres pasados no se alteran.
 
 Cada compra actualiza el **costo promedio ponderado**: si hay 10 botellas a $50.000 y llegan 10 a $60.000, el costo queda en $55.000. Con ese costo se calcula el valor del inventario y, más adelante, la ganancia de cada noche.
 
@@ -110,12 +144,13 @@ lib/
     inventario/             Categorías, productos, movimientos y conteo (Módulo 3)
     compras/                Proveedores, compras y devoluciones (Módulo 4)
     salidas/                Cortesías, roturas, consumo y vencidos (Módulo 5)
+    cierre/                 Cierre de la noche, cuadre y PDF (Módulo 6)
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio y salidas
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas y cierre
 ```
 
 ## Notas técnicas
 
-- Base de datos en la versión 5. Al actualizar se agregan las tablas nuevas sin perder datos.
+- Base de datos en la versión 6. Al actualizar se agregan las tablas nuevas sin perder datos.
 - Los valores en pesos se guardan como enteros, sin decimales.
 - Si cambias tablas en `lib/core/database/tablas.dart`, vuelve a generar el código con `dart run build_runner build --delete-conflicting-outputs`.

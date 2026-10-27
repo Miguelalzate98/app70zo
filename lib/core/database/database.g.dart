@@ -7327,6 +7327,2623 @@ class SalidasCompanion extends UpdateCompanion<Salida> {
   }
 }
 
+class $CierresTable extends Cierres with TableInfo<$CierresTable, Cierre> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CierresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _jornadaMeta = const VerificationMeta(
+    'jornada',
+  );
+  @override
+  late final GeneratedColumn<DateTime> jornada = GeneratedColumn<DateTime>(
+    'jornada',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<DateTime> fecha = GeneratedColumn<DateTime>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _usuarioIdMeta = const VerificationMeta(
+    'usuarioId',
+  );
+  @override
+  late final GeneratedColumn<String> usuarioId = GeneratedColumn<String>(
+    'usuario_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unidadesVendidasMeta = const VerificationMeta(
+    'unidadesVendidas',
+  );
+  @override
+  late final GeneratedColumn<int> unidadesVendidas = GeneratedColumn<int>(
+    'unidades_vendidas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ventasEsperadasMeta = const VerificationMeta(
+    'ventasEsperadas',
+  );
+  @override
+  late final GeneratedColumn<int> ventasEsperadas = GeneratedColumn<int>(
+    'ventas_esperadas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _costoVendidoMeta = const VerificationMeta(
+    'costoVendido',
+  );
+  @override
+  late final GeneratedColumn<int> costoVendido = GeneratedColumn<int>(
+    'costo_vendido',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recaudadoMeta = const VerificationMeta(
+    'recaudado',
+  );
+  @override
+  late final GeneratedColumn<int> recaudado = GeneratedColumn<int>(
+    'recaudado',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _diferenciaMeta = const VerificationMeta(
+    'diferencia',
+  );
+  @override
+  late final GeneratedColumn<int> diferencia = GeneratedColumn<int>(
+    'diferencia',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notaMeta = const VerificationMeta('nota');
+  @override
+  late final GeneratedColumn<String> nota = GeneratedColumn<String>(
+    'nota',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anuladoMeta = const VerificationMeta(
+    'anulado',
+  );
+  @override
+  late final GeneratedColumn<bool> anulado = GeneratedColumn<bool>(
+    'anulado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("anulado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _motivoAnulacionMeta = const VerificationMeta(
+    'motivoAnulacion',
+  );
+  @override
+  late final GeneratedColumn<String> motivoAnulacion = GeneratedColumn<String>(
+    'motivo_anulacion',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anuladoPorMeta = const VerificationMeta(
+    'anuladoPor',
+  );
+  @override
+  late final GeneratedColumn<String> anuladoPor = GeneratedColumn<String>(
+    'anulado_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anuladoEnMeta = const VerificationMeta(
+    'anuladoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> anuladoEn = GeneratedColumn<DateTime>(
+    'anulado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    jornada,
+    fecha,
+    usuarioId,
+    unidadesVendidas,
+    ventasEsperadas,
+    costoVendido,
+    recaudado,
+    diferencia,
+    nota,
+    anulado,
+    motivoAnulacion,
+    anuladoPor,
+    anuladoEn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cierres';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Cierre> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('jornada')) {
+      context.handle(
+        _jornadaMeta,
+        jornada.isAcceptableOrUnknown(data['jornada']!, _jornadaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jornadaMeta);
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    }
+    if (data.containsKey('usuario_id')) {
+      context.handle(
+        _usuarioIdMeta,
+        usuarioId.isAcceptableOrUnknown(data['usuario_id']!, _usuarioIdMeta),
+      );
+    }
+    if (data.containsKey('unidades_vendidas')) {
+      context.handle(
+        _unidadesVendidasMeta,
+        unidadesVendidas.isAcceptableOrUnknown(
+          data['unidades_vendidas']!,
+          _unidadesVendidasMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_unidadesVendidasMeta);
+    }
+    if (data.containsKey('ventas_esperadas')) {
+      context.handle(
+        _ventasEsperadasMeta,
+        ventasEsperadas.isAcceptableOrUnknown(
+          data['ventas_esperadas']!,
+          _ventasEsperadasMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ventasEsperadasMeta);
+    }
+    if (data.containsKey('costo_vendido')) {
+      context.handle(
+        _costoVendidoMeta,
+        costoVendido.isAcceptableOrUnknown(
+          data['costo_vendido']!,
+          _costoVendidoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_costoVendidoMeta);
+    }
+    if (data.containsKey('recaudado')) {
+      context.handle(
+        _recaudadoMeta,
+        recaudado.isAcceptableOrUnknown(data['recaudado']!, _recaudadoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recaudadoMeta);
+    }
+    if (data.containsKey('diferencia')) {
+      context.handle(
+        _diferenciaMeta,
+        diferencia.isAcceptableOrUnknown(data['diferencia']!, _diferenciaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diferenciaMeta);
+    }
+    if (data.containsKey('nota')) {
+      context.handle(
+        _notaMeta,
+        nota.isAcceptableOrUnknown(data['nota']!, _notaMeta),
+      );
+    }
+    if (data.containsKey('anulado')) {
+      context.handle(
+        _anuladoMeta,
+        anulado.isAcceptableOrUnknown(data['anulado']!, _anuladoMeta),
+      );
+    }
+    if (data.containsKey('motivo_anulacion')) {
+      context.handle(
+        _motivoAnulacionMeta,
+        motivoAnulacion.isAcceptableOrUnknown(
+          data['motivo_anulacion']!,
+          _motivoAnulacionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('anulado_por')) {
+      context.handle(
+        _anuladoPorMeta,
+        anuladoPor.isAcceptableOrUnknown(data['anulado_por']!, _anuladoPorMeta),
+      );
+    }
+    if (data.containsKey('anulado_en')) {
+      context.handle(
+        _anuladoEnMeta,
+        anuladoEn.isAcceptableOrUnknown(data['anulado_en']!, _anuladoEnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Cierre map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Cierre(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      jornada: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}jornada'],
+      )!,
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fecha'],
+      )!,
+      usuarioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}usuario_id'],
+      ),
+      unidadesVendidas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unidades_vendidas'],
+      )!,
+      ventasEsperadas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ventas_esperadas'],
+      )!,
+      costoVendido: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}costo_vendido'],
+      )!,
+      recaudado: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recaudado'],
+      )!,
+      diferencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diferencia'],
+      )!,
+      nota: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nota'],
+      ),
+      anulado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}anulado'],
+      )!,
+      motivoAnulacion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_anulacion'],
+      ),
+      anuladoPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anulado_por'],
+      ),
+      anuladoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}anulado_en'],
+      ),
+    );
+  }
+
+  @override
+  $CierresTable createAlias(String alias) {
+    return $CierresTable(attachedDatabase, alias);
+  }
+}
+
+class Cierre extends DataClass implements Insertable<Cierre> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+
+  /// La noche que se cierra (según la hora de corte).
+  final DateTime jornada;
+  final DateTime fecha;
+  final String? usuarioId;
+  final int unidadesVendidas;
+
+  /// Lo vendido por el precio de venta de cada producto en ese momento.
+  final int ventasEsperadas;
+
+  /// Lo vendido por el costo de cada producto en ese momento.
+  final int costoVendido;
+
+  /// Dinero que entró, sumando todos los métodos de pago.
+  final int recaudado;
+
+  /// Recaudado menos ventas esperadas: negativo = faltante.
+  final int diferencia;
+  final String? nota;
+
+  /// Un cierre anulado se puede volver a hacer (corrección).
+  final bool anulado;
+  final String? motivoAnulacion;
+  final String? anuladoPor;
+  final DateTime? anuladoEn;
+  const Cierre({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.jornada,
+    required this.fecha,
+    this.usuarioId,
+    required this.unidadesVendidas,
+    required this.ventasEsperadas,
+    required this.costoVendido,
+    required this.recaudado,
+    required this.diferencia,
+    this.nota,
+    required this.anulado,
+    this.motivoAnulacion,
+    this.anuladoPor,
+    this.anuladoEn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['jornada'] = Variable<DateTime>(jornada);
+    map['fecha'] = Variable<DateTime>(fecha);
+    if (!nullToAbsent || usuarioId != null) {
+      map['usuario_id'] = Variable<String>(usuarioId);
+    }
+    map['unidades_vendidas'] = Variable<int>(unidadesVendidas);
+    map['ventas_esperadas'] = Variable<int>(ventasEsperadas);
+    map['costo_vendido'] = Variable<int>(costoVendido);
+    map['recaudado'] = Variable<int>(recaudado);
+    map['diferencia'] = Variable<int>(diferencia);
+    if (!nullToAbsent || nota != null) {
+      map['nota'] = Variable<String>(nota);
+    }
+    map['anulado'] = Variable<bool>(anulado);
+    if (!nullToAbsent || motivoAnulacion != null) {
+      map['motivo_anulacion'] = Variable<String>(motivoAnulacion);
+    }
+    if (!nullToAbsent || anuladoPor != null) {
+      map['anulado_por'] = Variable<String>(anuladoPor);
+    }
+    if (!nullToAbsent || anuladoEn != null) {
+      map['anulado_en'] = Variable<DateTime>(anuladoEn);
+    }
+    return map;
+  }
+
+  CierresCompanion toCompanion(bool nullToAbsent) {
+    return CierresCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      jornada: Value(jornada),
+      fecha: Value(fecha),
+      usuarioId: usuarioId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usuarioId),
+      unidadesVendidas: Value(unidadesVendidas),
+      ventasEsperadas: Value(ventasEsperadas),
+      costoVendido: Value(costoVendido),
+      recaudado: Value(recaudado),
+      diferencia: Value(diferencia),
+      nota: nota == null && nullToAbsent ? const Value.absent() : Value(nota),
+      anulado: Value(anulado),
+      motivoAnulacion: motivoAnulacion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoAnulacion),
+      anuladoPor: anuladoPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anuladoPor),
+      anuladoEn: anuladoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anuladoEn),
+    );
+  }
+
+  factory Cierre.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Cierre(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      jornada: serializer.fromJson<DateTime>(json['jornada']),
+      fecha: serializer.fromJson<DateTime>(json['fecha']),
+      usuarioId: serializer.fromJson<String?>(json['usuarioId']),
+      unidadesVendidas: serializer.fromJson<int>(json['unidadesVendidas']),
+      ventasEsperadas: serializer.fromJson<int>(json['ventasEsperadas']),
+      costoVendido: serializer.fromJson<int>(json['costoVendido']),
+      recaudado: serializer.fromJson<int>(json['recaudado']),
+      diferencia: serializer.fromJson<int>(json['diferencia']),
+      nota: serializer.fromJson<String?>(json['nota']),
+      anulado: serializer.fromJson<bool>(json['anulado']),
+      motivoAnulacion: serializer.fromJson<String?>(json['motivoAnulacion']),
+      anuladoPor: serializer.fromJson<String?>(json['anuladoPor']),
+      anuladoEn: serializer.fromJson<DateTime?>(json['anuladoEn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'jornada': serializer.toJson<DateTime>(jornada),
+      'fecha': serializer.toJson<DateTime>(fecha),
+      'usuarioId': serializer.toJson<String?>(usuarioId),
+      'unidadesVendidas': serializer.toJson<int>(unidadesVendidas),
+      'ventasEsperadas': serializer.toJson<int>(ventasEsperadas),
+      'costoVendido': serializer.toJson<int>(costoVendido),
+      'recaudado': serializer.toJson<int>(recaudado),
+      'diferencia': serializer.toJson<int>(diferencia),
+      'nota': serializer.toJson<String?>(nota),
+      'anulado': serializer.toJson<bool>(anulado),
+      'motivoAnulacion': serializer.toJson<String?>(motivoAnulacion),
+      'anuladoPor': serializer.toJson<String?>(anuladoPor),
+      'anuladoEn': serializer.toJson<DateTime?>(anuladoEn),
+    };
+  }
+
+  Cierre copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    DateTime? jornada,
+    DateTime? fecha,
+    Value<String?> usuarioId = const Value.absent(),
+    int? unidadesVendidas,
+    int? ventasEsperadas,
+    int? costoVendido,
+    int? recaudado,
+    int? diferencia,
+    Value<String?> nota = const Value.absent(),
+    bool? anulado,
+    Value<String?> motivoAnulacion = const Value.absent(),
+    Value<String?> anuladoPor = const Value.absent(),
+    Value<DateTime?> anuladoEn = const Value.absent(),
+  }) => Cierre(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    jornada: jornada ?? this.jornada,
+    fecha: fecha ?? this.fecha,
+    usuarioId: usuarioId.present ? usuarioId.value : this.usuarioId,
+    unidadesVendidas: unidadesVendidas ?? this.unidadesVendidas,
+    ventasEsperadas: ventasEsperadas ?? this.ventasEsperadas,
+    costoVendido: costoVendido ?? this.costoVendido,
+    recaudado: recaudado ?? this.recaudado,
+    diferencia: diferencia ?? this.diferencia,
+    nota: nota.present ? nota.value : this.nota,
+    anulado: anulado ?? this.anulado,
+    motivoAnulacion: motivoAnulacion.present
+        ? motivoAnulacion.value
+        : this.motivoAnulacion,
+    anuladoPor: anuladoPor.present ? anuladoPor.value : this.anuladoPor,
+    anuladoEn: anuladoEn.present ? anuladoEn.value : this.anuladoEn,
+  );
+  Cierre copyWithCompanion(CierresCompanion data) {
+    return Cierre(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      jornada: data.jornada.present ? data.jornada.value : this.jornada,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+      usuarioId: data.usuarioId.present ? data.usuarioId.value : this.usuarioId,
+      unidadesVendidas: data.unidadesVendidas.present
+          ? data.unidadesVendidas.value
+          : this.unidadesVendidas,
+      ventasEsperadas: data.ventasEsperadas.present
+          ? data.ventasEsperadas.value
+          : this.ventasEsperadas,
+      costoVendido: data.costoVendido.present
+          ? data.costoVendido.value
+          : this.costoVendido,
+      recaudado: data.recaudado.present ? data.recaudado.value : this.recaudado,
+      diferencia: data.diferencia.present
+          ? data.diferencia.value
+          : this.diferencia,
+      nota: data.nota.present ? data.nota.value : this.nota,
+      anulado: data.anulado.present ? data.anulado.value : this.anulado,
+      motivoAnulacion: data.motivoAnulacion.present
+          ? data.motivoAnulacion.value
+          : this.motivoAnulacion,
+      anuladoPor: data.anuladoPor.present
+          ? data.anuladoPor.value
+          : this.anuladoPor,
+      anuladoEn: data.anuladoEn.present ? data.anuladoEn.value : this.anuladoEn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Cierre(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('jornada: $jornada, ')
+          ..write('fecha: $fecha, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('unidadesVendidas: $unidadesVendidas, ')
+          ..write('ventasEsperadas: $ventasEsperadas, ')
+          ..write('costoVendido: $costoVendido, ')
+          ..write('recaudado: $recaudado, ')
+          ..write('diferencia: $diferencia, ')
+          ..write('nota: $nota, ')
+          ..write('anulado: $anulado, ')
+          ..write('motivoAnulacion: $motivoAnulacion, ')
+          ..write('anuladoPor: $anuladoPor, ')
+          ..write('anuladoEn: $anuladoEn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    jornada,
+    fecha,
+    usuarioId,
+    unidadesVendidas,
+    ventasEsperadas,
+    costoVendido,
+    recaudado,
+    diferencia,
+    nota,
+    anulado,
+    motivoAnulacion,
+    anuladoPor,
+    anuladoEn,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Cierre &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.jornada == this.jornada &&
+          other.fecha == this.fecha &&
+          other.usuarioId == this.usuarioId &&
+          other.unidadesVendidas == this.unidadesVendidas &&
+          other.ventasEsperadas == this.ventasEsperadas &&
+          other.costoVendido == this.costoVendido &&
+          other.recaudado == this.recaudado &&
+          other.diferencia == this.diferencia &&
+          other.nota == this.nota &&
+          other.anulado == this.anulado &&
+          other.motivoAnulacion == this.motivoAnulacion &&
+          other.anuladoPor == this.anuladoPor &&
+          other.anuladoEn == this.anuladoEn);
+}
+
+class CierresCompanion extends UpdateCompanion<Cierre> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<DateTime> jornada;
+  final Value<DateTime> fecha;
+  final Value<String?> usuarioId;
+  final Value<int> unidadesVendidas;
+  final Value<int> ventasEsperadas;
+  final Value<int> costoVendido;
+  final Value<int> recaudado;
+  final Value<int> diferencia;
+  final Value<String?> nota;
+  final Value<bool> anulado;
+  final Value<String?> motivoAnulacion;
+  final Value<String?> anuladoPor;
+  final Value<DateTime?> anuladoEn;
+  final Value<int> rowid;
+  const CierresCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.jornada = const Value.absent(),
+    this.fecha = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    this.unidadesVendidas = const Value.absent(),
+    this.ventasEsperadas = const Value.absent(),
+    this.costoVendido = const Value.absent(),
+    this.recaudado = const Value.absent(),
+    this.diferencia = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.anulado = const Value.absent(),
+    this.motivoAnulacion = const Value.absent(),
+    this.anuladoPor = const Value.absent(),
+    this.anuladoEn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CierresCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required DateTime jornada,
+    this.fecha = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    required int unidadesVendidas,
+    required int ventasEsperadas,
+    required int costoVendido,
+    required int recaudado,
+    required int diferencia,
+    this.nota = const Value.absent(),
+    this.anulado = const Value.absent(),
+    this.motivoAnulacion = const Value.absent(),
+    this.anuladoPor = const Value.absent(),
+    this.anuladoEn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : jornada = Value(jornada),
+       unidadesVendidas = Value(unidadesVendidas),
+       ventasEsperadas = Value(ventasEsperadas),
+       costoVendido = Value(costoVendido),
+       recaudado = Value(recaudado),
+       diferencia = Value(diferencia);
+  static Insertable<Cierre> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<DateTime>? jornada,
+    Expression<DateTime>? fecha,
+    Expression<String>? usuarioId,
+    Expression<int>? unidadesVendidas,
+    Expression<int>? ventasEsperadas,
+    Expression<int>? costoVendido,
+    Expression<int>? recaudado,
+    Expression<int>? diferencia,
+    Expression<String>? nota,
+    Expression<bool>? anulado,
+    Expression<String>? motivoAnulacion,
+    Expression<String>? anuladoPor,
+    Expression<DateTime>? anuladoEn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (jornada != null) 'jornada': jornada,
+      if (fecha != null) 'fecha': fecha,
+      if (usuarioId != null) 'usuario_id': usuarioId,
+      if (unidadesVendidas != null) 'unidades_vendidas': unidadesVendidas,
+      if (ventasEsperadas != null) 'ventas_esperadas': ventasEsperadas,
+      if (costoVendido != null) 'costo_vendido': costoVendido,
+      if (recaudado != null) 'recaudado': recaudado,
+      if (diferencia != null) 'diferencia': diferencia,
+      if (nota != null) 'nota': nota,
+      if (anulado != null) 'anulado': anulado,
+      if (motivoAnulacion != null) 'motivo_anulacion': motivoAnulacion,
+      if (anuladoPor != null) 'anulado_por': anuladoPor,
+      if (anuladoEn != null) 'anulado_en': anuladoEn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CierresCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<DateTime>? jornada,
+    Value<DateTime>? fecha,
+    Value<String?>? usuarioId,
+    Value<int>? unidadesVendidas,
+    Value<int>? ventasEsperadas,
+    Value<int>? costoVendido,
+    Value<int>? recaudado,
+    Value<int>? diferencia,
+    Value<String?>? nota,
+    Value<bool>? anulado,
+    Value<String?>? motivoAnulacion,
+    Value<String?>? anuladoPor,
+    Value<DateTime?>? anuladoEn,
+    Value<int>? rowid,
+  }) {
+    return CierresCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      jornada: jornada ?? this.jornada,
+      fecha: fecha ?? this.fecha,
+      usuarioId: usuarioId ?? this.usuarioId,
+      unidadesVendidas: unidadesVendidas ?? this.unidadesVendidas,
+      ventasEsperadas: ventasEsperadas ?? this.ventasEsperadas,
+      costoVendido: costoVendido ?? this.costoVendido,
+      recaudado: recaudado ?? this.recaudado,
+      diferencia: diferencia ?? this.diferencia,
+      nota: nota ?? this.nota,
+      anulado: anulado ?? this.anulado,
+      motivoAnulacion: motivoAnulacion ?? this.motivoAnulacion,
+      anuladoPor: anuladoPor ?? this.anuladoPor,
+      anuladoEn: anuladoEn ?? this.anuladoEn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (jornada.present) {
+      map['jornada'] = Variable<DateTime>(jornada.value);
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<DateTime>(fecha.value);
+    }
+    if (usuarioId.present) {
+      map['usuario_id'] = Variable<String>(usuarioId.value);
+    }
+    if (unidadesVendidas.present) {
+      map['unidades_vendidas'] = Variable<int>(unidadesVendidas.value);
+    }
+    if (ventasEsperadas.present) {
+      map['ventas_esperadas'] = Variable<int>(ventasEsperadas.value);
+    }
+    if (costoVendido.present) {
+      map['costo_vendido'] = Variable<int>(costoVendido.value);
+    }
+    if (recaudado.present) {
+      map['recaudado'] = Variable<int>(recaudado.value);
+    }
+    if (diferencia.present) {
+      map['diferencia'] = Variable<int>(diferencia.value);
+    }
+    if (nota.present) {
+      map['nota'] = Variable<String>(nota.value);
+    }
+    if (anulado.present) {
+      map['anulado'] = Variable<bool>(anulado.value);
+    }
+    if (motivoAnulacion.present) {
+      map['motivo_anulacion'] = Variable<String>(motivoAnulacion.value);
+    }
+    if (anuladoPor.present) {
+      map['anulado_por'] = Variable<String>(anuladoPor.value);
+    }
+    if (anuladoEn.present) {
+      map['anulado_en'] = Variable<DateTime>(anuladoEn.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CierresCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('jornada: $jornada, ')
+          ..write('fecha: $fecha, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('unidadesVendidas: $unidadesVendidas, ')
+          ..write('ventasEsperadas: $ventasEsperadas, ')
+          ..write('costoVendido: $costoVendido, ')
+          ..write('recaudado: $recaudado, ')
+          ..write('diferencia: $diferencia, ')
+          ..write('nota: $nota, ')
+          ..write('anulado: $anulado, ')
+          ..write('motivoAnulacion: $motivoAnulacion, ')
+          ..write('anuladoPor: $anuladoPor, ')
+          ..write('anuladoEn: $anuladoEn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LineasCierreTable extends LineasCierre
+    with TableInfo<$LineasCierreTable, LineaCierre> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LineasCierreTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _cierreIdMeta = const VerificationMeta(
+    'cierreId',
+  );
+  @override
+  late final GeneratedColumn<String> cierreId = GeneratedColumn<String>(
+    'cierre_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cierres (id)',
+    ),
+  );
+  static const VerificationMeta _productoIdMeta = const VerificationMeta(
+    'productoId',
+  );
+  @override
+  late final GeneratedColumn<String> productoId = GeneratedColumn<String>(
+    'producto_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES productos (id)',
+    ),
+  );
+  static const VerificationMeta _stockInicialMeta = const VerificationMeta(
+    'stockInicial',
+  );
+  @override
+  late final GeneratedColumn<int> stockInicial = GeneratedColumn<int>(
+    'stock_inicial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entradasMeta = const VerificationMeta(
+    'entradas',
+  );
+  @override
+  late final GeneratedColumn<int> entradas = GeneratedColumn<int>(
+    'entradas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _salidasMeta = const VerificationMeta(
+    'salidas',
+  );
+  @override
+  late final GeneratedColumn<int> salidas = GeneratedColumn<int>(
+    'salidas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ajustesMeta = const VerificationMeta(
+    'ajustes',
+  );
+  @override
+  late final GeneratedColumn<int> ajustes = GeneratedColumn<int>(
+    'ajustes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stockSistemaMeta = const VerificationMeta(
+    'stockSistema',
+  );
+  @override
+  late final GeneratedColumn<int> stockSistema = GeneratedColumn<int>(
+    'stock_sistema',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contadoMeta = const VerificationMeta(
+    'contado',
+  );
+  @override
+  late final GeneratedColumn<int> contado = GeneratedColumn<int>(
+    'contado',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _vendidoMeta = const VerificationMeta(
+    'vendido',
+  );
+  @override
+  late final GeneratedColumn<int> vendido = GeneratedColumn<int>(
+    'vendido',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sobranteMeta = const VerificationMeta(
+    'sobrante',
+  );
+  @override
+  late final GeneratedColumn<int> sobrante = GeneratedColumn<int>(
+    'sobrante',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _precioVentaMeta = const VerificationMeta(
+    'precioVenta',
+  );
+  @override
+  late final GeneratedColumn<int> precioVenta = GeneratedColumn<int>(
+    'precio_venta',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _costoUnitarioMeta = const VerificationMeta(
+    'costoUnitario',
+  );
+  @override
+  late final GeneratedColumn<int> costoUnitario = GeneratedColumn<int>(
+    'costo_unitario',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    cierreId,
+    productoId,
+    stockInicial,
+    entradas,
+    salidas,
+    ajustes,
+    stockSistema,
+    contado,
+    vendido,
+    sobrante,
+    precioVenta,
+    costoUnitario,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lineas_cierre';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LineaCierre> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cierre_id')) {
+      context.handle(
+        _cierreIdMeta,
+        cierreId.isAcceptableOrUnknown(data['cierre_id']!, _cierreIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cierreIdMeta);
+    }
+    if (data.containsKey('producto_id')) {
+      context.handle(
+        _productoIdMeta,
+        productoId.isAcceptableOrUnknown(data['producto_id']!, _productoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productoIdMeta);
+    }
+    if (data.containsKey('stock_inicial')) {
+      context.handle(
+        _stockInicialMeta,
+        stockInicial.isAcceptableOrUnknown(
+          data['stock_inicial']!,
+          _stockInicialMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_stockInicialMeta);
+    }
+    if (data.containsKey('entradas')) {
+      context.handle(
+        _entradasMeta,
+        entradas.isAcceptableOrUnknown(data['entradas']!, _entradasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entradasMeta);
+    }
+    if (data.containsKey('salidas')) {
+      context.handle(
+        _salidasMeta,
+        salidas.isAcceptableOrUnknown(data['salidas']!, _salidasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_salidasMeta);
+    }
+    if (data.containsKey('ajustes')) {
+      context.handle(
+        _ajustesMeta,
+        ajustes.isAcceptableOrUnknown(data['ajustes']!, _ajustesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ajustesMeta);
+    }
+    if (data.containsKey('stock_sistema')) {
+      context.handle(
+        _stockSistemaMeta,
+        stockSistema.isAcceptableOrUnknown(
+          data['stock_sistema']!,
+          _stockSistemaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_stockSistemaMeta);
+    }
+    if (data.containsKey('contado')) {
+      context.handle(
+        _contadoMeta,
+        contado.isAcceptableOrUnknown(data['contado']!, _contadoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contadoMeta);
+    }
+    if (data.containsKey('vendido')) {
+      context.handle(
+        _vendidoMeta,
+        vendido.isAcceptableOrUnknown(data['vendido']!, _vendidoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vendidoMeta);
+    }
+    if (data.containsKey('sobrante')) {
+      context.handle(
+        _sobranteMeta,
+        sobrante.isAcceptableOrUnknown(data['sobrante']!, _sobranteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sobranteMeta);
+    }
+    if (data.containsKey('precio_venta')) {
+      context.handle(
+        _precioVentaMeta,
+        precioVenta.isAcceptableOrUnknown(
+          data['precio_venta']!,
+          _precioVentaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_precioVentaMeta);
+    }
+    if (data.containsKey('costo_unitario')) {
+      context.handle(
+        _costoUnitarioMeta,
+        costoUnitario.isAcceptableOrUnknown(
+          data['costo_unitario']!,
+          _costoUnitarioMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_costoUnitarioMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LineaCierre map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LineaCierre(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      cierreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cierre_id'],
+      )!,
+      productoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}producto_id'],
+      )!,
+      stockInicial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stock_inicial'],
+      )!,
+      entradas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entradas'],
+      )!,
+      salidas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}salidas'],
+      )!,
+      ajustes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ajustes'],
+      )!,
+      stockSistema: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stock_sistema'],
+      )!,
+      contado: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}contado'],
+      )!,
+      vendido: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vendido'],
+      )!,
+      sobrante: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sobrante'],
+      )!,
+      precioVenta: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}precio_venta'],
+      )!,
+      costoUnitario: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}costo_unitario'],
+      )!,
+    );
+  }
+
+  @override
+  $LineasCierreTable createAlias(String alias) {
+    return $LineasCierreTable(attachedDatabase, alias);
+  }
+}
+
+class LineaCierre extends DataClass implements Insertable<LineaCierre> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+  final String cierreId;
+  final String productoId;
+
+  /// Inicial + entradas - salidas + ajustes = sistema.
+  final int stockInicial;
+  final int entradas;
+  final int salidas;
+  final int ajustes;
+  final int stockSistema;
+  final int contado;
+
+  /// Sistema - contado (si es positivo).
+  final int vendido;
+
+  /// Contado - sistema (si hubo más de lo esperado).
+  final int sobrante;
+  final int precioVenta;
+  final int costoUnitario;
+  const LineaCierre({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.cierreId,
+    required this.productoId,
+    required this.stockInicial,
+    required this.entradas,
+    required this.salidas,
+    required this.ajustes,
+    required this.stockSistema,
+    required this.contado,
+    required this.vendido,
+    required this.sobrante,
+    required this.precioVenta,
+    required this.costoUnitario,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['cierre_id'] = Variable<String>(cierreId);
+    map['producto_id'] = Variable<String>(productoId);
+    map['stock_inicial'] = Variable<int>(stockInicial);
+    map['entradas'] = Variable<int>(entradas);
+    map['salidas'] = Variable<int>(salidas);
+    map['ajustes'] = Variable<int>(ajustes);
+    map['stock_sistema'] = Variable<int>(stockSistema);
+    map['contado'] = Variable<int>(contado);
+    map['vendido'] = Variable<int>(vendido);
+    map['sobrante'] = Variable<int>(sobrante);
+    map['precio_venta'] = Variable<int>(precioVenta);
+    map['costo_unitario'] = Variable<int>(costoUnitario);
+    return map;
+  }
+
+  LineasCierreCompanion toCompanion(bool nullToAbsent) {
+    return LineasCierreCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      cierreId: Value(cierreId),
+      productoId: Value(productoId),
+      stockInicial: Value(stockInicial),
+      entradas: Value(entradas),
+      salidas: Value(salidas),
+      ajustes: Value(ajustes),
+      stockSistema: Value(stockSistema),
+      contado: Value(contado),
+      vendido: Value(vendido),
+      sobrante: Value(sobrante),
+      precioVenta: Value(precioVenta),
+      costoUnitario: Value(costoUnitario),
+    );
+  }
+
+  factory LineaCierre.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LineaCierre(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      cierreId: serializer.fromJson<String>(json['cierreId']),
+      productoId: serializer.fromJson<String>(json['productoId']),
+      stockInicial: serializer.fromJson<int>(json['stockInicial']),
+      entradas: serializer.fromJson<int>(json['entradas']),
+      salidas: serializer.fromJson<int>(json['salidas']),
+      ajustes: serializer.fromJson<int>(json['ajustes']),
+      stockSistema: serializer.fromJson<int>(json['stockSistema']),
+      contado: serializer.fromJson<int>(json['contado']),
+      vendido: serializer.fromJson<int>(json['vendido']),
+      sobrante: serializer.fromJson<int>(json['sobrante']),
+      precioVenta: serializer.fromJson<int>(json['precioVenta']),
+      costoUnitario: serializer.fromJson<int>(json['costoUnitario']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'cierreId': serializer.toJson<String>(cierreId),
+      'productoId': serializer.toJson<String>(productoId),
+      'stockInicial': serializer.toJson<int>(stockInicial),
+      'entradas': serializer.toJson<int>(entradas),
+      'salidas': serializer.toJson<int>(salidas),
+      'ajustes': serializer.toJson<int>(ajustes),
+      'stockSistema': serializer.toJson<int>(stockSistema),
+      'contado': serializer.toJson<int>(contado),
+      'vendido': serializer.toJson<int>(vendido),
+      'sobrante': serializer.toJson<int>(sobrante),
+      'precioVenta': serializer.toJson<int>(precioVenta),
+      'costoUnitario': serializer.toJson<int>(costoUnitario),
+    };
+  }
+
+  LineaCierre copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    String? cierreId,
+    String? productoId,
+    int? stockInicial,
+    int? entradas,
+    int? salidas,
+    int? ajustes,
+    int? stockSistema,
+    int? contado,
+    int? vendido,
+    int? sobrante,
+    int? precioVenta,
+    int? costoUnitario,
+  }) => LineaCierre(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    cierreId: cierreId ?? this.cierreId,
+    productoId: productoId ?? this.productoId,
+    stockInicial: stockInicial ?? this.stockInicial,
+    entradas: entradas ?? this.entradas,
+    salidas: salidas ?? this.salidas,
+    ajustes: ajustes ?? this.ajustes,
+    stockSistema: stockSistema ?? this.stockSistema,
+    contado: contado ?? this.contado,
+    vendido: vendido ?? this.vendido,
+    sobrante: sobrante ?? this.sobrante,
+    precioVenta: precioVenta ?? this.precioVenta,
+    costoUnitario: costoUnitario ?? this.costoUnitario,
+  );
+  LineaCierre copyWithCompanion(LineasCierreCompanion data) {
+    return LineaCierre(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      cierreId: data.cierreId.present ? data.cierreId.value : this.cierreId,
+      productoId: data.productoId.present
+          ? data.productoId.value
+          : this.productoId,
+      stockInicial: data.stockInicial.present
+          ? data.stockInicial.value
+          : this.stockInicial,
+      entradas: data.entradas.present ? data.entradas.value : this.entradas,
+      salidas: data.salidas.present ? data.salidas.value : this.salidas,
+      ajustes: data.ajustes.present ? data.ajustes.value : this.ajustes,
+      stockSistema: data.stockSistema.present
+          ? data.stockSistema.value
+          : this.stockSistema,
+      contado: data.contado.present ? data.contado.value : this.contado,
+      vendido: data.vendido.present ? data.vendido.value : this.vendido,
+      sobrante: data.sobrante.present ? data.sobrante.value : this.sobrante,
+      precioVenta: data.precioVenta.present
+          ? data.precioVenta.value
+          : this.precioVenta,
+      costoUnitario: data.costoUnitario.present
+          ? data.costoUnitario.value
+          : this.costoUnitario,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LineaCierre(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('cierreId: $cierreId, ')
+          ..write('productoId: $productoId, ')
+          ..write('stockInicial: $stockInicial, ')
+          ..write('entradas: $entradas, ')
+          ..write('salidas: $salidas, ')
+          ..write('ajustes: $ajustes, ')
+          ..write('stockSistema: $stockSistema, ')
+          ..write('contado: $contado, ')
+          ..write('vendido: $vendido, ')
+          ..write('sobrante: $sobrante, ')
+          ..write('precioVenta: $precioVenta, ')
+          ..write('costoUnitario: $costoUnitario')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    cierreId,
+    productoId,
+    stockInicial,
+    entradas,
+    salidas,
+    ajustes,
+    stockSistema,
+    contado,
+    vendido,
+    sobrante,
+    precioVenta,
+    costoUnitario,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LineaCierre &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.cierreId == this.cierreId &&
+          other.productoId == this.productoId &&
+          other.stockInicial == this.stockInicial &&
+          other.entradas == this.entradas &&
+          other.salidas == this.salidas &&
+          other.ajustes == this.ajustes &&
+          other.stockSistema == this.stockSistema &&
+          other.contado == this.contado &&
+          other.vendido == this.vendido &&
+          other.sobrante == this.sobrante &&
+          other.precioVenta == this.precioVenta &&
+          other.costoUnitario == this.costoUnitario);
+}
+
+class LineasCierreCompanion extends UpdateCompanion<LineaCierre> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<String> cierreId;
+  final Value<String> productoId;
+  final Value<int> stockInicial;
+  final Value<int> entradas;
+  final Value<int> salidas;
+  final Value<int> ajustes;
+  final Value<int> stockSistema;
+  final Value<int> contado;
+  final Value<int> vendido;
+  final Value<int> sobrante;
+  final Value<int> precioVenta;
+  final Value<int> costoUnitario;
+  final Value<int> rowid;
+  const LineasCierreCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.cierreId = const Value.absent(),
+    this.productoId = const Value.absent(),
+    this.stockInicial = const Value.absent(),
+    this.entradas = const Value.absent(),
+    this.salidas = const Value.absent(),
+    this.ajustes = const Value.absent(),
+    this.stockSistema = const Value.absent(),
+    this.contado = const Value.absent(),
+    this.vendido = const Value.absent(),
+    this.sobrante = const Value.absent(),
+    this.precioVenta = const Value.absent(),
+    this.costoUnitario = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LineasCierreCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required String cierreId,
+    required String productoId,
+    required int stockInicial,
+    required int entradas,
+    required int salidas,
+    required int ajustes,
+    required int stockSistema,
+    required int contado,
+    required int vendido,
+    required int sobrante,
+    required int precioVenta,
+    required int costoUnitario,
+    this.rowid = const Value.absent(),
+  }) : cierreId = Value(cierreId),
+       productoId = Value(productoId),
+       stockInicial = Value(stockInicial),
+       entradas = Value(entradas),
+       salidas = Value(salidas),
+       ajustes = Value(ajustes),
+       stockSistema = Value(stockSistema),
+       contado = Value(contado),
+       vendido = Value(vendido),
+       sobrante = Value(sobrante),
+       precioVenta = Value(precioVenta),
+       costoUnitario = Value(costoUnitario);
+  static Insertable<LineaCierre> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<String>? cierreId,
+    Expression<String>? productoId,
+    Expression<int>? stockInicial,
+    Expression<int>? entradas,
+    Expression<int>? salidas,
+    Expression<int>? ajustes,
+    Expression<int>? stockSistema,
+    Expression<int>? contado,
+    Expression<int>? vendido,
+    Expression<int>? sobrante,
+    Expression<int>? precioVenta,
+    Expression<int>? costoUnitario,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (cierreId != null) 'cierre_id': cierreId,
+      if (productoId != null) 'producto_id': productoId,
+      if (stockInicial != null) 'stock_inicial': stockInicial,
+      if (entradas != null) 'entradas': entradas,
+      if (salidas != null) 'salidas': salidas,
+      if (ajustes != null) 'ajustes': ajustes,
+      if (stockSistema != null) 'stock_sistema': stockSistema,
+      if (contado != null) 'contado': contado,
+      if (vendido != null) 'vendido': vendido,
+      if (sobrante != null) 'sobrante': sobrante,
+      if (precioVenta != null) 'precio_venta': precioVenta,
+      if (costoUnitario != null) 'costo_unitario': costoUnitario,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LineasCierreCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<String>? cierreId,
+    Value<String>? productoId,
+    Value<int>? stockInicial,
+    Value<int>? entradas,
+    Value<int>? salidas,
+    Value<int>? ajustes,
+    Value<int>? stockSistema,
+    Value<int>? contado,
+    Value<int>? vendido,
+    Value<int>? sobrante,
+    Value<int>? precioVenta,
+    Value<int>? costoUnitario,
+    Value<int>? rowid,
+  }) {
+    return LineasCierreCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      cierreId: cierreId ?? this.cierreId,
+      productoId: productoId ?? this.productoId,
+      stockInicial: stockInicial ?? this.stockInicial,
+      entradas: entradas ?? this.entradas,
+      salidas: salidas ?? this.salidas,
+      ajustes: ajustes ?? this.ajustes,
+      stockSistema: stockSistema ?? this.stockSistema,
+      contado: contado ?? this.contado,
+      vendido: vendido ?? this.vendido,
+      sobrante: sobrante ?? this.sobrante,
+      precioVenta: precioVenta ?? this.precioVenta,
+      costoUnitario: costoUnitario ?? this.costoUnitario,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (cierreId.present) {
+      map['cierre_id'] = Variable<String>(cierreId.value);
+    }
+    if (productoId.present) {
+      map['producto_id'] = Variable<String>(productoId.value);
+    }
+    if (stockInicial.present) {
+      map['stock_inicial'] = Variable<int>(stockInicial.value);
+    }
+    if (entradas.present) {
+      map['entradas'] = Variable<int>(entradas.value);
+    }
+    if (salidas.present) {
+      map['salidas'] = Variable<int>(salidas.value);
+    }
+    if (ajustes.present) {
+      map['ajustes'] = Variable<int>(ajustes.value);
+    }
+    if (stockSistema.present) {
+      map['stock_sistema'] = Variable<int>(stockSistema.value);
+    }
+    if (contado.present) {
+      map['contado'] = Variable<int>(contado.value);
+    }
+    if (vendido.present) {
+      map['vendido'] = Variable<int>(vendido.value);
+    }
+    if (sobrante.present) {
+      map['sobrante'] = Variable<int>(sobrante.value);
+    }
+    if (precioVenta.present) {
+      map['precio_venta'] = Variable<int>(precioVenta.value);
+    }
+    if (costoUnitario.present) {
+      map['costo_unitario'] = Variable<int>(costoUnitario.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LineasCierreCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('cierreId: $cierreId, ')
+          ..write('productoId: $productoId, ')
+          ..write('stockInicial: $stockInicial, ')
+          ..write('entradas: $entradas, ')
+          ..write('salidas: $salidas, ')
+          ..write('ajustes: $ajustes, ')
+          ..write('stockSistema: $stockSistema, ')
+          ..write('contado: $contado, ')
+          ..write('vendido: $vendido, ')
+          ..write('sobrante: $sobrante, ')
+          ..write('precioVenta: $precioVenta, ')
+          ..write('costoUnitario: $costoUnitario, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecaudosCierreTable extends RecaudosCierre
+    with TableInfo<$RecaudosCierreTable, RecaudoCierre> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecaudosCierreTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _cierreIdMeta = const VerificationMeta(
+    'cierreId',
+  );
+  @override
+  late final GeneratedColumn<String> cierreId = GeneratedColumn<String>(
+    'cierre_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cierres (id)',
+    ),
+  );
+  static const VerificationMeta _metodoPagoIdMeta = const VerificationMeta(
+    'metodoPagoId',
+  );
+  @override
+  late final GeneratedColumn<String> metodoPagoId = GeneratedColumn<String>(
+    'metodo_pago_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES metodos_pago (id)',
+    ),
+  );
+  static const VerificationMeta _nombreMetodoMeta = const VerificationMeta(
+    'nombreMetodo',
+  );
+  @override
+  late final GeneratedColumn<String> nombreMetodo = GeneratedColumn<String>(
+    'nombre_metodo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<int> valor = GeneratedColumn<int>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    cierreId,
+    metodoPagoId,
+    nombreMetodo,
+    valor,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recaudos_cierre';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecaudoCierre> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cierre_id')) {
+      context.handle(
+        _cierreIdMeta,
+        cierreId.isAcceptableOrUnknown(data['cierre_id']!, _cierreIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cierreIdMeta);
+    }
+    if (data.containsKey('metodo_pago_id')) {
+      context.handle(
+        _metodoPagoIdMeta,
+        metodoPagoId.isAcceptableOrUnknown(
+          data['metodo_pago_id']!,
+          _metodoPagoIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_metodoPagoIdMeta);
+    }
+    if (data.containsKey('nombre_metodo')) {
+      context.handle(
+        _nombreMetodoMeta,
+        nombreMetodo.isAcceptableOrUnknown(
+          data['nombre_metodo']!,
+          _nombreMetodoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreMetodoMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecaudoCierre map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecaudoCierre(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      cierreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cierre_id'],
+      )!,
+      metodoPagoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metodo_pago_id'],
+      )!,
+      nombreMetodo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre_metodo'],
+      )!,
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor'],
+      )!,
+    );
+  }
+
+  @override
+  $RecaudosCierreTable createAlias(String alias) {
+    return $RecaudosCierreTable(attachedDatabase, alias);
+  }
+}
+
+class RecaudoCierre extends DataClass implements Insertable<RecaudoCierre> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+  final String cierreId;
+  final String metodoPagoId;
+
+  /// Nombre del método en ese momento (por si después lo renombran).
+  final String nombreMetodo;
+  final int valor;
+  const RecaudoCierre({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.cierreId,
+    required this.metodoPagoId,
+    required this.nombreMetodo,
+    required this.valor,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['cierre_id'] = Variable<String>(cierreId);
+    map['metodo_pago_id'] = Variable<String>(metodoPagoId);
+    map['nombre_metodo'] = Variable<String>(nombreMetodo);
+    map['valor'] = Variable<int>(valor);
+    return map;
+  }
+
+  RecaudosCierreCompanion toCompanion(bool nullToAbsent) {
+    return RecaudosCierreCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      cierreId: Value(cierreId),
+      metodoPagoId: Value(metodoPagoId),
+      nombreMetodo: Value(nombreMetodo),
+      valor: Value(valor),
+    );
+  }
+
+  factory RecaudoCierre.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecaudoCierre(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      cierreId: serializer.fromJson<String>(json['cierreId']),
+      metodoPagoId: serializer.fromJson<String>(json['metodoPagoId']),
+      nombreMetodo: serializer.fromJson<String>(json['nombreMetodo']),
+      valor: serializer.fromJson<int>(json['valor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'cierreId': serializer.toJson<String>(cierreId),
+      'metodoPagoId': serializer.toJson<String>(metodoPagoId),
+      'nombreMetodo': serializer.toJson<String>(nombreMetodo),
+      'valor': serializer.toJson<int>(valor),
+    };
+  }
+
+  RecaudoCierre copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    String? cierreId,
+    String? metodoPagoId,
+    String? nombreMetodo,
+    int? valor,
+  }) => RecaudoCierre(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    cierreId: cierreId ?? this.cierreId,
+    metodoPagoId: metodoPagoId ?? this.metodoPagoId,
+    nombreMetodo: nombreMetodo ?? this.nombreMetodo,
+    valor: valor ?? this.valor,
+  );
+  RecaudoCierre copyWithCompanion(RecaudosCierreCompanion data) {
+    return RecaudoCierre(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      cierreId: data.cierreId.present ? data.cierreId.value : this.cierreId,
+      metodoPagoId: data.metodoPagoId.present
+          ? data.metodoPagoId.value
+          : this.metodoPagoId,
+      nombreMetodo: data.nombreMetodo.present
+          ? data.nombreMetodo.value
+          : this.nombreMetodo,
+      valor: data.valor.present ? data.valor.value : this.valor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecaudoCierre(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('cierreId: $cierreId, ')
+          ..write('metodoPagoId: $metodoPagoId, ')
+          ..write('nombreMetodo: $nombreMetodo, ')
+          ..write('valor: $valor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    cierreId,
+    metodoPagoId,
+    nombreMetodo,
+    valor,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecaudoCierre &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.cierreId == this.cierreId &&
+          other.metodoPagoId == this.metodoPagoId &&
+          other.nombreMetodo == this.nombreMetodo &&
+          other.valor == this.valor);
+}
+
+class RecaudosCierreCompanion extends UpdateCompanion<RecaudoCierre> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<String> cierreId;
+  final Value<String> metodoPagoId;
+  final Value<String> nombreMetodo;
+  final Value<int> valor;
+  final Value<int> rowid;
+  const RecaudosCierreCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.cierreId = const Value.absent(),
+    this.metodoPagoId = const Value.absent(),
+    this.nombreMetodo = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecaudosCierreCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required String cierreId,
+    required String metodoPagoId,
+    required String nombreMetodo,
+    required int valor,
+    this.rowid = const Value.absent(),
+  }) : cierreId = Value(cierreId),
+       metodoPagoId = Value(metodoPagoId),
+       nombreMetodo = Value(nombreMetodo),
+       valor = Value(valor);
+  static Insertable<RecaudoCierre> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<String>? cierreId,
+    Expression<String>? metodoPagoId,
+    Expression<String>? nombreMetodo,
+    Expression<int>? valor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (cierreId != null) 'cierre_id': cierreId,
+      if (metodoPagoId != null) 'metodo_pago_id': metodoPagoId,
+      if (nombreMetodo != null) 'nombre_metodo': nombreMetodo,
+      if (valor != null) 'valor': valor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecaudosCierreCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<String>? cierreId,
+    Value<String>? metodoPagoId,
+    Value<String>? nombreMetodo,
+    Value<int>? valor,
+    Value<int>? rowid,
+  }) {
+    return RecaudosCierreCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      cierreId: cierreId ?? this.cierreId,
+      metodoPagoId: metodoPagoId ?? this.metodoPagoId,
+      nombreMetodo: nombreMetodo ?? this.nombreMetodo,
+      valor: valor ?? this.valor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (cierreId.present) {
+      map['cierre_id'] = Variable<String>(cierreId.value);
+    }
+    if (metodoPagoId.present) {
+      map['metodo_pago_id'] = Variable<String>(metodoPagoId.value);
+    }
+    if (nombreMetodo.present) {
+      map['nombre_metodo'] = Variable<String>(nombreMetodo.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<int>(valor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecaudosCierreCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('cierreId: $cierreId, ')
+          ..write('metodoPagoId: $metodoPagoId, ')
+          ..write('nombreMetodo: $nombreMetodo, ')
+          ..write('valor: $valor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RegistrosBitacoraTable extends RegistrosBitacora
     with TableInfo<$RegistrosBitacoraTable, RegistroBitacora> {
   @override
@@ -8071,6 +10688,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ComprasTable compras = $ComprasTable(this);
   late final $LineasCompraTable lineasCompra = $LineasCompraTable(this);
   late final $SalidasTable salidas = $SalidasTable(this);
+  late final $CierresTable cierres = $CierresTable(this);
+  late final $LineasCierreTable lineasCierre = $LineasCierreTable(this);
+  late final $RecaudosCierreTable recaudosCierre = $RecaudosCierreTable(this);
   late final $RegistrosBitacoraTable registrosBitacora =
       $RegistrosBitacoraTable(this);
   @override
@@ -8088,6 +10708,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     compras,
     lineasCompra,
     salidas,
+    cierres,
+    lineasCierre,
+    recaudosCierre,
     registrosBitacora,
   ];
   @override
@@ -8398,6 +11021,29 @@ typedef $$MetodosPagoTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
+final class $$MetodosPagoTableReferences
+    extends BaseReferences<_$AppDatabase, $MetodosPagoTable, MetodoPago> {
+  $$MetodosPagoTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RecaudosCierreTable, List<RecaudoCierre>>
+  _recaudosCierreRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recaudosCierre,
+    aliasName: 'metodos_pago__id__recaudos_cierre__metodo_pago_id',
+  );
+
+  $$RecaudosCierreTableProcessedTableManager get recaudosCierreRefs {
+    final manager = $$RecaudosCierreTableTableManager(
+      $_db,
+      $_db.recaudosCierre,
+    ).filter((f) => f.metodoPagoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recaudosCierreRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$MetodosPagoTableFilterComposer
     extends Composer<_$AppDatabase, $MetodosPagoTable> {
   $$MetodosPagoTableFilterComposer({
@@ -8446,6 +11092,31 @@ class $$MetodosPagoTableFilterComposer
     column: $table.orden,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> recaudosCierreRefs(
+    Expression<bool> Function($$RecaudosCierreTableFilterComposer f) f,
+  ) {
+    final $$RecaudosCierreTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recaudosCierre,
+      getReferencedColumn: (t) => t.metodoPagoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecaudosCierreTableFilterComposer(
+            $db: $db,
+            $table: $db.recaudosCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MetodosPagoTableOrderingComposer
@@ -8536,6 +11207,31 @@ class $$MetodosPagoTableAnnotationComposer
 
   GeneratedColumn<int> get orden =>
       $composableBuilder(column: $table.orden, builder: (column) => column);
+
+  Expression<T> recaudosCierreRefs<T extends Object>(
+    Expression<T> Function($$RecaudosCierreTableAnnotationComposer a) f,
+  ) {
+    final $$RecaudosCierreTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recaudosCierre,
+      getReferencedColumn: (t) => t.metodoPagoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecaudosCierreTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recaudosCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MetodosPagoTableTableManager
@@ -8549,12 +11245,9 @@ class $$MetodosPagoTableTableManager
           $$MetodosPagoTableAnnotationComposer,
           $$MetodosPagoTableCreateCompanionBuilder,
           $$MetodosPagoTableUpdateCompanionBuilder,
-          (
-            MetodoPago,
-            BaseReferences<_$AppDatabase, $MetodosPagoTable, MetodoPago>,
-          ),
+          (MetodoPago, $$MetodosPagoTableReferences),
           MetodoPago,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool recaudosCierreRefs})
         > {
   $$MetodosPagoTableTableManager(_$AppDatabase db, $MetodosPagoTable table)
     : super(
@@ -8615,15 +11308,43 @@ class $$MetodosPagoTableTableManager
               .map(
                 (e) => (
                   e.readTable<$MetodosPagoTable, MetodoPago>(table),
-                  BaseReferences<_$AppDatabase, $MetodosPagoTable, MetodoPago>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$MetodosPagoTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({recaudosCierreRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (recaudosCierreRefs) db.recaudosCierre,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (recaudosCierreRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MetodoPago,
+                      $MetodosPagoTable,
+                      RecaudoCierre,
+                      $RecaudosCierreTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MetodosPagoTableReferences
+                          ._recaudosCierreRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MetodosPagoTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).recaudosCierreRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'metodo_pago_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -8638,12 +11359,9 @@ typedef $$MetodosPagoTableProcessedTableManager =
       $$MetodosPagoTableAnnotationComposer,
       $$MetodosPagoTableCreateCompanionBuilder,
       $$MetodosPagoTableUpdateCompanionBuilder,
-      (
-        MetodoPago,
-        BaseReferences<_$AppDatabase, $MetodosPagoTable, MetodoPago>,
-      ),
+      (MetodoPago, $$MetodosPagoTableReferences),
       MetodoPago,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool recaudosCierreRefs})
     >;
 typedef $$UsuariosTableCreateCompanionBuilder = UsuariosCompanion Function({
   Value<String> id,
@@ -9420,6 +12138,24 @@ final class $$ProductosTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LineasCierreTable, List<LineaCierre>>
+  _lineasCierreRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lineasCierre,
+    aliasName: 'productos__id__lineas_cierre__producto_id',
+  );
+
+  $$LineasCierreTableProcessedTableManager get lineasCierreRefs {
+    final manager = $$LineasCierreTableTableManager(
+      $_db,
+      $_db.lineasCierre,
+    ).filter((f) => f.productoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lineasCierreRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProductosTableFilterComposer
@@ -9555,6 +12291,31 @@ class $$ProductosTableFilterComposer
           }) => $$LineasCompraTableFilterComposer(
             $db: $db,
             $table: $db.lineasCompra,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lineasCierreRefs(
+    Expression<bool> Function($$LineasCierreTableFilterComposer f) f,
+  ) {
+    final $$LineasCierreTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lineasCierre,
+      getReferencedColumn: (t) => t.productoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LineasCierreTableFilterComposer(
+            $db: $db,
+            $table: $db.lineasCierre,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9791,6 +12552,31 @@ class $$ProductosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> lineasCierreRefs<T extends Object>(
+    Expression<T> Function($$LineasCierreTableAnnotationComposer a) f,
+  ) {
+    final $$LineasCierreTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lineasCierre,
+      getReferencedColumn: (t) => t.productoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LineasCierreTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lineasCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProductosTableTableManager
@@ -9810,6 +12596,7 @@ class $$ProductosTableTableManager
             bool categoriaId,
             bool movimientosRefs,
             bool lineasCompraRefs,
+            bool lineasCierreRefs,
           })
         > {
   $$ProductosTableTableManager(_$AppDatabase db, $ProductosTable table)
@@ -9900,12 +12687,14 @@ class $$ProductosTableTableManager
                 categoriaId = false,
                 movimientosRefs = false,
                 lineasCompraRefs = false,
+                lineasCierreRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (movimientosRefs) db.movimientos,
                     if (lineasCompraRefs) db.lineasCompra,
+                    if (lineasCierreRefs) db.lineasCierre,
                   ],
                   addJoins:
                       <
@@ -9979,6 +12768,26 @@ class $$ProductosTableTableManager
                           referencedColumn: 'producto_id',
                           typedResults: items,
                         ),
+                      if (lineasCierreRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Producto,
+                          $ProductosTable,
+                          LineaCierre,
+                          $LineasCierreTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductosTableReferences
+                              ._lineasCierreRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lineasCierreRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'producto_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10003,6 +12812,7 @@ typedef $$ProductosTableProcessedTableManager =
         bool categoriaId,
         bool movimientosRefs,
         bool lineasCompraRefs,
+        bool lineasCierreRefs,
       })
     >;
 typedef $$MovimientosTableCreateCompanionBuilder =
@@ -12596,6 +15406,1797 @@ typedef $$SalidasTableProcessedTableManager =
       Salida,
       PrefetchHooks Function()
     >;
+typedef $$CierresTableCreateCompanionBuilder = CierresCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  required DateTime jornada,
+  Value<DateTime> fecha,
+  Value<String?> usuarioId,
+  required int unidadesVendidas,
+  required int ventasEsperadas,
+  required int costoVendido,
+  required int recaudado,
+  required int diferencia,
+  Value<String?> nota,
+  Value<bool> anulado,
+  Value<String?> motivoAnulacion,
+  Value<String?> anuladoPor,
+  Value<DateTime?> anuladoEn,
+  Value<int> rowid,
+});
+typedef $$CierresTableUpdateCompanionBuilder = CierresCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  Value<DateTime> jornada,
+  Value<DateTime> fecha,
+  Value<String?> usuarioId,
+  Value<int> unidadesVendidas,
+  Value<int> ventasEsperadas,
+  Value<int> costoVendido,
+  Value<int> recaudado,
+  Value<int> diferencia,
+  Value<String?> nota,
+  Value<bool> anulado,
+  Value<String?> motivoAnulacion,
+  Value<String?> anuladoPor,
+  Value<DateTime?> anuladoEn,
+  Value<int> rowid,
+});
+
+final class $$CierresTableReferences
+    extends BaseReferences<_$AppDatabase, $CierresTable, Cierre> {
+  $$CierresTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$LineasCierreTable, List<LineaCierre>>
+  _lineasCierreRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lineasCierre,
+    aliasName: 'cierres__id__lineas_cierre__cierre_id',
+  );
+
+  $$LineasCierreTableProcessedTableManager get lineasCierreRefs {
+    final manager = $$LineasCierreTableTableManager(
+      $_db,
+      $_db.lineasCierre,
+    ).filter((f) => f.cierreId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lineasCierreRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecaudosCierreTable, List<RecaudoCierre>>
+  _recaudosCierreRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recaudosCierre,
+    aliasName: 'cierres__id__recaudos_cierre__cierre_id',
+  );
+
+  $$RecaudosCierreTableProcessedTableManager get recaudosCierreRefs {
+    final manager = $$RecaudosCierreTableTableManager(
+      $_db,
+      $_db.recaudosCierre,
+    ).filter((f) => f.cierreId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recaudosCierreRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CierresTableFilterComposer
+    extends Composer<_$AppDatabase, $CierresTable> {
+  $$CierresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get jornada => $composableBuilder(
+    column: $table.jornada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unidadesVendidas => $composableBuilder(
+    column: $table.unidadesVendidas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ventasEsperadas => $composableBuilder(
+    column: $table.ventasEsperadas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costoVendido => $composableBuilder(
+    column: $table.costoVendido,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recaudado => $composableBuilder(
+    column: $table.recaudado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diferencia => $composableBuilder(
+    column: $table.diferencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get anulado => $composableBuilder(
+    column: $table.anulado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anuladoPor => $composableBuilder(
+    column: $table.anuladoPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get anuladoEn => $composableBuilder(
+    column: $table.anuladoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> lineasCierreRefs(
+    Expression<bool> Function($$LineasCierreTableFilterComposer f) f,
+  ) {
+    final $$LineasCierreTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lineasCierre,
+      getReferencedColumn: (t) => t.cierreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LineasCierreTableFilterComposer(
+            $db: $db,
+            $table: $db.lineasCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recaudosCierreRefs(
+    Expression<bool> Function($$RecaudosCierreTableFilterComposer f) f,
+  ) {
+    final $$RecaudosCierreTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recaudosCierre,
+      getReferencedColumn: (t) => t.cierreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecaudosCierreTableFilterComposer(
+            $db: $db,
+            $table: $db.recaudosCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CierresTableOrderingComposer
+    extends Composer<_$AppDatabase, $CierresTable> {
+  $$CierresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get jornada => $composableBuilder(
+    column: $table.jornada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unidadesVendidas => $composableBuilder(
+    column: $table.unidadesVendidas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ventasEsperadas => $composableBuilder(
+    column: $table.ventasEsperadas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costoVendido => $composableBuilder(
+    column: $table.costoVendido,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recaudado => $composableBuilder(
+    column: $table.recaudado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diferencia => $composableBuilder(
+    column: $table.diferencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get anulado => $composableBuilder(
+    column: $table.anulado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anuladoPor => $composableBuilder(
+    column: $table.anuladoPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get anuladoEn => $composableBuilder(
+    column: $table.anuladoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CierresTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CierresTable> {
+  $$CierresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get jornada =>
+      $composableBuilder(column: $table.jornada, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  GeneratedColumn<String> get usuarioId =>
+      $composableBuilder(column: $table.usuarioId, builder: (column) => column);
+
+  GeneratedColumn<int> get unidadesVendidas => $composableBuilder(
+    column: $table.unidadesVendidas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get ventasEsperadas => $composableBuilder(
+    column: $table.ventasEsperadas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costoVendido => $composableBuilder(
+    column: $table.costoVendido,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recaudado =>
+      $composableBuilder(column: $table.recaudado, builder: (column) => column);
+
+  GeneratedColumn<int> get diferencia => $composableBuilder(
+    column: $table.diferencia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nota =>
+      $composableBuilder(column: $table.nota, builder: (column) => column);
+
+  GeneratedColumn<bool> get anulado =>
+      $composableBuilder(column: $table.anulado, builder: (column) => column);
+
+  GeneratedColumn<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get anuladoPor => $composableBuilder(
+    column: $table.anuladoPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get anuladoEn =>
+      $composableBuilder(column: $table.anuladoEn, builder: (column) => column);
+
+  Expression<T> lineasCierreRefs<T extends Object>(
+    Expression<T> Function($$LineasCierreTableAnnotationComposer a) f,
+  ) {
+    final $$LineasCierreTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lineasCierre,
+      getReferencedColumn: (t) => t.cierreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LineasCierreTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lineasCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> recaudosCierreRefs<T extends Object>(
+    Expression<T> Function($$RecaudosCierreTableAnnotationComposer a) f,
+  ) {
+    final $$RecaudosCierreTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recaudosCierre,
+      getReferencedColumn: (t) => t.cierreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecaudosCierreTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recaudosCierre,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CierresTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CierresTable,
+          Cierre,
+          $$CierresTableFilterComposer,
+          $$CierresTableOrderingComposer,
+          $$CierresTableAnnotationComposer,
+          $$CierresTableCreateCompanionBuilder,
+          $$CierresTableUpdateCompanionBuilder,
+          (Cierre, $$CierresTableReferences),
+          Cierre,
+          PrefetchHooks Function({
+            bool lineasCierreRefs,
+            bool recaudosCierreRefs,
+          })
+        > {
+  $$CierresTableTableManager(_$AppDatabase db, $CierresTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CierresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CierresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CierresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<DateTime> jornada = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+                Value<String?> usuarioId = const Value.absent(),
+                Value<int> unidadesVendidas = const Value.absent(),
+                Value<int> ventasEsperadas = const Value.absent(),
+                Value<int> costoVendido = const Value.absent(),
+                Value<int> recaudado = const Value.absent(),
+                Value<int> diferencia = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<bool> anulado = const Value.absent(),
+                Value<String?> motivoAnulacion = const Value.absent(),
+                Value<String?> anuladoPor = const Value.absent(),
+                Value<DateTime?> anuladoEn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CierresCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                jornada: jornada,
+                fecha: fecha,
+                usuarioId: usuarioId,
+                unidadesVendidas: unidadesVendidas,
+                ventasEsperadas: ventasEsperadas,
+                costoVendido: costoVendido,
+                recaudado: recaudado,
+                diferencia: diferencia,
+                nota: nota,
+                anulado: anulado,
+                motivoAnulacion: motivoAnulacion,
+                anuladoPor: anuladoPor,
+                anuladoEn: anuladoEn,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required DateTime jornada,
+                Value<DateTime> fecha = const Value.absent(),
+                Value<String?> usuarioId = const Value.absent(),
+                required int unidadesVendidas,
+                required int ventasEsperadas,
+                required int costoVendido,
+                required int recaudado,
+                required int diferencia,
+                Value<String?> nota = const Value.absent(),
+                Value<bool> anulado = const Value.absent(),
+                Value<String?> motivoAnulacion = const Value.absent(),
+                Value<String?> anuladoPor = const Value.absent(),
+                Value<DateTime?> anuladoEn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CierresCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                jornada: jornada,
+                fecha: fecha,
+                usuarioId: usuarioId,
+                unidadesVendidas: unidadesVendidas,
+                ventasEsperadas: ventasEsperadas,
+                costoVendido: costoVendido,
+                recaudado: recaudado,
+                diferencia: diferencia,
+                nota: nota,
+                anulado: anulado,
+                motivoAnulacion: motivoAnulacion,
+                anuladoPor: anuladoPor,
+                anuladoEn: anuladoEn,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CierresTable, Cierre>(table),
+                  $$CierresTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({lineasCierreRefs = false, recaudosCierreRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lineasCierreRefs) db.lineasCierre,
+                    if (recaudosCierreRefs) db.recaudosCierre,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lineasCierreRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cierre,
+                          $CierresTable,
+                          LineaCierre,
+                          $LineasCierreTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CierresTableReferences
+                              ._lineasCierreRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CierresTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lineasCierreRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cierre_id',
+                          typedResults: items,
+                        ),
+                      if (recaudosCierreRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cierre,
+                          $CierresTable,
+                          RecaudoCierre,
+                          $RecaudosCierreTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CierresTableReferences
+                              ._recaudosCierreRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CierresTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recaudosCierreRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cierre_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CierresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CierresTable,
+      Cierre,
+      $$CierresTableFilterComposer,
+      $$CierresTableOrderingComposer,
+      $$CierresTableAnnotationComposer,
+      $$CierresTableCreateCompanionBuilder,
+      $$CierresTableUpdateCompanionBuilder,
+      (Cierre, $$CierresTableReferences),
+      Cierre,
+      PrefetchHooks Function({bool lineasCierreRefs, bool recaudosCierreRefs})
+    >;
+typedef $$LineasCierreTableCreateCompanionBuilder =
+    LineasCierreCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      required String cierreId,
+      required String productoId,
+      required int stockInicial,
+      required int entradas,
+      required int salidas,
+      required int ajustes,
+      required int stockSistema,
+      required int contado,
+      required int vendido,
+      required int sobrante,
+      required int precioVenta,
+      required int costoUnitario,
+      Value<int> rowid,
+    });
+typedef $$LineasCierreTableUpdateCompanionBuilder =
+    LineasCierreCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      Value<String> cierreId,
+      Value<String> productoId,
+      Value<int> stockInicial,
+      Value<int> entradas,
+      Value<int> salidas,
+      Value<int> ajustes,
+      Value<int> stockSistema,
+      Value<int> contado,
+      Value<int> vendido,
+      Value<int> sobrante,
+      Value<int> precioVenta,
+      Value<int> costoUnitario,
+      Value<int> rowid,
+    });
+
+final class $$LineasCierreTableReferences
+    extends BaseReferences<_$AppDatabase, $LineasCierreTable, LineaCierre> {
+  $$LineasCierreTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CierresTable _cierreIdTable(_$AppDatabase db) =>
+      db.cierres.createAlias('lineas_cierre__cierre_id__cierres__id');
+
+  $$CierresTableProcessedTableManager get cierreId {
+    final $_column = $_itemColumn<String>('cierre_id')!;
+
+    final manager = $$CierresTableTableManager(
+      $_db,
+      $_db.cierres,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cierreIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductosTable _productoIdTable(_$AppDatabase db) =>
+      db.productos.createAlias('lineas_cierre__producto_id__productos__id');
+
+  $$ProductosTableProcessedTableManager get productoId {
+    final $_column = $_itemColumn<String>('producto_id')!;
+
+    final manager = $$ProductosTableTableManager(
+      $_db,
+      $_db.productos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LineasCierreTableFilterComposer
+    extends Composer<_$AppDatabase, $LineasCierreTable> {
+  $$LineasCierreTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stockInicial => $composableBuilder(
+    column: $table.stockInicial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entradas => $composableBuilder(
+    column: $table.entradas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get salidas => $composableBuilder(
+    column: $table.salidas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ajustes => $composableBuilder(
+    column: $table.ajustes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stockSistema => $composableBuilder(
+    column: $table.stockSistema,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get contado => $composableBuilder(
+    column: $table.contado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get vendido => $composableBuilder(
+    column: $table.vendido,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sobrante => $composableBuilder(
+    column: $table.sobrante,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get precioVenta => $composableBuilder(
+    column: $table.precioVenta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costoUnitario => $composableBuilder(
+    column: $table.costoUnitario,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CierresTableFilterComposer get cierreId {
+    final $$CierresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableFilterComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductosTableFilterComposer get productoId {
+    final $$ProductosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productoId,
+      referencedTable: $db.productos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductosTableFilterComposer(
+            $db: $db,
+            $table: $db.productos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LineasCierreTableOrderingComposer
+    extends Composer<_$AppDatabase, $LineasCierreTable> {
+  $$LineasCierreTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stockInicial => $composableBuilder(
+    column: $table.stockInicial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entradas => $composableBuilder(
+    column: $table.entradas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get salidas => $composableBuilder(
+    column: $table.salidas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ajustes => $composableBuilder(
+    column: $table.ajustes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stockSistema => $composableBuilder(
+    column: $table.stockSistema,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get contado => $composableBuilder(
+    column: $table.contado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get vendido => $composableBuilder(
+    column: $table.vendido,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sobrante => $composableBuilder(
+    column: $table.sobrante,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get precioVenta => $composableBuilder(
+    column: $table.precioVenta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costoUnitario => $composableBuilder(
+    column: $table.costoUnitario,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CierresTableOrderingComposer get cierreId {
+    final $$CierresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableOrderingComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductosTableOrderingComposer get productoId {
+    final $$ProductosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productoId,
+      referencedTable: $db.productos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductosTableOrderingComposer(
+            $db: $db,
+            $table: $db.productos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LineasCierreTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LineasCierreTable> {
+  $$LineasCierreTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get stockInicial => $composableBuilder(
+    column: $table.stockInicial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get entradas =>
+      $composableBuilder(column: $table.entradas, builder: (column) => column);
+
+  GeneratedColumn<int> get salidas =>
+      $composableBuilder(column: $table.salidas, builder: (column) => column);
+
+  GeneratedColumn<int> get ajustes =>
+      $composableBuilder(column: $table.ajustes, builder: (column) => column);
+
+  GeneratedColumn<int> get stockSistema => $composableBuilder(
+    column: $table.stockSistema,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get contado =>
+      $composableBuilder(column: $table.contado, builder: (column) => column);
+
+  GeneratedColumn<int> get vendido =>
+      $composableBuilder(column: $table.vendido, builder: (column) => column);
+
+  GeneratedColumn<int> get sobrante =>
+      $composableBuilder(column: $table.sobrante, builder: (column) => column);
+
+  GeneratedColumn<int> get precioVenta => $composableBuilder(
+    column: $table.precioVenta,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costoUnitario => $composableBuilder(
+    column: $table.costoUnitario,
+    builder: (column) => column,
+  );
+
+  $$CierresTableAnnotationComposer get cierreId {
+    final $$CierresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductosTableAnnotationComposer get productoId {
+    final $$ProductosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productoId,
+      referencedTable: $db.productos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LineasCierreTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LineasCierreTable,
+          LineaCierre,
+          $$LineasCierreTableFilterComposer,
+          $$LineasCierreTableOrderingComposer,
+          $$LineasCierreTableAnnotationComposer,
+          $$LineasCierreTableCreateCompanionBuilder,
+          $$LineasCierreTableUpdateCompanionBuilder,
+          (LineaCierre, $$LineasCierreTableReferences),
+          LineaCierre,
+          PrefetchHooks Function({bool cierreId, bool productoId})
+        > {
+  $$LineasCierreTableTableManager(_$AppDatabase db, $LineasCierreTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LineasCierreTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LineasCierreTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LineasCierreTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<String> cierreId = const Value.absent(),
+                Value<String> productoId = const Value.absent(),
+                Value<int> stockInicial = const Value.absent(),
+                Value<int> entradas = const Value.absent(),
+                Value<int> salidas = const Value.absent(),
+                Value<int> ajustes = const Value.absent(),
+                Value<int> stockSistema = const Value.absent(),
+                Value<int> contado = const Value.absent(),
+                Value<int> vendido = const Value.absent(),
+                Value<int> sobrante = const Value.absent(),
+                Value<int> precioVenta = const Value.absent(),
+                Value<int> costoUnitario = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LineasCierreCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                cierreId: cierreId,
+                productoId: productoId,
+                stockInicial: stockInicial,
+                entradas: entradas,
+                salidas: salidas,
+                ajustes: ajustes,
+                stockSistema: stockSistema,
+                contado: contado,
+                vendido: vendido,
+                sobrante: sobrante,
+                precioVenta: precioVenta,
+                costoUnitario: costoUnitario,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required String cierreId,
+                required String productoId,
+                required int stockInicial,
+                required int entradas,
+                required int salidas,
+                required int ajustes,
+                required int stockSistema,
+                required int contado,
+                required int vendido,
+                required int sobrante,
+                required int precioVenta,
+                required int costoUnitario,
+                Value<int> rowid = const Value.absent(),
+              }) => LineasCierreCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                cierreId: cierreId,
+                productoId: productoId,
+                stockInicial: stockInicial,
+                entradas: entradas,
+                salidas: salidas,
+                ajustes: ajustes,
+                stockSistema: stockSistema,
+                contado: contado,
+                vendido: vendido,
+                sobrante: sobrante,
+                precioVenta: precioVenta,
+                costoUnitario: costoUnitario,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LineasCierreTable, LineaCierre>(table),
+                  $$LineasCierreTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({cierreId = false, productoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (cierreId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.cierreId,
+                        referencedTable: $$LineasCierreTableReferences
+                            ._cierreIdTable(db),
+                        referencedColumn: $$LineasCierreTableReferences
+                            ._cierreIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (productoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productoId,
+                        referencedTable: $$LineasCierreTableReferences
+                            ._productoIdTable(db),
+                        referencedColumn: $$LineasCierreTableReferences
+                            ._productoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LineasCierreTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LineasCierreTable,
+      LineaCierre,
+      $$LineasCierreTableFilterComposer,
+      $$LineasCierreTableOrderingComposer,
+      $$LineasCierreTableAnnotationComposer,
+      $$LineasCierreTableCreateCompanionBuilder,
+      $$LineasCierreTableUpdateCompanionBuilder,
+      (LineaCierre, $$LineasCierreTableReferences),
+      LineaCierre,
+      PrefetchHooks Function({bool cierreId, bool productoId})
+    >;
+typedef $$RecaudosCierreTableCreateCompanionBuilder =
+    RecaudosCierreCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      required String cierreId,
+      required String metodoPagoId,
+      required String nombreMetodo,
+      required int valor,
+      Value<int> rowid,
+    });
+typedef $$RecaudosCierreTableUpdateCompanionBuilder =
+    RecaudosCierreCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      Value<String> cierreId,
+      Value<String> metodoPagoId,
+      Value<String> nombreMetodo,
+      Value<int> valor,
+      Value<int> rowid,
+    });
+
+final class $$RecaudosCierreTableReferences
+    extends BaseReferences<_$AppDatabase, $RecaudosCierreTable, RecaudoCierre> {
+  $$RecaudosCierreTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CierresTable _cierreIdTable(_$AppDatabase db) =>
+      db.cierres.createAlias('recaudos_cierre__cierre_id__cierres__id');
+
+  $$CierresTableProcessedTableManager get cierreId {
+    final $_column = $_itemColumn<String>('cierre_id')!;
+
+    final manager = $$CierresTableTableManager(
+      $_db,
+      $_db.cierres,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cierreIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MetodosPagoTable _metodoPagoIdTable(_$AppDatabase db) => db
+      .metodosPago
+      .createAlias('recaudos_cierre__metodo_pago_id__metodos_pago__id');
+
+  $$MetodosPagoTableProcessedTableManager get metodoPagoId {
+    final $_column = $_itemColumn<String>('metodo_pago_id')!;
+
+    final manager = $$MetodosPagoTableTableManager(
+      $_db,
+      $_db.metodosPago,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_metodoPagoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RecaudosCierreTableFilterComposer
+    extends Composer<_$AppDatabase, $RecaudosCierreTable> {
+  $$RecaudosCierreTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombreMetodo => $composableBuilder(
+    column: $table.nombreMetodo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CierresTableFilterComposer get cierreId {
+    final $$CierresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableFilterComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MetodosPagoTableFilterComposer get metodoPagoId {
+    final $$MetodosPagoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.metodoPagoId,
+      referencedTable: $db.metodosPago,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MetodosPagoTableFilterComposer(
+            $db: $db,
+            $table: $db.metodosPago,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecaudosCierreTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecaudosCierreTable> {
+  $$RecaudosCierreTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombreMetodo => $composableBuilder(
+    column: $table.nombreMetodo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CierresTableOrderingComposer get cierreId {
+    final $$CierresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableOrderingComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MetodosPagoTableOrderingComposer get metodoPagoId {
+    final $$MetodosPagoTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.metodoPagoId,
+      referencedTable: $db.metodosPago,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MetodosPagoTableOrderingComposer(
+            $db: $db,
+            $table: $db.metodosPago,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecaudosCierreTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecaudosCierreTable> {
+  $$RecaudosCierreTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nombreMetodo => $composableBuilder(
+    column: $table.nombreMetodo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  $$CierresTableAnnotationComposer get cierreId {
+    final $$CierresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cierreId,
+      referencedTable: $db.cierres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CierresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cierres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MetodosPagoTableAnnotationComposer get metodoPagoId {
+    final $$MetodosPagoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.metodoPagoId,
+      referencedTable: $db.metodosPago,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MetodosPagoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.metodosPago,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecaudosCierreTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecaudosCierreTable,
+          RecaudoCierre,
+          $$RecaudosCierreTableFilterComposer,
+          $$RecaudosCierreTableOrderingComposer,
+          $$RecaudosCierreTableAnnotationComposer,
+          $$RecaudosCierreTableCreateCompanionBuilder,
+          $$RecaudosCierreTableUpdateCompanionBuilder,
+          (RecaudoCierre, $$RecaudosCierreTableReferences),
+          RecaudoCierre,
+          PrefetchHooks Function({bool cierreId, bool metodoPagoId})
+        > {
+  $$RecaudosCierreTableTableManager(
+    _$AppDatabase db,
+    $RecaudosCierreTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecaudosCierreTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecaudosCierreTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecaudosCierreTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<String> cierreId = const Value.absent(),
+                Value<String> metodoPagoId = const Value.absent(),
+                Value<String> nombreMetodo = const Value.absent(),
+                Value<int> valor = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecaudosCierreCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                cierreId: cierreId,
+                metodoPagoId: metodoPagoId,
+                nombreMetodo: nombreMetodo,
+                valor: valor,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required String cierreId,
+                required String metodoPagoId,
+                required String nombreMetodo,
+                required int valor,
+                Value<int> rowid = const Value.absent(),
+              }) => RecaudosCierreCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                cierreId: cierreId,
+                metodoPagoId: metodoPagoId,
+                nombreMetodo: nombreMetodo,
+                valor: valor,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecaudosCierreTable, RecaudoCierre>(table),
+                  $$RecaudosCierreTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({cierreId = false, metodoPagoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (cierreId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.cierreId,
+                        referencedTable: $$RecaudosCierreTableReferences
+                            ._cierreIdTable(db),
+                        referencedColumn: $$RecaudosCierreTableReferences
+                            ._cierreIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (metodoPagoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.metodoPagoId,
+                        referencedTable: $$RecaudosCierreTableReferences
+                            ._metodoPagoIdTable(db),
+                        referencedColumn: $$RecaudosCierreTableReferences
+                            ._metodoPagoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RecaudosCierreTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecaudosCierreTable,
+      RecaudoCierre,
+      $$RecaudosCierreTableFilterComposer,
+      $$RecaudosCierreTableOrderingComposer,
+      $$RecaudosCierreTableAnnotationComposer,
+      $$RecaudosCierreTableCreateCompanionBuilder,
+      $$RecaudosCierreTableUpdateCompanionBuilder,
+      (RecaudoCierre, $$RecaudosCierreTableReferences),
+      RecaudoCierre,
+      PrefetchHooks Function({bool cierreId, bool metodoPagoId})
+    >;
 typedef $$RegistrosBitacoraTableCreateCompanionBuilder =
     RegistrosBitacoraCompanion Function({
       Value<String> id,
@@ -12983,6 +17584,12 @@ class $AppDatabaseManager {
       $$LineasCompraTableTableManager(_db, _db.lineasCompra);
   $$SalidasTableTableManager get salidas =>
       $$SalidasTableTableManager(_db, _db.salidas);
+  $$CierresTableTableManager get cierres =>
+      $$CierresTableTableManager(_db, _db.cierres);
+  $$LineasCierreTableTableManager get lineasCierre =>
+      $$LineasCierreTableTableManager(_db, _db.lineasCierre);
+  $$RecaudosCierreTableTableManager get recaudosCierre =>
+      $$RecaudosCierreTableTableManager(_db, _db.recaudosCierre);
   $$RegistrosBitacoraTableTableManager get registrosBitacora =>
       $$RegistrosBitacoraTableTableManager(_db, _db.registrosBitacora);
 }
