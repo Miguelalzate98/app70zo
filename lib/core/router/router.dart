@@ -20,6 +20,9 @@ import '../../features/inventario/pantalla_formulario_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
 import '../../features/inventario/pantalla_producto.dart';
 import '../../features/mas/pantalla_mas.dart';
+import '../../features/salidas/pantalla_detalle_salida.dart';
+import '../../features/salidas/pantalla_nueva_salida.dart';
+import '../../features/salidas/pantalla_salidas.dart';
 import '../widgets/pantalla_proxima.dart';
 import 'esqueleto_app.dart';
 
@@ -93,6 +96,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'conteo',
                     builder: (context, state) => const PantallaConteo(),
+                  ),
+                  GoRoute(
+                    path: 'salidas',
+                    builder: (context, state) => const PantallaSalidas(),
+                    routes: [
+                      GoRoute(
+                        path: 'nueva',
+                        builder: (context, state) =>
+                            const PantallaNuevaSalida(),
+                      ),
+                      GoRoute(
+                        path: ':salidaId',
+                        builder: (context, state) => PantallaDetalleSalida(
+                          salidaId: state.pathParameters['salidaId']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'proveedores',

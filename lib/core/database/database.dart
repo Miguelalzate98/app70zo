@@ -38,6 +38,7 @@ const categoriasIniciales = [
     Proveedores,
     Compras,
     LineasCompra,
+    Salidas,
     RegistrosBitacora,
   ],
 )
@@ -54,8 +55,9 @@ class AppDatabase extends _$AppDatabase {
   /// 2 - Módulo 2 (Acceso): usuarios.
   /// 3 - Módulo 3 (Productos): categorías, productos y movimientos.
   /// 4 - Módulo 4 (Compras): proveedores, compras y sus líneas.
+  /// 5 - Módulo 5 (Salidas): cortesías, roturas, consumo y vencidos.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -78,6 +80,9 @@ class AppDatabase extends _$AppDatabase {
             await migrador.createTable(proveedores);
             await migrador.createTable(compras);
             await migrador.createTable(lineasCompra);
+          }
+          if (desde < 5) {
+            await migrador.createTable(salidas);
           }
         },
         beforeOpen: (detalles) async {

@@ -206,12 +206,17 @@ class _FilaMovimiento extends StatelessWidget {
     final esDeCompra = movimiento.referenciaId != null &&
         (movimiento.tipo == TipoMovimiento.compra.codigo ||
             movimiento.tipo == TipoMovimiento.devolucionProveedor.codigo);
+    final esDeSalida = movimiento.referenciaId != null &&
+        (TipoMovimiento.desdeCodigo(movimiento.tipo)?.esSalida ?? false);
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: esAdmin && esDeCompra
           ? () => context.go('/inventario/compras/${movimiento.referenciaId}')
-          : null,
+          : esDeSalida
+              ? () =>
+                  context.go('/inventario/salidas/${movimiento.referenciaId}')
+              : null,
       title: Text(TipoMovimiento.etiquetaDe(movimiento.tipo)),
       subtitle: Text(
         '${formatoFechaHora(movimiento.fecha)} · '

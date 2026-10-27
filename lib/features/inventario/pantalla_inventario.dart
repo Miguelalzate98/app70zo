@@ -59,6 +59,11 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
       appBar: AppBar(
         title: const Text('Inventario'),
         actions: [
+          IconButton(
+            tooltip: 'Salidas sin venta',
+            icon: const Icon(Icons.outbox_outlined),
+            onPressed: () => context.go('/inventario/salidas'),
+          ),
           if (esAdmin)
             IconButton(
               tooltip: 'Registrar compra',

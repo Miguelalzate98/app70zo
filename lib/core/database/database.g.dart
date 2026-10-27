@@ -6300,6 +6300,1033 @@ class LineasCompraCompanion extends UpdateCompanion<LineaCompra> {
   }
 }
 
+class $SalidasTable extends Salidas with TableInfo<$SalidasTable, Salida> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SalidasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _motivoMeta = const VerificationMeta('motivo');
+  @override
+  late final GeneratedColumn<String> motivo = GeneratedColumn<String>(
+    'motivo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _responsableMeta = const VerificationMeta(
+    'responsable',
+  );
+  @override
+  late final GeneratedColumn<String> responsable = GeneratedColumn<String>(
+    'responsable',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<DateTime> fecha = GeneratedColumn<DateTime>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _jornadaMeta = const VerificationMeta(
+    'jornada',
+  );
+  @override
+  late final GeneratedColumn<DateTime> jornada = GeneratedColumn<DateTime>(
+    'jornada',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usuarioIdMeta = const VerificationMeta(
+    'usuarioId',
+  );
+  @override
+  late final GeneratedColumn<String> usuarioId = GeneratedColumn<String>(
+    'usuario_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unidadesMeta = const VerificationMeta(
+    'unidades',
+  );
+  @override
+  late final GeneratedColumn<int> unidades = GeneratedColumn<int>(
+    'unidades',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorCostoMeta = const VerificationMeta(
+    'valorCosto',
+  );
+  @override
+  late final GeneratedColumn<int> valorCosto = GeneratedColumn<int>(
+    'valor_costo',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorVentaMeta = const VerificationMeta(
+    'valorVenta',
+  );
+  @override
+  late final GeneratedColumn<int> valorVenta = GeneratedColumn<int>(
+    'valor_venta',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anuladaMeta = const VerificationMeta(
+    'anulada',
+  );
+  @override
+  late final GeneratedColumn<bool> anulada = GeneratedColumn<bool>(
+    'anulada',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("anulada" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _motivoAnulacionMeta = const VerificationMeta(
+    'motivoAnulacion',
+  );
+  @override
+  late final GeneratedColumn<String> motivoAnulacion = GeneratedColumn<String>(
+    'motivo_anulacion',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anuladaPorMeta = const VerificationMeta(
+    'anuladaPor',
+  );
+  @override
+  late final GeneratedColumn<String> anuladaPor = GeneratedColumn<String>(
+    'anulada_por',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anuladaEnMeta = const VerificationMeta(
+    'anuladaEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> anuladaEn = GeneratedColumn<DateTime>(
+    'anulada_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    tipo,
+    motivo,
+    responsable,
+    fecha,
+    jornada,
+    usuarioId,
+    unidades,
+    valorCosto,
+    valorVenta,
+    anulada,
+    motivoAnulacion,
+    anuladaPor,
+    anuladaEn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'salidas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Salida> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('motivo')) {
+      context.handle(
+        _motivoMeta,
+        motivo.isAcceptableOrUnknown(data['motivo']!, _motivoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_motivoMeta);
+    }
+    if (data.containsKey('responsable')) {
+      context.handle(
+        _responsableMeta,
+        responsable.isAcceptableOrUnknown(
+          data['responsable']!,
+          _responsableMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    }
+    if (data.containsKey('jornada')) {
+      context.handle(
+        _jornadaMeta,
+        jornada.isAcceptableOrUnknown(data['jornada']!, _jornadaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jornadaMeta);
+    }
+    if (data.containsKey('usuario_id')) {
+      context.handle(
+        _usuarioIdMeta,
+        usuarioId.isAcceptableOrUnknown(data['usuario_id']!, _usuarioIdMeta),
+      );
+    }
+    if (data.containsKey('unidades')) {
+      context.handle(
+        _unidadesMeta,
+        unidades.isAcceptableOrUnknown(data['unidades']!, _unidadesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unidadesMeta);
+    }
+    if (data.containsKey('valor_costo')) {
+      context.handle(
+        _valorCostoMeta,
+        valorCosto.isAcceptableOrUnknown(data['valor_costo']!, _valorCostoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorCostoMeta);
+    }
+    if (data.containsKey('valor_venta')) {
+      context.handle(
+        _valorVentaMeta,
+        valorVenta.isAcceptableOrUnknown(data['valor_venta']!, _valorVentaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorVentaMeta);
+    }
+    if (data.containsKey('anulada')) {
+      context.handle(
+        _anuladaMeta,
+        anulada.isAcceptableOrUnknown(data['anulada']!, _anuladaMeta),
+      );
+    }
+    if (data.containsKey('motivo_anulacion')) {
+      context.handle(
+        _motivoAnulacionMeta,
+        motivoAnulacion.isAcceptableOrUnknown(
+          data['motivo_anulacion']!,
+          _motivoAnulacionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('anulada_por')) {
+      context.handle(
+        _anuladaPorMeta,
+        anuladaPor.isAcceptableOrUnknown(data['anulada_por']!, _anuladaPorMeta),
+      );
+    }
+    if (data.containsKey('anulada_en')) {
+      context.handle(
+        _anuladaEnMeta,
+        anuladaEn.isAcceptableOrUnknown(data['anulada_en']!, _anuladaEnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Salida map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Salida(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      motivo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo'],
+      )!,
+      responsable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsable'],
+      ),
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fecha'],
+      )!,
+      jornada: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}jornada'],
+      )!,
+      usuarioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}usuario_id'],
+      ),
+      unidades: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unidades'],
+      )!,
+      valorCosto: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_costo'],
+      )!,
+      valorVenta: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_venta'],
+      )!,
+      anulada: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}anulada'],
+      )!,
+      motivoAnulacion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_anulacion'],
+      ),
+      anuladaPor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anulada_por'],
+      ),
+      anuladaEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}anulada_en'],
+      ),
+    );
+  }
+
+  @override
+  $SalidasTable createAlias(String alias) {
+    return $SalidasTable(attachedDatabase, alias);
+  }
+}
+
+class Salida extends DataClass implements Insertable<Salida> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+
+  /// Código de TipoMovimiento: cortesia, rotura, consumo_personal, vencido.
+  final String tipo;
+
+  /// Por qué salió: "Botella para la mesa del cumpleañero", "Se cayó"...
+  final String motivo;
+
+  /// A quién se le dio o quién la causó: "Mesa VIP 3", "DJ", "Juan".
+  final String? responsable;
+  final DateTime fecha;
+  final DateTime jornada;
+  final String? usuarioId;
+  final int unidades;
+
+  /// Lo que costaron las unidades y lo que se habrían vendido.
+  final int valorCosto;
+  final int valorVenta;
+  final bool anulada;
+  final String? motivoAnulacion;
+  final String? anuladaPor;
+  final DateTime? anuladaEn;
+  const Salida({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.tipo,
+    required this.motivo,
+    this.responsable,
+    required this.fecha,
+    required this.jornada,
+    this.usuarioId,
+    required this.unidades,
+    required this.valorCosto,
+    required this.valorVenta,
+    required this.anulada,
+    this.motivoAnulacion,
+    this.anuladaPor,
+    this.anuladaEn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['tipo'] = Variable<String>(tipo);
+    map['motivo'] = Variable<String>(motivo);
+    if (!nullToAbsent || responsable != null) {
+      map['responsable'] = Variable<String>(responsable);
+    }
+    map['fecha'] = Variable<DateTime>(fecha);
+    map['jornada'] = Variable<DateTime>(jornada);
+    if (!nullToAbsent || usuarioId != null) {
+      map['usuario_id'] = Variable<String>(usuarioId);
+    }
+    map['unidades'] = Variable<int>(unidades);
+    map['valor_costo'] = Variable<int>(valorCosto);
+    map['valor_venta'] = Variable<int>(valorVenta);
+    map['anulada'] = Variable<bool>(anulada);
+    if (!nullToAbsent || motivoAnulacion != null) {
+      map['motivo_anulacion'] = Variable<String>(motivoAnulacion);
+    }
+    if (!nullToAbsent || anuladaPor != null) {
+      map['anulada_por'] = Variable<String>(anuladaPor);
+    }
+    if (!nullToAbsent || anuladaEn != null) {
+      map['anulada_en'] = Variable<DateTime>(anuladaEn);
+    }
+    return map;
+  }
+
+  SalidasCompanion toCompanion(bool nullToAbsent) {
+    return SalidasCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      tipo: Value(tipo),
+      motivo: Value(motivo),
+      responsable: responsable == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsable),
+      fecha: Value(fecha),
+      jornada: Value(jornada),
+      usuarioId: usuarioId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usuarioId),
+      unidades: Value(unidades),
+      valorCosto: Value(valorCosto),
+      valorVenta: Value(valorVenta),
+      anulada: Value(anulada),
+      motivoAnulacion: motivoAnulacion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoAnulacion),
+      anuladaPor: anuladaPor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anuladaPor),
+      anuladaEn: anuladaEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anuladaEn),
+    );
+  }
+
+  factory Salida.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Salida(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      motivo: serializer.fromJson<String>(json['motivo']),
+      responsable: serializer.fromJson<String?>(json['responsable']),
+      fecha: serializer.fromJson<DateTime>(json['fecha']),
+      jornada: serializer.fromJson<DateTime>(json['jornada']),
+      usuarioId: serializer.fromJson<String?>(json['usuarioId']),
+      unidades: serializer.fromJson<int>(json['unidades']),
+      valorCosto: serializer.fromJson<int>(json['valorCosto']),
+      valorVenta: serializer.fromJson<int>(json['valorVenta']),
+      anulada: serializer.fromJson<bool>(json['anulada']),
+      motivoAnulacion: serializer.fromJson<String?>(json['motivoAnulacion']),
+      anuladaPor: serializer.fromJson<String?>(json['anuladaPor']),
+      anuladaEn: serializer.fromJson<DateTime?>(json['anuladaEn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'tipo': serializer.toJson<String>(tipo),
+      'motivo': serializer.toJson<String>(motivo),
+      'responsable': serializer.toJson<String?>(responsable),
+      'fecha': serializer.toJson<DateTime>(fecha),
+      'jornada': serializer.toJson<DateTime>(jornada),
+      'usuarioId': serializer.toJson<String?>(usuarioId),
+      'unidades': serializer.toJson<int>(unidades),
+      'valorCosto': serializer.toJson<int>(valorCosto),
+      'valorVenta': serializer.toJson<int>(valorVenta),
+      'anulada': serializer.toJson<bool>(anulada),
+      'motivoAnulacion': serializer.toJson<String?>(motivoAnulacion),
+      'anuladaPor': serializer.toJson<String?>(anuladaPor),
+      'anuladaEn': serializer.toJson<DateTime?>(anuladaEn),
+    };
+  }
+
+  Salida copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    String? tipo,
+    String? motivo,
+    Value<String?> responsable = const Value.absent(),
+    DateTime? fecha,
+    DateTime? jornada,
+    Value<String?> usuarioId = const Value.absent(),
+    int? unidades,
+    int? valorCosto,
+    int? valorVenta,
+    bool? anulada,
+    Value<String?> motivoAnulacion = const Value.absent(),
+    Value<String?> anuladaPor = const Value.absent(),
+    Value<DateTime?> anuladaEn = const Value.absent(),
+  }) => Salida(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    tipo: tipo ?? this.tipo,
+    motivo: motivo ?? this.motivo,
+    responsable: responsable.present ? responsable.value : this.responsable,
+    fecha: fecha ?? this.fecha,
+    jornada: jornada ?? this.jornada,
+    usuarioId: usuarioId.present ? usuarioId.value : this.usuarioId,
+    unidades: unidades ?? this.unidades,
+    valorCosto: valorCosto ?? this.valorCosto,
+    valorVenta: valorVenta ?? this.valorVenta,
+    anulada: anulada ?? this.anulada,
+    motivoAnulacion: motivoAnulacion.present
+        ? motivoAnulacion.value
+        : this.motivoAnulacion,
+    anuladaPor: anuladaPor.present ? anuladaPor.value : this.anuladaPor,
+    anuladaEn: anuladaEn.present ? anuladaEn.value : this.anuladaEn,
+  );
+  Salida copyWithCompanion(SalidasCompanion data) {
+    return Salida(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      motivo: data.motivo.present ? data.motivo.value : this.motivo,
+      responsable: data.responsable.present
+          ? data.responsable.value
+          : this.responsable,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+      jornada: data.jornada.present ? data.jornada.value : this.jornada,
+      usuarioId: data.usuarioId.present ? data.usuarioId.value : this.usuarioId,
+      unidades: data.unidades.present ? data.unidades.value : this.unidades,
+      valorCosto: data.valorCosto.present
+          ? data.valorCosto.value
+          : this.valorCosto,
+      valorVenta: data.valorVenta.present
+          ? data.valorVenta.value
+          : this.valorVenta,
+      anulada: data.anulada.present ? data.anulada.value : this.anulada,
+      motivoAnulacion: data.motivoAnulacion.present
+          ? data.motivoAnulacion.value
+          : this.motivoAnulacion,
+      anuladaPor: data.anuladaPor.present
+          ? data.anuladaPor.value
+          : this.anuladaPor,
+      anuladaEn: data.anuladaEn.present ? data.anuladaEn.value : this.anuladaEn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Salida(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('tipo: $tipo, ')
+          ..write('motivo: $motivo, ')
+          ..write('responsable: $responsable, ')
+          ..write('fecha: $fecha, ')
+          ..write('jornada: $jornada, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('unidades: $unidades, ')
+          ..write('valorCosto: $valorCosto, ')
+          ..write('valorVenta: $valorVenta, ')
+          ..write('anulada: $anulada, ')
+          ..write('motivoAnulacion: $motivoAnulacion, ')
+          ..write('anuladaPor: $anuladaPor, ')
+          ..write('anuladaEn: $anuladaEn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    tipo,
+    motivo,
+    responsable,
+    fecha,
+    jornada,
+    usuarioId,
+    unidades,
+    valorCosto,
+    valorVenta,
+    anulada,
+    motivoAnulacion,
+    anuladaPor,
+    anuladaEn,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Salida &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.tipo == this.tipo &&
+          other.motivo == this.motivo &&
+          other.responsable == this.responsable &&
+          other.fecha == this.fecha &&
+          other.jornada == this.jornada &&
+          other.usuarioId == this.usuarioId &&
+          other.unidades == this.unidades &&
+          other.valorCosto == this.valorCosto &&
+          other.valorVenta == this.valorVenta &&
+          other.anulada == this.anulada &&
+          other.motivoAnulacion == this.motivoAnulacion &&
+          other.anuladaPor == this.anuladaPor &&
+          other.anuladaEn == this.anuladaEn);
+}
+
+class SalidasCompanion extends UpdateCompanion<Salida> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<String> tipo;
+  final Value<String> motivo;
+  final Value<String?> responsable;
+  final Value<DateTime> fecha;
+  final Value<DateTime> jornada;
+  final Value<String?> usuarioId;
+  final Value<int> unidades;
+  final Value<int> valorCosto;
+  final Value<int> valorVenta;
+  final Value<bool> anulada;
+  final Value<String?> motivoAnulacion;
+  final Value<String?> anuladaPor;
+  final Value<DateTime?> anuladaEn;
+  final Value<int> rowid;
+  const SalidasCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.motivo = const Value.absent(),
+    this.responsable = const Value.absent(),
+    this.fecha = const Value.absent(),
+    this.jornada = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    this.unidades = const Value.absent(),
+    this.valorCosto = const Value.absent(),
+    this.valorVenta = const Value.absent(),
+    this.anulada = const Value.absent(),
+    this.motivoAnulacion = const Value.absent(),
+    this.anuladaPor = const Value.absent(),
+    this.anuladaEn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SalidasCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required String tipo,
+    required String motivo,
+    this.responsable = const Value.absent(),
+    this.fecha = const Value.absent(),
+    required DateTime jornada,
+    this.usuarioId = const Value.absent(),
+    required int unidades,
+    required int valorCosto,
+    required int valorVenta,
+    this.anulada = const Value.absent(),
+    this.motivoAnulacion = const Value.absent(),
+    this.anuladaPor = const Value.absent(),
+    this.anuladaEn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : tipo = Value(tipo),
+       motivo = Value(motivo),
+       jornada = Value(jornada),
+       unidades = Value(unidades),
+       valorCosto = Value(valorCosto),
+       valorVenta = Value(valorVenta);
+  static Insertable<Salida> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<String>? tipo,
+    Expression<String>? motivo,
+    Expression<String>? responsable,
+    Expression<DateTime>? fecha,
+    Expression<DateTime>? jornada,
+    Expression<String>? usuarioId,
+    Expression<int>? unidades,
+    Expression<int>? valorCosto,
+    Expression<int>? valorVenta,
+    Expression<bool>? anulada,
+    Expression<String>? motivoAnulacion,
+    Expression<String>? anuladaPor,
+    Expression<DateTime>? anuladaEn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (tipo != null) 'tipo': tipo,
+      if (motivo != null) 'motivo': motivo,
+      if (responsable != null) 'responsable': responsable,
+      if (fecha != null) 'fecha': fecha,
+      if (jornada != null) 'jornada': jornada,
+      if (usuarioId != null) 'usuario_id': usuarioId,
+      if (unidades != null) 'unidades': unidades,
+      if (valorCosto != null) 'valor_costo': valorCosto,
+      if (valorVenta != null) 'valor_venta': valorVenta,
+      if (anulada != null) 'anulada': anulada,
+      if (motivoAnulacion != null) 'motivo_anulacion': motivoAnulacion,
+      if (anuladaPor != null) 'anulada_por': anuladaPor,
+      if (anuladaEn != null) 'anulada_en': anuladaEn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SalidasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<String>? tipo,
+    Value<String>? motivo,
+    Value<String?>? responsable,
+    Value<DateTime>? fecha,
+    Value<DateTime>? jornada,
+    Value<String?>? usuarioId,
+    Value<int>? unidades,
+    Value<int>? valorCosto,
+    Value<int>? valorVenta,
+    Value<bool>? anulada,
+    Value<String?>? motivoAnulacion,
+    Value<String?>? anuladaPor,
+    Value<DateTime?>? anuladaEn,
+    Value<int>? rowid,
+  }) {
+    return SalidasCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      tipo: tipo ?? this.tipo,
+      motivo: motivo ?? this.motivo,
+      responsable: responsable ?? this.responsable,
+      fecha: fecha ?? this.fecha,
+      jornada: jornada ?? this.jornada,
+      usuarioId: usuarioId ?? this.usuarioId,
+      unidades: unidades ?? this.unidades,
+      valorCosto: valorCosto ?? this.valorCosto,
+      valorVenta: valorVenta ?? this.valorVenta,
+      anulada: anulada ?? this.anulada,
+      motivoAnulacion: motivoAnulacion ?? this.motivoAnulacion,
+      anuladaPor: anuladaPor ?? this.anuladaPor,
+      anuladaEn: anuladaEn ?? this.anuladaEn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (motivo.present) {
+      map['motivo'] = Variable<String>(motivo.value);
+    }
+    if (responsable.present) {
+      map['responsable'] = Variable<String>(responsable.value);
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<DateTime>(fecha.value);
+    }
+    if (jornada.present) {
+      map['jornada'] = Variable<DateTime>(jornada.value);
+    }
+    if (usuarioId.present) {
+      map['usuario_id'] = Variable<String>(usuarioId.value);
+    }
+    if (unidades.present) {
+      map['unidades'] = Variable<int>(unidades.value);
+    }
+    if (valorCosto.present) {
+      map['valor_costo'] = Variable<int>(valorCosto.value);
+    }
+    if (valorVenta.present) {
+      map['valor_venta'] = Variable<int>(valorVenta.value);
+    }
+    if (anulada.present) {
+      map['anulada'] = Variable<bool>(anulada.value);
+    }
+    if (motivoAnulacion.present) {
+      map['motivo_anulacion'] = Variable<String>(motivoAnulacion.value);
+    }
+    if (anuladaPor.present) {
+      map['anulada_por'] = Variable<String>(anuladaPor.value);
+    }
+    if (anuladaEn.present) {
+      map['anulada_en'] = Variable<DateTime>(anuladaEn.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalidasCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('tipo: $tipo, ')
+          ..write('motivo: $motivo, ')
+          ..write('responsable: $responsable, ')
+          ..write('fecha: $fecha, ')
+          ..write('jornada: $jornada, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('unidades: $unidades, ')
+          ..write('valorCosto: $valorCosto, ')
+          ..write('valorVenta: $valorVenta, ')
+          ..write('anulada: $anulada, ')
+          ..write('motivoAnulacion: $motivoAnulacion, ')
+          ..write('anuladaPor: $anuladaPor, ')
+          ..write('anuladaEn: $anuladaEn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RegistrosBitacoraTable extends RegistrosBitacora
     with TableInfo<$RegistrosBitacoraTable, RegistroBitacora> {
   @override
@@ -7043,6 +8070,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProveedoresTable proveedores = $ProveedoresTable(this);
   late final $ComprasTable compras = $ComprasTable(this);
   late final $LineasCompraTable lineasCompra = $LineasCompraTable(this);
+  late final $SalidasTable salidas = $SalidasTable(this);
   late final $RegistrosBitacoraTable registrosBitacora =
       $RegistrosBitacoraTable(this);
   @override
@@ -7059,6 +8087,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     proveedores,
     compras,
     lineasCompra,
+    salidas,
     registrosBitacora,
   ];
   @override
@@ -11103,6 +12132,470 @@ typedef $$LineasCompraTableProcessedTableManager =
       LineaCompra,
       PrefetchHooks Function({bool compraId, bool productoId})
     >;
+typedef $$SalidasTableCreateCompanionBuilder = SalidasCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  required String tipo,
+  required String motivo,
+  Value<String?> responsable,
+  Value<DateTime> fecha,
+  required DateTime jornada,
+  Value<String?> usuarioId,
+  required int unidades,
+  required int valorCosto,
+  required int valorVenta,
+  Value<bool> anulada,
+  Value<String?> motivoAnulacion,
+  Value<String?> anuladaPor,
+  Value<DateTime?> anuladaEn,
+  Value<int> rowid,
+});
+typedef $$SalidasTableUpdateCompanionBuilder = SalidasCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  Value<String> tipo,
+  Value<String> motivo,
+  Value<String?> responsable,
+  Value<DateTime> fecha,
+  Value<DateTime> jornada,
+  Value<String?> usuarioId,
+  Value<int> unidades,
+  Value<int> valorCosto,
+  Value<int> valorVenta,
+  Value<bool> anulada,
+  Value<String?> motivoAnulacion,
+  Value<String?> anuladaPor,
+  Value<DateTime?> anuladaEn,
+  Value<int> rowid,
+});
+
+class $$SalidasTableFilterComposer
+    extends Composer<_$AppDatabase, $SalidasTable> {
+  $$SalidasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responsable => $composableBuilder(
+    column: $table.responsable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get jornada => $composableBuilder(
+    column: $table.jornada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unidades => $composableBuilder(
+    column: $table.unidades,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valorCosto => $composableBuilder(
+    column: $table.valorCosto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valorVenta => $composableBuilder(
+    column: $table.valorVenta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get anulada => $composableBuilder(
+    column: $table.anulada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anuladaPor => $composableBuilder(
+    column: $table.anuladaPor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get anuladaEn => $composableBuilder(
+    column: $table.anuladaEn,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SalidasTableOrderingComposer
+    extends Composer<_$AppDatabase, $SalidasTable> {
+  $$SalidasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get responsable => $composableBuilder(
+    column: $table.responsable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get jornada => $composableBuilder(
+    column: $table.jornada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unidades => $composableBuilder(
+    column: $table.unidades,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valorCosto => $composableBuilder(
+    column: $table.valorCosto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valorVenta => $composableBuilder(
+    column: $table.valorVenta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get anulada => $composableBuilder(
+    column: $table.anulada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anuladaPor => $composableBuilder(
+    column: $table.anuladaPor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get anuladaEn => $composableBuilder(
+    column: $table.anuladaEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SalidasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SalidasTable> {
+  $$SalidasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get motivo =>
+      $composableBuilder(column: $table.motivo, builder: (column) => column);
+
+  GeneratedColumn<String> get responsable => $composableBuilder(
+    column: $table.responsable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get jornada =>
+      $composableBuilder(column: $table.jornada, builder: (column) => column);
+
+  GeneratedColumn<String> get usuarioId =>
+      $composableBuilder(column: $table.usuarioId, builder: (column) => column);
+
+  GeneratedColumn<int> get unidades =>
+      $composableBuilder(column: $table.unidades, builder: (column) => column);
+
+  GeneratedColumn<int> get valorCosto => $composableBuilder(
+    column: $table.valorCosto,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valorVenta => $composableBuilder(
+    column: $table.valorVenta,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get anulada =>
+      $composableBuilder(column: $table.anulada, builder: (column) => column);
+
+  GeneratedColumn<String> get motivoAnulacion => $composableBuilder(
+    column: $table.motivoAnulacion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get anuladaPor => $composableBuilder(
+    column: $table.anuladaPor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get anuladaEn =>
+      $composableBuilder(column: $table.anuladaEn, builder: (column) => column);
+}
+
+class $$SalidasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SalidasTable,
+          Salida,
+          $$SalidasTableFilterComposer,
+          $$SalidasTableOrderingComposer,
+          $$SalidasTableAnnotationComposer,
+          $$SalidasTableCreateCompanionBuilder,
+          $$SalidasTableUpdateCompanionBuilder,
+          (Salida, BaseReferences<_$AppDatabase, $SalidasTable, Salida>),
+          Salida,
+          PrefetchHooks Function()
+        > {
+  $$SalidasTableTableManager(_$AppDatabase db, $SalidasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SalidasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SalidasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SalidasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> motivo = const Value.absent(),
+                Value<String?> responsable = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+                Value<DateTime> jornada = const Value.absent(),
+                Value<String?> usuarioId = const Value.absent(),
+                Value<int> unidades = const Value.absent(),
+                Value<int> valorCosto = const Value.absent(),
+                Value<int> valorVenta = const Value.absent(),
+                Value<bool> anulada = const Value.absent(),
+                Value<String?> motivoAnulacion = const Value.absent(),
+                Value<String?> anuladaPor = const Value.absent(),
+                Value<DateTime?> anuladaEn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SalidasCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                tipo: tipo,
+                motivo: motivo,
+                responsable: responsable,
+                fecha: fecha,
+                jornada: jornada,
+                usuarioId: usuarioId,
+                unidades: unidades,
+                valorCosto: valorCosto,
+                valorVenta: valorVenta,
+                anulada: anulada,
+                motivoAnulacion: motivoAnulacion,
+                anuladaPor: anuladaPor,
+                anuladaEn: anuladaEn,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required String tipo,
+                required String motivo,
+                Value<String?> responsable = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+                required DateTime jornada,
+                Value<String?> usuarioId = const Value.absent(),
+                required int unidades,
+                required int valorCosto,
+                required int valorVenta,
+                Value<bool> anulada = const Value.absent(),
+                Value<String?> motivoAnulacion = const Value.absent(),
+                Value<String?> anuladaPor = const Value.absent(),
+                Value<DateTime?> anuladaEn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SalidasCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                tipo: tipo,
+                motivo: motivo,
+                responsable: responsable,
+                fecha: fecha,
+                jornada: jornada,
+                usuarioId: usuarioId,
+                unidades: unidades,
+                valorCosto: valorCosto,
+                valorVenta: valorVenta,
+                anulada: anulada,
+                motivoAnulacion: motivoAnulacion,
+                anuladaPor: anuladaPor,
+                anuladaEn: anuladaEn,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SalidasTable, Salida>(table),
+                  BaseReferences<_$AppDatabase, $SalidasTable, Salida>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SalidasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SalidasTable,
+      Salida,
+      $$SalidasTableFilterComposer,
+      $$SalidasTableOrderingComposer,
+      $$SalidasTableAnnotationComposer,
+      $$SalidasTableCreateCompanionBuilder,
+      $$SalidasTableUpdateCompanionBuilder,
+      (Salida, BaseReferences<_$AppDatabase, $SalidasTable, Salida>),
+      Salida,
+      PrefetchHooks Function()
+    >;
 typedef $$RegistrosBitacoraTableCreateCompanionBuilder =
     RegistrosBitacoraCompanion Function({
       Value<String> id,
@@ -11488,6 +12981,8 @@ class $AppDatabaseManager {
       $$ComprasTableTableManager(_db, _db.compras);
   $$LineasCompraTableTableManager get lineasCompra =>
       $$LineasCompraTableTableManager(_db, _db.lineasCompra);
+  $$SalidasTableTableManager get salidas =>
+      $$SalidasTableTableManager(_db, _db.salidas);
   $$RegistrosBitacoraTableTableManager get registrosBitacora =>
       $$RegistrosBitacoraTableTableManager(_db, _db.registrosBitacora);
 }

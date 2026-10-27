@@ -197,6 +197,39 @@ class LineasCompra extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Unidades que salen sin venderse: cortesías, roturas, consumo del
+/// personal o producto vencido. Los productos de cada salida son los
+/// movimientos con referenciaId igual al id de la salida.
+@DataClassName('Salida')
+class Salidas extends Table with ColumnasSync {
+  /// Código de TipoMovimiento: cortesia, rotura, consumo_personal, vencido.
+  TextColumn get tipo => text()();
+
+  /// Por qué salió: "Botella para la mesa del cumpleañero", "Se cayó"...
+  TextColumn get motivo => text()();
+
+  /// A quién se le dio o quién la causó: "Mesa VIP 3", "DJ", "Juan".
+  TextColumn get responsable => text().nullable()();
+
+  DateTimeColumn get fecha => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get jornada => dateTime()();
+  TextColumn get usuarioId => text().nullable()();
+
+  IntColumn get unidades => integer()();
+
+  /// Lo que costaron las unidades y lo que se habrían vendido.
+  IntColumn get valorCosto => integer()();
+  IntColumn get valorVenta => integer()();
+
+  BoolColumn get anulada => boolean().withDefault(const Constant(false))();
+  TextColumn get motivoAnulacion => text().nullable()();
+  TextColumn get anuladaPor => text().nullable()();
+  DateTimeColumn get anuladaEn => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {

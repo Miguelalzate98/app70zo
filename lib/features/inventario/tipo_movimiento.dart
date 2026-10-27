@@ -28,6 +28,11 @@ enum TipoMovimiento {
     return null;
   }
 
+  /// Tipos de salida sin venta (módulo 5).
+  static const salidas = [cortesia, rotura, consumoPersonal, vencido];
+
+  bool get esSalida => salidas.contains(this);
+
   static String etiquetaDe(String codigo) =>
       desdeCodigo(codigo)?.etiqueta ?? codigo;
 }

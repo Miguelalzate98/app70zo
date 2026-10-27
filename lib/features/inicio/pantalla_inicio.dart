@@ -11,6 +11,8 @@ import '../bitacora/fila_bitacora.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/widgets_inventario.dart';
+import '../salidas/salidas_providers.dart';
+import '../salidas/salidas_repository.dart';
 
 class PantallaInicio extends ConsumerWidget {
   const PantallaInicio({super.key});
@@ -54,6 +56,8 @@ class PantallaInicio extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               _ResumenInventario(esAdmin: esAdmin),
+              const SizedBox(height: 8),
+              _SalidasDeLaNoche(jornada: jornada, esAdmin: esAdmin),
               if (esAdmin) ...[
                 const SizedBox(height: 24),
                 Text('Actividad reciente', style: tema.textTheme.titleMedium),
@@ -194,6 +198,43 @@ class _ResumenInventario extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _SalidasDeLaNoche extends ConsumerWidget {
+  const _SalidasDeLaNoche({required this.jornada, required this.esAdmin});
+
+  final DateTime jornada;
+  final bool esAdmin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final salidas = ref.watch(salidasProvider).value ?? const [];
+    final totales = TotalesSalidas.de(
+      salidas.where((r) => r.salida.jornada == jornada).map((r) => r.salida),
+    );
+
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.outbox_outlined, color: tema.colorScheme.primary),
+        title: Text(
+          totales.cantidad == 0
+              ? 'Sin salidas esta noche'
+              : 'Salidas esta noche: ${totales.unidades} und',
+        ),
+        subtitle: Text(
+          totales.cantidad == 0
+              ? 'Cortesías, roturas y consumo del personal'
+              : [
+                  '${totales.cantidad} registros',
+                  if (esAdmin) 'costo ${formatoPesos(totales.valorCosto)}',
+                ].join(' · '),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.go('/inventario/salidas'),
+      ),
     );
   }
 }
