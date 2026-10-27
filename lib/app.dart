@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/router.dart';
 import 'core/theme/tema.dart';
 import 'features/acceso/acceso_providers.dart';
+import 'features/sincronizacion/sincronizacion_providers.dart';
 
 /// Si la app queda en segundo plano más de este tiempo, al volver pide
 /// el PIN otra vez. Protege el celular que se queda en la barra.
@@ -28,9 +29,14 @@ class _App70zoState extends ConsumerState<App70zo> {
       onHide: () => _enSegundoPlanDesde = DateTime.now(),
       onShow: _alVolver,
     );
+    // Conecta con Supabase si este celular ya está vinculado.
+    Future.microtask(
+      () => ref.read(sincronizacionProvider.notifier).iniciar(),
+    );
   }
 
   void _alVolver() {
+    ref.read(sincronizacionProvider.notifier).sincronizar();
     final desde = _enSegundoPlanDesde;
     _enSegundoPlanDesde = null;
     if (desde == null) return;

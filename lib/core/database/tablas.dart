@@ -307,6 +307,27 @@ class RecaudosCierre extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Estado de la sincronización de ESTE celular. No se sincroniza: cada
+/// celular tiene el suyo. Siempre hay una sola fila (id 'principal').
+@DataClassName('EstadoSync')
+class EstadosSync extends Table {
+  TextColumn get id => text()();
+
+  /// Dirección del proyecto de Supabase y su clave pública (anon key).
+  TextColumn get url => text().nullable()();
+  TextColumn get claveAnonima => text().nullable()();
+  TextColumn get correo => text().nullable()();
+
+  /// Hasta dónde se bajó cada tabla (JSON: tabla -> fecha del servidor).
+  TextColumn get marcas => text().withDefault(const Constant('{}'))();
+
+  DateTimeColumn get ultimaSincronizacion => dateTime().nullable()();
+  TextColumn get ultimoError => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {

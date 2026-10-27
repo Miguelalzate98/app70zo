@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../acceso/acceso_providers.dart';
 import '../acceso/rol.dart';
+import '../sincronizacion/sincronizacion_providers.dart';
 
 class PantallaMas extends ConsumerWidget {
   const PantallaMas({super.key});
@@ -13,6 +14,7 @@ class PantallaMas extends ConsumerWidget {
     final tema = Theme.of(context);
     final usuario = ref.watch(sesionProvider);
     final esAdmin = ref.watch(esAdminProvider);
+    final sync = ref.watch(sincronizacionProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Más')),
@@ -36,6 +38,29 @@ class PantallaMas extends ConsumerWidget {
               subtitle: const Text('Ventas, ganancia, compras y pérdidas'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go('/mas/reportes'),
+            ),
+            ListTile(
+              leading: Icon(
+                sync.vinculado
+                    ? (sync.error == null
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off)
+                    : Icons.cloud_outlined,
+              ),
+              title: const Text('Sincronización'),
+              subtitle: Text(
+                !sync.vinculado
+                    ? 'Usar los mismos datos en varios celulares'
+                    : sync.enCurso
+                        ? 'Sincronizando...'
+                        : sync.error != null
+                            ? 'Con problemas: toca para ver'
+                            : sync.pendientes > 0
+                                ? '${sync.pendientes} cambios por subir'
+                                : 'Al día',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/mas/sincronizacion'),
             ),
             ListTile(
               leading: const Icon(Icons.group_outlined),
@@ -69,7 +94,7 @@ class PantallaMas extends ConsumerWidget {
           const SizedBox(height: 32),
           Center(
             child: Text(
-              '70zo · versión 0.9 · Módulo 9: Pedido sugerido',
+              '70zo · versión 0.10 · Módulo 10: Sincronización',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),

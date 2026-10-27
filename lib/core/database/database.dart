@@ -43,6 +43,7 @@ const categoriasIniciales = [
     LineasCierre,
     RecaudosCierre,
     RegistrosBitacora,
+    EstadosSync,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -60,8 +61,9 @@ class AppDatabase extends _$AppDatabase {
   /// 4 - Módulo 4 (Compras): proveedores, compras y sus líneas.
   /// 5 - Módulo 5 (Salidas): cortesías, roturas, consumo y vencidos.
   /// 6 - Módulo 6 (Cierre): cierres de la noche, sus líneas y recaudos.
+  /// 7 - Módulo 10 (Sincronización): estado de sincronización del celular.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +94,9 @@ class AppDatabase extends _$AppDatabase {
             await migrador.createTable(cierres);
             await migrador.createTable(lineasCierre);
             await migrador.createTable(recaudosCierre);
+          }
+          if (desde < 7) {
+            await migrador.createTable(estadosSync);
           }
         },
         beforeOpen: (detalles) async {

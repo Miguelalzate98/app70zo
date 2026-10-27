@@ -10673,6 +10673,493 @@ class RegistrosBitacoraCompanion extends UpdateCompanion<RegistroBitacora> {
   }
 }
 
+class $EstadosSyncTable extends EstadosSync
+    with TableInfo<$EstadosSyncTable, EstadoSync> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EstadosSyncTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _claveAnonimaMeta = const VerificationMeta(
+    'claveAnonima',
+  );
+  @override
+  late final GeneratedColumn<String> claveAnonima = GeneratedColumn<String>(
+    'clave_anonima',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _correoMeta = const VerificationMeta('correo');
+  @override
+  late final GeneratedColumn<String> correo = GeneratedColumn<String>(
+    'correo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _marcasMeta = const VerificationMeta('marcas');
+  @override
+  late final GeneratedColumn<String> marcas = GeneratedColumn<String>(
+    'marcas',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _ultimaSincronizacionMeta =
+      const VerificationMeta('ultimaSincronizacion');
+  @override
+  late final GeneratedColumn<DateTime> ultimaSincronizacion =
+      GeneratedColumn<DateTime>(
+        'ultima_sincronizacion',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _ultimoErrorMeta = const VerificationMeta(
+    'ultimoError',
+  );
+  @override
+  late final GeneratedColumn<String> ultimoError = GeneratedColumn<String>(
+    'ultimo_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    url,
+    claveAnonima,
+    correo,
+    marcas,
+    ultimaSincronizacion,
+    ultimoError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'estados_sync';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EstadoSync> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('clave_anonima')) {
+      context.handle(
+        _claveAnonimaMeta,
+        claveAnonima.isAcceptableOrUnknown(
+          data['clave_anonima']!,
+          _claveAnonimaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('correo')) {
+      context.handle(
+        _correoMeta,
+        correo.isAcceptableOrUnknown(data['correo']!, _correoMeta),
+      );
+    }
+    if (data.containsKey('marcas')) {
+      context.handle(
+        _marcasMeta,
+        marcas.isAcceptableOrUnknown(data['marcas']!, _marcasMeta),
+      );
+    }
+    if (data.containsKey('ultima_sincronizacion')) {
+      context.handle(
+        _ultimaSincronizacionMeta,
+        ultimaSincronizacion.isAcceptableOrUnknown(
+          data['ultima_sincronizacion']!,
+          _ultimaSincronizacionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ultimo_error')) {
+      context.handle(
+        _ultimoErrorMeta,
+        ultimoError.isAcceptableOrUnknown(
+          data['ultimo_error']!,
+          _ultimoErrorMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EstadoSync map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EstadoSync(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      claveAnonima: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clave_anonima'],
+      ),
+      correo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}correo'],
+      ),
+      marcas: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}marcas'],
+      )!,
+      ultimaSincronizacion: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ultima_sincronizacion'],
+      ),
+      ultimoError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ultimo_error'],
+      ),
+    );
+  }
+
+  @override
+  $EstadosSyncTable createAlias(String alias) {
+    return $EstadosSyncTable(attachedDatabase, alias);
+  }
+}
+
+class EstadoSync extends DataClass implements Insertable<EstadoSync> {
+  final String id;
+
+  /// Dirección del proyecto de Supabase y su clave pública (anon key).
+  final String? url;
+  final String? claveAnonima;
+  final String? correo;
+
+  /// Hasta dónde se bajó cada tabla (JSON: tabla -> fecha del servidor).
+  final String marcas;
+  final DateTime? ultimaSincronizacion;
+  final String? ultimoError;
+  const EstadoSync({
+    required this.id,
+    this.url,
+    this.claveAnonima,
+    this.correo,
+    required this.marcas,
+    this.ultimaSincronizacion,
+    this.ultimoError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    if (!nullToAbsent || claveAnonima != null) {
+      map['clave_anonima'] = Variable<String>(claveAnonima);
+    }
+    if (!nullToAbsent || correo != null) {
+      map['correo'] = Variable<String>(correo);
+    }
+    map['marcas'] = Variable<String>(marcas);
+    if (!nullToAbsent || ultimaSincronizacion != null) {
+      map['ultima_sincronizacion'] = Variable<DateTime>(ultimaSincronizacion);
+    }
+    if (!nullToAbsent || ultimoError != null) {
+      map['ultimo_error'] = Variable<String>(ultimoError);
+    }
+    return map;
+  }
+
+  EstadosSyncCompanion toCompanion(bool nullToAbsent) {
+    return EstadosSyncCompanion(
+      id: Value(id),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      claveAnonima: claveAnonima == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claveAnonima),
+      correo: correo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correo),
+      marcas: Value(marcas),
+      ultimaSincronizacion: ultimaSincronizacion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ultimaSincronizacion),
+      ultimoError: ultimoError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ultimoError),
+    );
+  }
+
+  factory EstadoSync.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EstadoSync(
+      id: serializer.fromJson<String>(json['id']),
+      url: serializer.fromJson<String?>(json['url']),
+      claveAnonima: serializer.fromJson<String?>(json['claveAnonima']),
+      correo: serializer.fromJson<String?>(json['correo']),
+      marcas: serializer.fromJson<String>(json['marcas']),
+      ultimaSincronizacion: serializer.fromJson<DateTime?>(
+        json['ultimaSincronizacion'],
+      ),
+      ultimoError: serializer.fromJson<String?>(json['ultimoError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'url': serializer.toJson<String?>(url),
+      'claveAnonima': serializer.toJson<String?>(claveAnonima),
+      'correo': serializer.toJson<String?>(correo),
+      'marcas': serializer.toJson<String>(marcas),
+      'ultimaSincronizacion': serializer.toJson<DateTime?>(
+        ultimaSincronizacion,
+      ),
+      'ultimoError': serializer.toJson<String?>(ultimoError),
+    };
+  }
+
+  EstadoSync copyWith({
+    String? id,
+    Value<String?> url = const Value.absent(),
+    Value<String?> claveAnonima = const Value.absent(),
+    Value<String?> correo = const Value.absent(),
+    String? marcas,
+    Value<DateTime?> ultimaSincronizacion = const Value.absent(),
+    Value<String?> ultimoError = const Value.absent(),
+  }) => EstadoSync(
+    id: id ?? this.id,
+    url: url.present ? url.value : this.url,
+    claveAnonima: claveAnonima.present ? claveAnonima.value : this.claveAnonima,
+    correo: correo.present ? correo.value : this.correo,
+    marcas: marcas ?? this.marcas,
+    ultimaSincronizacion: ultimaSincronizacion.present
+        ? ultimaSincronizacion.value
+        : this.ultimaSincronizacion,
+    ultimoError: ultimoError.present ? ultimoError.value : this.ultimoError,
+  );
+  EstadoSync copyWithCompanion(EstadosSyncCompanion data) {
+    return EstadoSync(
+      id: data.id.present ? data.id.value : this.id,
+      url: data.url.present ? data.url.value : this.url,
+      claveAnonima: data.claveAnonima.present
+          ? data.claveAnonima.value
+          : this.claveAnonima,
+      correo: data.correo.present ? data.correo.value : this.correo,
+      marcas: data.marcas.present ? data.marcas.value : this.marcas,
+      ultimaSincronizacion: data.ultimaSincronizacion.present
+          ? data.ultimaSincronizacion.value
+          : this.ultimaSincronizacion,
+      ultimoError: data.ultimoError.present
+          ? data.ultimoError.value
+          : this.ultimoError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EstadoSync(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('claveAnonima: $claveAnonima, ')
+          ..write('correo: $correo, ')
+          ..write('marcas: $marcas, ')
+          ..write('ultimaSincronizacion: $ultimaSincronizacion, ')
+          ..write('ultimoError: $ultimoError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    url,
+    claveAnonima,
+    correo,
+    marcas,
+    ultimaSincronizacion,
+    ultimoError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EstadoSync &&
+          other.id == this.id &&
+          other.url == this.url &&
+          other.claveAnonima == this.claveAnonima &&
+          other.correo == this.correo &&
+          other.marcas == this.marcas &&
+          other.ultimaSincronizacion == this.ultimaSincronizacion &&
+          other.ultimoError == this.ultimoError);
+}
+
+class EstadosSyncCompanion extends UpdateCompanion<EstadoSync> {
+  final Value<String> id;
+  final Value<String?> url;
+  final Value<String?> claveAnonima;
+  final Value<String?> correo;
+  final Value<String> marcas;
+  final Value<DateTime?> ultimaSincronizacion;
+  final Value<String?> ultimoError;
+  final Value<int> rowid;
+  const EstadosSyncCompanion({
+    this.id = const Value.absent(),
+    this.url = const Value.absent(),
+    this.claveAnonima = const Value.absent(),
+    this.correo = const Value.absent(),
+    this.marcas = const Value.absent(),
+    this.ultimaSincronizacion = const Value.absent(),
+    this.ultimoError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EstadosSyncCompanion.insert({
+    required String id,
+    this.url = const Value.absent(),
+    this.claveAnonima = const Value.absent(),
+    this.correo = const Value.absent(),
+    this.marcas = const Value.absent(),
+    this.ultimaSincronizacion = const Value.absent(),
+    this.ultimoError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<EstadoSync> custom({
+    Expression<String>? id,
+    Expression<String>? url,
+    Expression<String>? claveAnonima,
+    Expression<String>? correo,
+    Expression<String>? marcas,
+    Expression<DateTime>? ultimaSincronizacion,
+    Expression<String>? ultimoError,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (url != null) 'url': url,
+      if (claveAnonima != null) 'clave_anonima': claveAnonima,
+      if (correo != null) 'correo': correo,
+      if (marcas != null) 'marcas': marcas,
+      if (ultimaSincronizacion != null)
+        'ultima_sincronizacion': ultimaSincronizacion,
+      if (ultimoError != null) 'ultimo_error': ultimoError,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EstadosSyncCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? url,
+    Value<String?>? claveAnonima,
+    Value<String?>? correo,
+    Value<String>? marcas,
+    Value<DateTime?>? ultimaSincronizacion,
+    Value<String?>? ultimoError,
+    Value<int>? rowid,
+  }) {
+    return EstadosSyncCompanion(
+      id: id ?? this.id,
+      url: url ?? this.url,
+      claveAnonima: claveAnonima ?? this.claveAnonima,
+      correo: correo ?? this.correo,
+      marcas: marcas ?? this.marcas,
+      ultimaSincronizacion: ultimaSincronizacion ?? this.ultimaSincronizacion,
+      ultimoError: ultimoError ?? this.ultimoError,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (claveAnonima.present) {
+      map['clave_anonima'] = Variable<String>(claveAnonima.value);
+    }
+    if (correo.present) {
+      map['correo'] = Variable<String>(correo.value);
+    }
+    if (marcas.present) {
+      map['marcas'] = Variable<String>(marcas.value);
+    }
+    if (ultimaSincronizacion.present) {
+      map['ultima_sincronizacion'] = Variable<DateTime>(
+        ultimaSincronizacion.value,
+      );
+    }
+    if (ultimoError.present) {
+      map['ultimo_error'] = Variable<String>(ultimoError.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EstadosSyncCompanion(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('claveAnonima: $claveAnonima, ')
+          ..write('correo: $correo, ')
+          ..write('marcas: $marcas, ')
+          ..write('ultimaSincronizacion: $ultimaSincronizacion, ')
+          ..write('ultimoError: $ultimoError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10693,6 +11180,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RecaudosCierreTable recaudosCierre = $RecaudosCierreTable(this);
   late final $RegistrosBitacoraTable registrosBitacora =
       $RegistrosBitacoraTable(this);
+  late final $EstadosSyncTable estadosSync = $EstadosSyncTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10712,6 +11200,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     lineasCierre,
     recaudosCierre,
     registrosBitacora,
+    estadosSync,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -17560,6 +18049,259 @@ typedef $$RegistrosBitacoraTableProcessedTableManager =
       RegistroBitacora,
       PrefetchHooks Function()
     >;
+typedef $$EstadosSyncTableCreateCompanionBuilder =
+    EstadosSyncCompanion Function({
+      required String id,
+      Value<String?> url,
+      Value<String?> claveAnonima,
+      Value<String?> correo,
+      Value<String> marcas,
+      Value<DateTime?> ultimaSincronizacion,
+      Value<String?> ultimoError,
+      Value<int> rowid,
+    });
+typedef $$EstadosSyncTableUpdateCompanionBuilder =
+    EstadosSyncCompanion Function({
+      Value<String> id,
+      Value<String?> url,
+      Value<String?> claveAnonima,
+      Value<String?> correo,
+      Value<String> marcas,
+      Value<DateTime?> ultimaSincronizacion,
+      Value<String?> ultimoError,
+      Value<int> rowid,
+    });
+
+class $$EstadosSyncTableFilterComposer
+    extends Composer<_$AppDatabase, $EstadosSyncTable> {
+  $$EstadosSyncTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get claveAnonima => $composableBuilder(
+    column: $table.claveAnonima,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get correo => $composableBuilder(
+    column: $table.correo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get marcas => $composableBuilder(
+    column: $table.marcas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get ultimaSincronizacion => $composableBuilder(
+    column: $table.ultimaSincronizacion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ultimoError => $composableBuilder(
+    column: $table.ultimoError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EstadosSyncTableOrderingComposer
+    extends Composer<_$AppDatabase, $EstadosSyncTable> {
+  $$EstadosSyncTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get claveAnonima => $composableBuilder(
+    column: $table.claveAnonima,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get correo => $composableBuilder(
+    column: $table.correo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get marcas => $composableBuilder(
+    column: $table.marcas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get ultimaSincronizacion => $composableBuilder(
+    column: $table.ultimaSincronizacion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ultimoError => $composableBuilder(
+    column: $table.ultimoError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EstadosSyncTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EstadosSyncTable> {
+  $$EstadosSyncTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get claveAnonima => $composableBuilder(
+    column: $table.claveAnonima,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get correo =>
+      $composableBuilder(column: $table.correo, builder: (column) => column);
+
+  GeneratedColumn<String> get marcas =>
+      $composableBuilder(column: $table.marcas, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get ultimaSincronizacion => $composableBuilder(
+    column: $table.ultimaSincronizacion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ultimoError => $composableBuilder(
+    column: $table.ultimoError,
+    builder: (column) => column,
+  );
+}
+
+class $$EstadosSyncTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EstadosSyncTable,
+          EstadoSync,
+          $$EstadosSyncTableFilterComposer,
+          $$EstadosSyncTableOrderingComposer,
+          $$EstadosSyncTableAnnotationComposer,
+          $$EstadosSyncTableCreateCompanionBuilder,
+          $$EstadosSyncTableUpdateCompanionBuilder,
+          (
+            EstadoSync,
+            BaseReferences<_$AppDatabase, $EstadosSyncTable, EstadoSync>,
+          ),
+          EstadoSync,
+          PrefetchHooks Function()
+        > {
+  $$EstadosSyncTableTableManager(_$AppDatabase db, $EstadosSyncTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EstadosSyncTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EstadosSyncTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EstadosSyncTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> claveAnonima = const Value.absent(),
+                Value<String?> correo = const Value.absent(),
+                Value<String> marcas = const Value.absent(),
+                Value<DateTime?> ultimaSincronizacion = const Value.absent(),
+                Value<String?> ultimoError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EstadosSyncCompanion(
+                id: id,
+                url: url,
+                claveAnonima: claveAnonima,
+                correo: correo,
+                marcas: marcas,
+                ultimaSincronizacion: ultimaSincronizacion,
+                ultimoError: ultimoError,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> url = const Value.absent(),
+                Value<String?> claveAnonima = const Value.absent(),
+                Value<String?> correo = const Value.absent(),
+                Value<String> marcas = const Value.absent(),
+                Value<DateTime?> ultimaSincronizacion = const Value.absent(),
+                Value<String?> ultimoError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EstadosSyncCompanion.insert(
+                id: id,
+                url: url,
+                claveAnonima: claveAnonima,
+                correo: correo,
+                marcas: marcas,
+                ultimaSincronizacion: ultimaSincronizacion,
+                ultimoError: ultimoError,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EstadosSyncTable, EstadoSync>(table),
+                  BaseReferences<_$AppDatabase, $EstadosSyncTable, EstadoSync>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EstadosSyncTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EstadosSyncTable,
+      EstadoSync,
+      $$EstadosSyncTableFilterComposer,
+      $$EstadosSyncTableOrderingComposer,
+      $$EstadosSyncTableAnnotationComposer,
+      $$EstadosSyncTableCreateCompanionBuilder,
+      $$EstadosSyncTableUpdateCompanionBuilder,
+      (
+        EstadoSync,
+        BaseReferences<_$AppDatabase, $EstadosSyncTable, EstadoSync>,
+      ),
+      EstadoSync,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -17592,4 +18334,6 @@ class $AppDatabaseManager {
       $$RecaudosCierreTableTableManager(_db, _db.recaudosCierre);
   $$RegistrosBitacoraTableTableManager get registrosBitacora =>
       $$RegistrosBitacoraTableTableManager(_db, _db.registrosBitacora);
+  $$EstadosSyncTableTableManager get estadosSync =>
+      $$EstadosSyncTableTableManager(_db, _db.estadosSync);
 }

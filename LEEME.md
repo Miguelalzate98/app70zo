@@ -15,13 +15,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 7 · Inicio completo | Estado de la noche, accesos rápidos, última noche cerrada y últimas 7 noches con ventas y faltantes |
 | 8 · Reportes | Ventas, ganancia, faltantes, recaudo, más vendidos, compras y pérdidas por semana, mes o fechas; exportar PDF y Excel |
 | 9 · Pedido sugerido | Qué comprar y cuánto según el consumo semanal, agrupado por proveedor, enviado por WhatsApp o registrado como compra |
+| 10 · Sincronización | Mismos datos en 2 o 3 celulares con Supabase, funcionando sin internet |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-9
+cd $HOME\Downloads\70zo-modulo-10
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -130,6 +131,19 @@ Prueba una noche completa:
 
 **Cómo se calcula:** consumo semanal = (vendido en los cierres + salidas sin venta) / semanas con datos. Se compra lo necesario para tener el consumo de las semanas elegidas más el stock mínimo, redondeado a cajas completas.
 
+## Cómo saber que el Módulo 10 está terminado
+
+Primero configura Supabase siguiendo **SINCRONIZACION.md** (una sola vez, unos 15 minutos).
+
+- [ ] **Más → Sincronización** (solo administrador): vinculas el primer celular y dice cuántos registros subió.
+- [ ] En Supabase, **Table Editor → productos** muestra tus productos.
+- [ ] Vinculas el segundo celular: avisa que la nube ya tiene datos, confirmas, y aparecen los mismos usuarios, productos e inventario.
+- [ ] Registras una compra en el celular 1; en menos de 2 minutos (o con **Sincronizar ahora**) el stock cambia en el celular 2.
+- [ ] Registras una salida en el celular 2 en **modo avión**: "Más" muestra "1 cambios por subir". Quitas el modo avión y se sube sola.
+- [ ] Una salida en cada celular sin internet: al reconectar, el stock descuenta las dos.
+- [ ] Un empleado creado en un celular puede entrar con su PIN en el otro.
+- [ ] **Desvincular** deja de sincronizar y conserva los datos.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -146,6 +160,7 @@ Prueba una noche completa:
 | Corregir cierres y compartirlos | Sí | No |
 | Reportes y exportación | Sí | No |
 | Pedido sugerido | Sí | No |
+| Vincular y ver la sincronización | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -189,12 +204,14 @@ lib/
     inicio/                 Pantalla principal y resumen de noches (Módulo 7)
     reportes/               Reportes por periodo, PDF y Excel (Módulo 8)
     pedido/                 Pedido sugerido por proveedor (Módulo 9)
+    sincronizacion/         Sincronización con Supabase (Módulo 10)
+supabase/esquema.sql        Tablas para crear en Supabase
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches, reportes y pedido sugerido
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches, reportes, pedido sugerido y sincronización
 ```
 
 ## Notas técnicas
 
-- Base de datos en la versión 6. Al actualizar se agregan las tablas nuevas sin perder datos.
+- Base de datos en la versión 7. Al actualizar se agregan las tablas nuevas sin perder datos.
 - Los valores en pesos se guardan como enteros, sin decimales.
 - Si cambias tablas en `lib/core/database/tablas.dart`, vuelve a generar el código con `dart run build_runner build --delete-conflicting-outputs`.
