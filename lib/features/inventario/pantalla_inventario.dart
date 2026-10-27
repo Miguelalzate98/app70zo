@@ -74,6 +74,8 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
             PopupMenuButton<String>(
               onSelected: (opcion) {
                 switch (opcion) {
+                  case 'pedido':
+                    context.go('/inventario/pedido');
                   case 'compras':
                     context.go('/inventario/compras');
                   case 'proveedores':
@@ -87,6 +89,13 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 }
               },
               itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'pedido',
+                  child: ListTile(
+                    leading: Icon(Icons.playlist_add_check),
+                    title: Text('Pedido sugerido'),
+                  ),
+                ),
                 const PopupMenuItem(
                   value: 'compras',
                   child: ListTile(

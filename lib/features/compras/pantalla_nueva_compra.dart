@@ -58,10 +58,21 @@ class LineaEditable {
       );
 }
 
+/// Compra precargada desde el pedido sugerido (módulo 9).
+class PedidoInicial {
+  const PedidoInicial({required this.proveedorId, required this.lineas});
+
+  final String? proveedorId;
+
+  /// Producto y unidades a comprar.
+  final List<(ProductoConStock, int)> lineas;
+}
+
 class PantallaNuevaCompra extends ConsumerStatefulWidget {
-  const PantallaNuevaCompra({super.key, required this.tipo});
+  const PantallaNuevaCompra({super.key, required this.tipo, this.inicial});
 
   final TipoCompra tipo;
+  final PedidoInicial? inicial;
 
   @override
   ConsumerState<PantallaNuevaCompra> createState() =>
@@ -76,6 +87,29 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
   bool _guardando = false;
 
   bool get _esCompra => widget.tipo == TipoCompra.compra;
+
+  @override
+  void initState() {
+    super.initState();
+    final inicial = widget.inicial;
+    if (inicial == null) return;
+    _proveedorId = inicial.proveedorId;
+    for (final (item, unidades) in inicial.lineas) {
+      final porCaja = item.producto.unidadesPorCaja;
+      final porCajas = porCaja > 1;
+      _lineas.add(
+        LineaEditable(
+          item: item,
+          cajas: porCajas ? unidades ~/ porCaja : 0,
+          sueltas: porCajas ? unidades % porCaja : unidades,
+          costo: porCajas
+              ? item.producto.costoUnitario * porCaja
+              : item.producto.costoUnitario,
+          costoEsPorCaja: porCajas,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {

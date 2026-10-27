@@ -23,6 +23,7 @@ import '../../features/inventario/pantalla_formulario_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
 import '../../features/inventario/pantalla_producto.dart';
 import '../../features/mas/pantalla_mas.dart';
+import '../../features/pedido/pantalla_pedido.dart';
 import '../../features/reportes/pantalla_reportes.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
 import '../../features/salidas/pantalla_nueva_salida.dart';
@@ -40,6 +41,7 @@ const _rutasSoloAdmin = [
   '/inventario/conteo',
   '/inventario/compras',
   '/inventario/proveedores',
+  '/inventario/pedido',
 ];
 
 bool _esSoloAdmin(String ruta) =>
@@ -119,6 +121,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
+                    path: 'pedido',
+                    builder: (context, state) => const PantallaPedido(),
+                  ),
+                  GoRoute(
                     path: 'proveedores',
                     builder: (context, state) => const PantallaProveedores(),
                   ),
@@ -132,6 +138,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                           tipo: TipoCompra.desdeCodigo(
                             state.uri.queryParameters['tipo'] ?? 'compra',
                           ),
+                          inicial: state.extra is PedidoInicial
+                              ? state.extra! as PedidoInicial
+                              : null,
                         ),
                       ),
                       GoRoute(

@@ -14,13 +14,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 6 · Jornadas y cierre | Conteo al cerrar, cálculo de lo vendido, recaudo por método de pago, diferencia de caja, ganancia, corrección y compartir por WhatsApp o PDF |
 | 7 · Inicio completo | Estado de la noche, accesos rápidos, última noche cerrada y últimas 7 noches con ventas y faltantes |
 | 8 · Reportes | Ventas, ganancia, faltantes, recaudo, más vendidos, compras y pérdidas por semana, mes o fechas; exportar PDF y Excel |
+| 9 · Pedido sugerido | Qué comprar y cuánto según el consumo semanal, agrupado por proveedor, enviado por WhatsApp o registrado como compra |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-8
+cd $HOME\Downloads\70zo-modulo-9
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -115,6 +116,20 @@ Prueba una noche completa:
 - [ ] **Exportar PDF** y **Exportar Excel** (botón de compartir arriba): el Excel trae hojas Resumen, Noches, Productos, Recaudo, Compras y Pérdidas.
 - [ ] Deslizar hacia abajo actualiza el reporte.
 
+## Cómo saber que el Módulo 9 está terminado
+
+- [ ] **Inventario → menú → Pedido sugerido** (solo administrador). También desde "Pedido sugerido" junto a "Hay que comprar" en Inicio.
+- [ ] Sin noches cerradas, explica que el pedido se basa en lo vendido.
+- [ ] Con cierres, cada producto muestra stock, consumo por semana (ventas + salidas) y mínimo, y la cantidad sugerida en cajas o unidades.
+- [ ] **Comprar para 1 o 2 semanas** y **según el consumo de las últimas 2, 4 u 8 semanas** cambian las cantidades.
+- [ ] Los productos en caja se piden en **cajas completas**.
+- [ ] Los productos se agrupan por el **proveedor de su última compra**; los nunca comprados van en "Sin proveedor registrado".
+- [ ] Tocar un producto deja cambiar la cantidad; la casilla lo quita del pedido.
+- [ ] **Enviar pedido** abre WhatsApp (u otra app) con la lista para el proveedor.
+- [ ] **Registrar como compra** abre "Registrar compra" con el proveedor y los productos ya cargados al último costo; solo hay que confirmar cantidades y costos.
+
+**Cómo se calcula:** consumo semanal = (vendido en los cierres + salidas sin venta) / semanas con datos. Se compra lo necesario para tener el consumo de las semanas elegidas más el stock mínimo, redondeado a cajas completas.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -130,6 +145,7 @@ Prueba una noche completa:
 | Ver ventas, diferencia y ganancia del cierre | Sí | No |
 | Corregir cierres y compartirlos | Sí | No |
 | Reportes y exportación | Sí | No |
+| Pedido sugerido | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -172,8 +188,9 @@ lib/
     cierre/                 Cierre de la noche, cuadre y PDF (Módulo 6)
     inicio/                 Pantalla principal y resumen de noches (Módulo 7)
     reportes/               Reportes por periodo, PDF y Excel (Módulo 8)
+    pedido/                 Pedido sugerido por proveedor (Módulo 9)
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches y reportes
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches, reportes y pedido sugerido
 ```
 
 ## Notas técnicas

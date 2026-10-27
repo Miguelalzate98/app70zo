@@ -185,7 +185,21 @@ class _ResumenInventario extends ConsumerWidget {
               ),
             if (alertas.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('Hay que comprar', style: tema.textTheme.titleMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Hay que comprar',
+                      style: tema.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (esAdmin)
+                    TextButton(
+                      onPressed: () => context.go('/inventario/pedido'),
+                      child: const Text('Pedido sugerido'),
+                    ),
+                ],
+              ),
               for (final item in alertas.take(6))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
