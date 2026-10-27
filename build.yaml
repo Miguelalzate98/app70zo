@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Guarda las fechas como texto ISO 8601 (con milisegundos), así la
+          # bitácora conserva el orden exacto de las acciones.
+          store_date_time_values_as_text: true
