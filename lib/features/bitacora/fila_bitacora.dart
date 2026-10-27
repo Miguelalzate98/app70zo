@@ -1,31 +1,42 @@
 import 'package:flutter/material.dart';
 
-import '../../core/database/database.dart';
+import '../../core/bitacora/bitacora.dart';
 import '../../core/utils/formato.dart';
 
-/// Una línea de la bitácora: qué pasó y cuándo.
+/// Una línea de la bitácora: qué pasó, cuándo y quién lo hizo.
 class FilaBitacora extends StatelessWidget {
-  const FilaBitacora({super.key, required this.registro});
+  const FilaBitacora({super.key, required this.entrada});
 
-  final RegistroBitacora registro;
+  final EntradaBitacora entrada;
 
-  IconData get _icono => switch (registro.entidad) {
+  IconData get _icono => switch (entrada.registro.entidad) {
         'configuracion' => Icons.tune,
         'metodo_pago' => Icons.payments_outlined,
+        'usuario' => Icons.person_outline,
+        'acceso' => switch (entrada.registro.accion) {
+            'ingreso_fallido' => Icons.warning_amber,
+            'ingreso' => Icons.login,
+            _ => Icons.logout,
+          },
         _ => Icons.info_outline,
       };
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final registro = entrada.registro;
+    final quien = entrada.nombreUsuario ?? 'Sistema';
+    final esAlerta = registro.accion == 'ingreso_fallido';
+
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: tema.colorScheme.surfaceContainerHighest,
-        foregroundColor: tema.colorScheme.primary,
+        foregroundColor:
+            esAlerta ? tema.colorScheme.error : tema.colorScheme.primary,
         child: Icon(_icono, size: 20),
       ),
       title: Text(registro.descripcion),
-      subtitle: Text(formatoFechaHora(registro.fecha)),
+      subtitle: Text('${formatoFechaHora(registro.fecha)} · $quien'),
     );
   }
 }

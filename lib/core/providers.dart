@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/acceso/acceso_providers.dart';
 import 'bitacora/bitacora.dart';
 import 'database/database.dart';
 
@@ -10,11 +11,15 @@ final baseDatosProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+/// La bitácora anota automáticamente quién tiene la sesión abierta.
 final bitacoraProvider = Provider<Bitacora>((ref) {
-  return Bitacora(ref.watch(baseDatosProvider));
+  return Bitacora(
+    ref.watch(baseDatosProvider),
+    usuarioActual: () => ref.read(sesionProvider)?.id,
+  );
 });
 
-final bitacoraRecienteProvider = StreamProvider<List<RegistroBitacora>>((ref) {
+final bitacoraRecienteProvider = StreamProvider<List<EntradaBitacora>>((ref) {
   return ref.watch(bitacoraProvider).observarRecientes();
 });
 

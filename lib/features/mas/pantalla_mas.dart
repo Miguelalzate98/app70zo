@@ -1,34 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class PantallaMas extends StatelessWidget {
+import '../acceso/acceso_providers.dart';
+import '../acceso/rol.dart';
+
+class PantallaMas extends ConsumerWidget {
   const PantallaMas({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
+    final usuario = ref.watch(sesionProvider);
+    final esAdmin = ref.watch(esAdminProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Más')),
       body: ListView(
         children: [
+          if (usuario != null)
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: tema.colorScheme.primary,
+                foregroundColor: tema.colorScheme.onPrimary,
+                child: Text(usuario.nombre.characters.first.toUpperCase()),
+              ),
+              title: Text(usuario.nombre),
+              subtitle: Text(usuario.rolUsuario.etiqueta),
+            ),
+          const Divider(),
+          if (esAdmin) ...[
+            ListTile(
+              leading: const Icon(Icons.group_outlined),
+              title: const Text('Usuarios'),
+              subtitle: const Text('Agregar empleados, cambiar PIN y roles'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/mas/usuarios'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.tune),
+              title: const Text('Ajustes'),
+              subtitle: const Text('Nombre, hora de corte y métodos de pago'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/mas/ajustes'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.history),
+              title: const Text('Bitácora'),
+              subtitle: const Text('Todo lo que se ha hecho en la app'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/mas/bitacora'),
+            ),
+            const Divider(),
+          ],
           ListTile(
-            leading: const Icon(Icons.tune),
-            title: const Text('Ajustes'),
-            subtitle: const Text('Nombre, hora de corte y métodos de pago'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go('/mas/ajustes'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('Bitácora'),
-            subtitle: const Text('Todo lo que se ha hecho en la app'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go('/mas/bitacora'),
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Cerrar sesión'),
+            subtitle: const Text('Vuelve a la pantalla del PIN'),
+            onTap: () => ref.read(sesionProvider.notifier).cerrar(),
           ),
           const SizedBox(height: 32),
           Center(
             child: Text(
-              '70zo · versión 0.1 · Módulo 1: Núcleo',
+              '70zo · versión 0.2 · Módulo 2: Acceso',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),

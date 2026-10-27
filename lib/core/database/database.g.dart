@@ -1050,6 +1050,679 @@ class MetodosPagoCompanion extends UpdateCompanion<MetodoPago> {
   }
 }
 
+class $UsuariosTable extends Usuarios with TableInfo<$UsuariosTable, Usuario> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UsuariosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _nombreMeta = const VerificationMeta('nombre');
+  @override
+  late final GeneratedColumn<String> nombre = GeneratedColumn<String>(
+    'nombre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rolMeta = const VerificationMeta('rol');
+  @override
+  late final GeneratedColumn<String> rol = GeneratedColumn<String>(
+    'rol',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinHashMeta = const VerificationMeta(
+    'pinHash',
+  );
+  @override
+  late final GeneratedColumn<String> pinHash = GeneratedColumn<String>(
+    'pin_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinSalMeta = const VerificationMeta('pinSal');
+  @override
+  late final GeneratedColumn<String> pinSal = GeneratedColumn<String>(
+    'pin_sal',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activoMeta = const VerificationMeta('activo');
+  @override
+  late final GeneratedColumn<bool> activo = GeneratedColumn<bool>(
+    'activo',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("activo" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _ultimoIngresoMeta = const VerificationMeta(
+    'ultimoIngreso',
+  );
+  @override
+  late final GeneratedColumn<DateTime> ultimoIngreso =
+      GeneratedColumn<DateTime>(
+        'ultimo_ingreso',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    nombre,
+    rol,
+    pinHash,
+    pinSal,
+    activo,
+    ultimoIngreso,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'usuarios';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Usuario> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nombre')) {
+      context.handle(
+        _nombreMeta,
+        nombre.isAcceptableOrUnknown(data['nombre']!, _nombreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreMeta);
+    }
+    if (data.containsKey('rol')) {
+      context.handle(
+        _rolMeta,
+        rol.isAcceptableOrUnknown(data['rol']!, _rolMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rolMeta);
+    }
+    if (data.containsKey('pin_hash')) {
+      context.handle(
+        _pinHashMeta,
+        pinHash.isAcceptableOrUnknown(data['pin_hash']!, _pinHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinHashMeta);
+    }
+    if (data.containsKey('pin_sal')) {
+      context.handle(
+        _pinSalMeta,
+        pinSal.isAcceptableOrUnknown(data['pin_sal']!, _pinSalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinSalMeta);
+    }
+    if (data.containsKey('activo')) {
+      context.handle(
+        _activoMeta,
+        activo.isAcceptableOrUnknown(data['activo']!, _activoMeta),
+      );
+    }
+    if (data.containsKey('ultimo_ingreso')) {
+      context.handle(
+        _ultimoIngresoMeta,
+        ultimoIngreso.isAcceptableOrUnknown(
+          data['ultimo_ingreso']!,
+          _ultimoIngresoMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Usuario map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Usuario(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      nombre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre'],
+      )!,
+      rol: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rol'],
+      )!,
+      pinHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_hash'],
+      )!,
+      pinSal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_sal'],
+      )!,
+      activo: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}activo'],
+      )!,
+      ultimoIngreso: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ultimo_ingreso'],
+      ),
+    );
+  }
+
+  @override
+  $UsuariosTable createAlias(String alias) {
+    return $UsuariosTable(attachedDatabase, alias);
+  }
+}
+
+class Usuario extends DataClass implements Insertable<Usuario> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+  final String nombre;
+
+  /// 'admin' o 'empleado' (ver Rol en features/acceso/rol.dart).
+  final String rol;
+
+  /// El PIN nunca se guarda tal cual: solo su huella (hash) con una sal.
+  final String pinHash;
+  final String pinSal;
+  final bool activo;
+  final DateTime? ultimoIngreso;
+  const Usuario({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.nombre,
+    required this.rol,
+    required this.pinHash,
+    required this.pinSal,
+    required this.activo,
+    this.ultimoIngreso,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['nombre'] = Variable<String>(nombre);
+    map['rol'] = Variable<String>(rol);
+    map['pin_hash'] = Variable<String>(pinHash);
+    map['pin_sal'] = Variable<String>(pinSal);
+    map['activo'] = Variable<bool>(activo);
+    if (!nullToAbsent || ultimoIngreso != null) {
+      map['ultimo_ingreso'] = Variable<DateTime>(ultimoIngreso);
+    }
+    return map;
+  }
+
+  UsuariosCompanion toCompanion(bool nullToAbsent) {
+    return UsuariosCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      nombre: Value(nombre),
+      rol: Value(rol),
+      pinHash: Value(pinHash),
+      pinSal: Value(pinSal),
+      activo: Value(activo),
+      ultimoIngreso: ultimoIngreso == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ultimoIngreso),
+    );
+  }
+
+  factory Usuario.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Usuario(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      nombre: serializer.fromJson<String>(json['nombre']),
+      rol: serializer.fromJson<String>(json['rol']),
+      pinHash: serializer.fromJson<String>(json['pinHash']),
+      pinSal: serializer.fromJson<String>(json['pinSal']),
+      activo: serializer.fromJson<bool>(json['activo']),
+      ultimoIngreso: serializer.fromJson<DateTime?>(json['ultimoIngreso']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'nombre': serializer.toJson<String>(nombre),
+      'rol': serializer.toJson<String>(rol),
+      'pinHash': serializer.toJson<String>(pinHash),
+      'pinSal': serializer.toJson<String>(pinSal),
+      'activo': serializer.toJson<bool>(activo),
+      'ultimoIngreso': serializer.toJson<DateTime?>(ultimoIngreso),
+    };
+  }
+
+  Usuario copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    String? nombre,
+    String? rol,
+    String? pinHash,
+    String? pinSal,
+    bool? activo,
+    Value<DateTime?> ultimoIngreso = const Value.absent(),
+  }) => Usuario(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    nombre: nombre ?? this.nombre,
+    rol: rol ?? this.rol,
+    pinHash: pinHash ?? this.pinHash,
+    pinSal: pinSal ?? this.pinSal,
+    activo: activo ?? this.activo,
+    ultimoIngreso: ultimoIngreso.present
+        ? ultimoIngreso.value
+        : this.ultimoIngreso,
+  );
+  Usuario copyWithCompanion(UsuariosCompanion data) {
+    return Usuario(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      nombre: data.nombre.present ? data.nombre.value : this.nombre,
+      rol: data.rol.present ? data.rol.value : this.rol,
+      pinHash: data.pinHash.present ? data.pinHash.value : this.pinHash,
+      pinSal: data.pinSal.present ? data.pinSal.value : this.pinSal,
+      activo: data.activo.present ? data.activo.value : this.activo,
+      ultimoIngreso: data.ultimoIngreso.present
+          ? data.ultimoIngreso.value
+          : this.ultimoIngreso,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Usuario(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('nombre: $nombre, ')
+          ..write('rol: $rol, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('pinSal: $pinSal, ')
+          ..write('activo: $activo, ')
+          ..write('ultimoIngreso: $ultimoIngreso')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    nombre,
+    rol,
+    pinHash,
+    pinSal,
+    activo,
+    ultimoIngreso,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Usuario &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.nombre == this.nombre &&
+          other.rol == this.rol &&
+          other.pinHash == this.pinHash &&
+          other.pinSal == this.pinSal &&
+          other.activo == this.activo &&
+          other.ultimoIngreso == this.ultimoIngreso);
+}
+
+class UsuariosCompanion extends UpdateCompanion<Usuario> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<String> nombre;
+  final Value<String> rol;
+  final Value<String> pinHash;
+  final Value<String> pinSal;
+  final Value<bool> activo;
+  final Value<DateTime?> ultimoIngreso;
+  final Value<int> rowid;
+  const UsuariosCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.nombre = const Value.absent(),
+    this.rol = const Value.absent(),
+    this.pinHash = const Value.absent(),
+    this.pinSal = const Value.absent(),
+    this.activo = const Value.absent(),
+    this.ultimoIngreso = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UsuariosCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required String nombre,
+    required String rol,
+    required String pinHash,
+    required String pinSal,
+    this.activo = const Value.absent(),
+    this.ultimoIngreso = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : nombre = Value(nombre),
+       rol = Value(rol),
+       pinHash = Value(pinHash),
+       pinSal = Value(pinSal);
+  static Insertable<Usuario> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<String>? nombre,
+    Expression<String>? rol,
+    Expression<String>? pinHash,
+    Expression<String>? pinSal,
+    Expression<bool>? activo,
+    Expression<DateTime>? ultimoIngreso,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (nombre != null) 'nombre': nombre,
+      if (rol != null) 'rol': rol,
+      if (pinHash != null) 'pin_hash': pinHash,
+      if (pinSal != null) 'pin_sal': pinSal,
+      if (activo != null) 'activo': activo,
+      if (ultimoIngreso != null) 'ultimo_ingreso': ultimoIngreso,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UsuariosCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<String>? nombre,
+    Value<String>? rol,
+    Value<String>? pinHash,
+    Value<String>? pinSal,
+    Value<bool>? activo,
+    Value<DateTime?>? ultimoIngreso,
+    Value<int>? rowid,
+  }) {
+    return UsuariosCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      nombre: nombre ?? this.nombre,
+      rol: rol ?? this.rol,
+      pinHash: pinHash ?? this.pinHash,
+      pinSal: pinSal ?? this.pinSal,
+      activo: activo ?? this.activo,
+      ultimoIngreso: ultimoIngreso ?? this.ultimoIngreso,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (nombre.present) {
+      map['nombre'] = Variable<String>(nombre.value);
+    }
+    if (rol.present) {
+      map['rol'] = Variable<String>(rol.value);
+    }
+    if (pinHash.present) {
+      map['pin_hash'] = Variable<String>(pinHash.value);
+    }
+    if (pinSal.present) {
+      map['pin_sal'] = Variable<String>(pinSal.value);
+    }
+    if (activo.present) {
+      map['activo'] = Variable<bool>(activo.value);
+    }
+    if (ultimoIngreso.present) {
+      map['ultimo_ingreso'] = Variable<DateTime>(ultimoIngreso.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsuariosCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('nombre: $nombre, ')
+          ..write('rol: $rol, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('pinSal: $pinSal, ')
+          ..write('activo: $activo, ')
+          ..write('ultimoIngreso: $ultimoIngreso, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RegistrosBitacoraTable extends RegistrosBitacora
     with TableInfo<$RegistrosBitacoraTable, RegistroBitacora> {
   @override
@@ -1786,6 +2459,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $MetodosPagoTable metodosPago = $MetodosPagoTable(this);
+  late final $UsuariosTable usuarios = $UsuariosTable(this);
   late final $RegistrosBitacoraTable registrosBitacora =
       $RegistrosBitacoraTable(this);
   @override
@@ -1795,6 +2469,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     configuraciones,
     metodosPago,
+    usuarios,
     registrosBitacora,
   ];
   @override
@@ -2352,6 +3027,329 @@ typedef $$MetodosPagoTableProcessedTableManager =
       MetodoPago,
       PrefetchHooks Function()
     >;
+typedef $$UsuariosTableCreateCompanionBuilder = UsuariosCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  required String nombre,
+  required String rol,
+  required String pinHash,
+  required String pinSal,
+  Value<bool> activo,
+  Value<DateTime?> ultimoIngreso,
+  Value<int> rowid,
+});
+typedef $$UsuariosTableUpdateCompanionBuilder = UsuariosCompanion Function({
+  Value<String> id,
+  Value<DateTime> creadoEn,
+  Value<DateTime> actualizadoEn,
+  Value<DateTime?> eliminadoEn,
+  Value<bool> pendienteSync,
+  Value<String> nombre,
+  Value<String> rol,
+  Value<String> pinHash,
+  Value<String> pinSal,
+  Value<bool> activo,
+  Value<DateTime?> ultimoIngreso,
+  Value<int> rowid,
+});
+
+class $$UsuariosTableFilterComposer
+    extends Composer<_$AppDatabase, $UsuariosTable> {
+  $$UsuariosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rol => $composableBuilder(
+    column: $table.rol,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinSal => $composableBuilder(
+    column: $table.pinSal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get activo => $composableBuilder(
+    column: $table.activo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get ultimoIngreso => $composableBuilder(
+    column: $table.ultimoIngreso,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UsuariosTableOrderingComposer
+    extends Composer<_$AppDatabase, $UsuariosTable> {
+  $$UsuariosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rol => $composableBuilder(
+    column: $table.rol,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinSal => $composableBuilder(
+    column: $table.pinSal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get activo => $composableBuilder(
+    column: $table.activo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get ultimoIngreso => $composableBuilder(
+    column: $table.ultimoIngreso,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UsuariosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UsuariosTable> {
+  $$UsuariosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nombre =>
+      $composableBuilder(column: $table.nombre, builder: (column) => column);
+
+  GeneratedColumn<String> get rol =>
+      $composableBuilder(column: $table.rol, builder: (column) => column);
+
+  GeneratedColumn<String> get pinHash =>
+      $composableBuilder(column: $table.pinHash, builder: (column) => column);
+
+  GeneratedColumn<String> get pinSal =>
+      $composableBuilder(column: $table.pinSal, builder: (column) => column);
+
+  GeneratedColumn<bool> get activo =>
+      $composableBuilder(column: $table.activo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get ultimoIngreso => $composableBuilder(
+    column: $table.ultimoIngreso,
+    builder: (column) => column,
+  );
+}
+
+class $$UsuariosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UsuariosTable,
+          Usuario,
+          $$UsuariosTableFilterComposer,
+          $$UsuariosTableOrderingComposer,
+          $$UsuariosTableAnnotationComposer,
+          $$UsuariosTableCreateCompanionBuilder,
+          $$UsuariosTableUpdateCompanionBuilder,
+          (Usuario, BaseReferences<_$AppDatabase, $UsuariosTable, Usuario>),
+          Usuario,
+          PrefetchHooks Function()
+        > {
+  $$UsuariosTableTableManager(_$AppDatabase db, $UsuariosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UsuariosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UsuariosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UsuariosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<String> nombre = const Value.absent(),
+                Value<String> rol = const Value.absent(),
+                Value<String> pinHash = const Value.absent(),
+                Value<String> pinSal = const Value.absent(),
+                Value<bool> activo = const Value.absent(),
+                Value<DateTime?> ultimoIngreso = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsuariosCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                nombre: nombre,
+                rol: rol,
+                pinHash: pinHash,
+                pinSal: pinSal,
+                activo: activo,
+                ultimoIngreso: ultimoIngreso,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required String nombre,
+                required String rol,
+                required String pinHash,
+                required String pinSal,
+                Value<bool> activo = const Value.absent(),
+                Value<DateTime?> ultimoIngreso = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsuariosCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                nombre: nombre,
+                rol: rol,
+                pinHash: pinHash,
+                pinSal: pinSal,
+                activo: activo,
+                ultimoIngreso: ultimoIngreso,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UsuariosTable, Usuario>(table),
+                  BaseReferences<_$AppDatabase, $UsuariosTable, Usuario>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UsuariosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UsuariosTable,
+      Usuario,
+      $$UsuariosTableFilterComposer,
+      $$UsuariosTableOrderingComposer,
+      $$UsuariosTableAnnotationComposer,
+      $$UsuariosTableCreateCompanionBuilder,
+      $$UsuariosTableUpdateCompanionBuilder,
+      (Usuario, BaseReferences<_$AppDatabase, $UsuariosTable, Usuario>),
+      Usuario,
+      PrefetchHooks Function()
+    >;
 typedef $$RegistrosBitacoraTableCreateCompanionBuilder =
     RegistrosBitacoraCompanion Function({
       Value<String> id,
@@ -2723,6 +3721,8 @@ class $AppDatabaseManager {
       $$ConfiguracionesTableTableManager(_db, _db.configuraciones);
   $$MetodosPagoTableTableManager get metodosPago =>
       $$MetodosPagoTableTableManager(_db, _db.metodosPago);
+  $$UsuariosTableTableManager get usuarios =>
+      $$UsuariosTableTableManager(_db, _db.usuarios);
   $$RegistrosBitacoraTableTableManager get registrosBitacora =>
       $$RegistrosBitacoraTableTableManager(_db, _db.registrosBitacora);
 }

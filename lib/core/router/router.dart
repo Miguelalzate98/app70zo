@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/acceso/acceso_providers.dart';
+import '../../features/acceso/pantalla_acceso.dart';
+import '../../features/acceso/pantalla_usuarios.dart';
+import '../../features/acceso/rol.dart';
 import '../../features/ajustes/pantalla_ajustes.dart';
 import '../../features/bitacora/pantalla_bitacora.dart';
 import '../../features/inicio/pantalla_inicio.dart';
@@ -9,10 +13,35 @@ import '../../features/mas/pantalla_mas.dart';
 import '../widgets/pantalla_proxima.dart';
 import 'esqueleto_app.dart';
 
+/// Rutas que solo puede abrir un administrador.
+const _rutasSoloAdmin = ['/mas/usuarios', '/mas/ajustes', '/mas/bitacora'];
+
 final routerProvider = Provider<GoRouter>((ref) {
+  // Cada vez que cambia la sesión, el router revisa a dónde debe ir.
+  final cambioSesion = ValueNotifier<int>(0);
+  ref.listen(sesionProvider, (anterior, siguiente) => cambioSesion.value++);
+  ref.onDispose(cambioSesion.dispose);
+
   final router = GoRouter(
     initialLocation: '/inicio',
+    refreshListenable: cambioSesion,
+    redirect: (context, state) {
+      final usuario = ref.read(sesionProvider);
+      final ruta = state.matchedLocation;
+      final enAcceso = ruta == '/acceso';
+
+      if (usuario == null) return enAcceso ? null : '/acceso';
+      if (enAcceso) return '/inicio';
+
+      final soloAdmin = _rutasSoloAdmin.any(ruta.startsWith);
+      if (soloAdmin && !usuario.esAdmin) return '/mas';
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/acceso',
+        builder: (context, state) => const PantallaAcceso(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             EsqueletoApp(navigationShell: navigationShell),
@@ -57,6 +86,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/mas',
                 builder: (context, state) => const PantallaMas(),
                 routes: [
+                  GoRoute(
+                    path: 'usuarios',
+                    builder: (context, state) => const PantallaUsuarios(),
+                  ),
                   GoRoute(
                     path: 'ajustes',
                     builder: (context, state) => const PantallaAjustes(),

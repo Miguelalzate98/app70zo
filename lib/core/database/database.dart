@@ -11,7 +11,9 @@ part 'database.g.dart';
 ///
 /// El archivo database.g.dart se genera con:
 ///   dart run build_runner build --delete-conflicting-outputs
-@DriftDatabase(tables: [Configuraciones, MetodosPago, RegistrosBitacora])
+@DriftDatabase(
+  tables: [Configuraciones, MetodosPago, Usuarios, RegistrosBitacora],
+)
 class AppDatabase extends _$AppDatabase {
   /// Sin parámetros abre la base de datos del dispositivo. En pruebas se
   /// puede pasar una base de datos en memoria.
@@ -21,13 +23,22 @@ class AppDatabase extends _$AppDatabase {
   static QueryExecutor _abrirConexion() => driftDatabase(name: 'db_70zo');
 
   @override
-  int get schemaVersion => 1;
+  /// Historial de versiones:
+  /// 1 - Módulo 1 (Núcleo): configuración, métodos de pago y bitácora.
+  /// 2 - Módulo 2 (Acceso): usuarios.
+  @override
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (migrador) async {
           await migrador.createAll();
           await _sembrarDatosIniciales();
+        },
+        onUpgrade: (migrador, desde, hasta) async {
+          if (desde < 2) {
+            await migrador.createTable(usuarios);
+          }
         },
         beforeOpen: (detalles) async {
           await customStatement('PRAGMA foreign_keys = ON');

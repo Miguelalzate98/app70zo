@@ -25,7 +25,7 @@ class PantallaBitacora extends ConsumerWidget {
             itemCount: lista.length,
             separatorBuilder: (context, indice) => const Divider(height: 1),
             itemBuilder: (context, indice) =>
-                FilaBitacora(registro: lista[indice]),
+                FilaBitacora(entrada: lista[indice]),
           );
         },
       ),

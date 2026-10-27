@@ -45,6 +45,25 @@ class MetodosPago extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Personas que usan la app. Cada una entra con su propio PIN.
+@DataClassName('Usuario')
+class Usuarios extends Table with ColumnasSync {
+  TextColumn get nombre => text()();
+
+  /// 'admin' o 'empleado' (ver Rol en features/acceso/rol.dart).
+  TextColumn get rol => text()();
+
+  /// El PIN nunca se guarda tal cual: solo su huella (hash) con una sal.
+  TextColumn get pinHash => text()();
+  TextColumn get pinSal => text()();
+
+  BoolColumn get activo => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get ultimoIngreso => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {
