@@ -481,7 +481,7 @@ class InventarioRepository {
             .get())
           p.id: p,
       };
-      final stocks = await _stockPorProducto(ids);
+      final stocks = await consultarStock(_db, ids);
 
       var conCambios = 0;
       var iniciales = 0;
@@ -540,21 +540,26 @@ class InventarioRepository {
       return conCambios + iniciales;
     });
   }
+}
 
-  /// Stock de cada producto que tiene al menos un movimiento.
-  Future<Map<String, int>> _stockPorProducto(List<String> ids) async {
-    final movimientos = _db.movimientos;
-    final suma = movimientos.cantidad.sum();
-    final filas = await (_db.selectOnly(movimientos)
-          ..addColumns([movimientos.productoId, suma])
-          ..where(
-            movimientos.productoId.isIn(ids) & movimientos.eliminadoEn.isNull(),
-          )
-          ..groupBy([movimientos.productoId]))
-        .get();
-    return {
-      for (final fila in filas)
-        fila.read(movimientos.productoId)!: fila.read(suma) ?? 0,
-    };
-  }
+/// Stock de cada producto que tiene al menos un movimiento vigente.
+/// Los productos sin movimientos no aparecen en el mapa.
+Future<Map<String, int>> consultarStock(
+  AppDatabase db,
+  List<String> productoIds,
+) async {
+  final movimientos = db.movimientos;
+  final suma = movimientos.cantidad.sum();
+  final filas = await (db.selectOnly(movimientos)
+        ..addColumns([movimientos.productoId, suma])
+        ..where(
+          movimientos.productoId.isIn(productoIds) &
+              movimientos.eliminadoEn.isNull(),
+        )
+        ..groupBy([movimientos.productoId]))
+      .get();
+  return {
+    for (final fila in filas)
+      fila.read(movimientos.productoId)!: fila.read(suma) ?? 0,
+  };
 }

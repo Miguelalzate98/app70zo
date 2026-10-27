@@ -159,7 +159,7 @@ class _Ficha extends ConsumerWidget {
                 : Column(
                     children: [
                       for (final entrada in lista)
-                        _FilaMovimiento(entrada: entrada),
+                        _FilaMovimiento(entrada: entrada, esAdmin: esAdmin),
                     ],
                   ),
           ),
@@ -187,9 +187,10 @@ class _Dato extends StatelessWidget {
 }
 
 class _FilaMovimiento extends StatelessWidget {
-  const _FilaMovimiento({required this.entrada});
+  const _FilaMovimiento({required this.entrada, required this.esAdmin});
 
   final MovimientoConUsuario entrada;
+  final bool esAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +203,15 @@ class _FilaMovimiento extends StatelessWidget {
             ? tema.colorScheme.error
             : tema.colorScheme.onSurfaceVariant;
 
+    final esDeCompra = movimiento.referenciaId != null &&
+        (movimiento.tipo == TipoMovimiento.compra.codigo ||
+            movimiento.tipo == TipoMovimiento.devolucionProveedor.codigo);
+
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: esAdmin && esDeCompra
+          ? () => context.go('/inventario/compras/${movimiento.referenciaId}')
+          : null,
       title: Text(TipoMovimiento.etiquetaDe(movimiento.tipo)),
       subtitle: Text(
         '${formatoFechaHora(movimiento.fecha)} · '

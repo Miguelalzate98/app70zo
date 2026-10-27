@@ -60,9 +60,19 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
         title: const Text('Inventario'),
         actions: [
           if (esAdmin)
+            IconButton(
+              tooltip: 'Registrar compra',
+              icon: const Icon(Icons.add_shopping_cart),
+              onPressed: () => context.go('/inventario/compras/nueva'),
+            ),
+          if (esAdmin)
             PopupMenuButton<String>(
               onSelected: (opcion) {
                 switch (opcion) {
+                  case 'compras':
+                    context.go('/inventario/compras');
+                  case 'proveedores':
+                    context.go('/inventario/proveedores');
                   case 'conteo':
                     context.go('/inventario/conteo');
                   case 'categorias':
@@ -72,6 +82,20 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 }
               },
               itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'compras',
+                  child: ListTile(
+                    leading: Icon(Icons.local_shipping_outlined),
+                    title: Text('Compras'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'proveedores',
+                  child: ListTile(
+                    leading: Icon(Icons.storefront_outlined),
+                    title: Text('Proveedores'),
+                  ),
+                ),
                 const PopupMenuItem(
                   value: 'conteo',
                   child: ListTile(

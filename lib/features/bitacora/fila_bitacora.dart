@@ -16,6 +16,8 @@ class FilaBitacora extends StatelessWidget {
         'categoria' => Icons.category_outlined,
         'producto' => Icons.liquor_outlined,
         'inventario' => Icons.fact_check_outlined,
+        'proveedor' => Icons.storefront_outlined,
+        'compra' => Icons.local_shipping_outlined,
         'acceso' => switch (entrada.registro.accion) {
             'ingreso_fallido' => Icons.warning_amber,
             'ingreso' => Icons.login,

@@ -8,6 +8,11 @@ import '../../features/acceso/pantalla_usuarios.dart';
 import '../../features/acceso/rol.dart';
 import '../../features/ajustes/pantalla_ajustes.dart';
 import '../../features/bitacora/pantalla_bitacora.dart';
+import '../../features/compras/compras_repository.dart';
+import '../../features/compras/pantalla_compras.dart';
+import '../../features/compras/pantalla_detalle_compra.dart';
+import '../../features/compras/pantalla_nueva_compra.dart';
+import '../../features/compras/pantalla_proveedores.dart';
 import '../../features/inicio/pantalla_inicio.dart';
 import '../../features/inventario/pantalla_categorias.dart';
 import '../../features/inventario/pantalla_conteo.dart';
@@ -26,6 +31,8 @@ const _rutasSoloAdmin = [
   '/inventario/nuevo',
   '/inventario/categorias',
   '/inventario/conteo',
+  '/inventario/compras',
+  '/inventario/proveedores',
 ];
 
 bool _esSoloAdmin(String ruta) =>
@@ -86,6 +93,30 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'conteo',
                     builder: (context, state) => const PantallaConteo(),
+                  ),
+                  GoRoute(
+                    path: 'proveedores',
+                    builder: (context, state) => const PantallaProveedores(),
+                  ),
+                  GoRoute(
+                    path: 'compras',
+                    builder: (context, state) => const PantallaCompras(),
+                    routes: [
+                      GoRoute(
+                        path: 'nueva',
+                        builder: (context, state) => PantallaNuevaCompra(
+                          tipo: TipoCompra.desdeCodigo(
+                            state.uri.queryParameters['tipo'] ?? 'compra',
+                          ),
+                        ),
+                      ),
+                      GoRoute(
+                        path: ':compraId',
+                        builder: (context, state) => PantallaDetalleCompra(
+                          compraId: state.pathParameters['compraId']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'producto/:id',

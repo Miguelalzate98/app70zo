@@ -62,7 +62,7 @@ class PantallaMas extends ConsumerWidget {
           const SizedBox(height: 32),
           Center(
             child: Text(
-              '70zo · versión 0.3 · Módulo 3: Productos',
+              '70zo · versión 0.4 · Módulo 4: Compras',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),

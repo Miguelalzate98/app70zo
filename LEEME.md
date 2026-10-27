@@ -9,13 +9,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 1 · Núcleo | Tema oscuro, navegación, base de datos local, bitácora y ajustes |
 | 2 · Acceso | Usuarios administrador y empleado, ingreso con PIN, permisos y bloqueo automático |
 | 3 · Productos e inventario inicial | Categorías, productos con precios, libro de movimientos, conteo de inventario y resumen en Inicio |
+| 4 · Proveedores y compras | Proveedores, compras por caja o unidad, costo promedio, devoluciones y anulaciones |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-3
+cd $HOME\Downloads\70zo-modulo-4
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -45,6 +46,19 @@ El script guarda la versión anterior en Git, copia el código nuevo, regenera l
 - [ ] Como empleado ves los productos y el stock, pero no precios, costos, ni los botones de crear, editar o contar.
 - [ ] La Bitácora muestra los productos creados, los cambios de precio y los conteos.
 
+## Cómo saber que el Módulo 4 está terminado
+
+- [ ] **Inventario → menú → Proveedores**: agregas un proveedor con teléfono.
+- [ ] **Registrar compra** (carrito arriba en Inventario): eliges el proveedor y agregas productos.
+- [ ] En la cerveza escribes cajas y el **costo de la caja**; la app calcula el costo por unidad y el subtotal.
+- [ ] Antes de guardar, la línea muestra en cuánto queda el **costo promedio**.
+- [ ] Al guardar, el stock sube y el costo del producto cambia al promedio. En la ficha aparece el movimiento "Compra"; tocándolo abre la compra.
+- [ ] **Compras → menú → Registrar devolución**: devuelves unidades; el stock baja y no deja devolver más de lo que hay.
+- [ ] **Anular** una compra pide el motivo, retira sus unidades y devuelve el costo anterior.
+- [ ] No deja anular una compra cuyas unidades ya salieron (avisa que se corrija con un conteo).
+- [ ] La Bitácora muestra cada compra, devolución y anulación con los cambios de costo.
+- [ ] El empleado no ve Compras ni Proveedores.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -53,6 +67,7 @@ El script guarda la versión anterior en Git, copia el código nuevo, regenera l
 | Ver precios, costos y valor del inventario | Sí | No |
 | Crear y editar productos y categorías | Sí | No |
 | Conteo de inventario | Sí | No |
+| Compras, devoluciones y proveedores | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -61,7 +76,10 @@ El stock nunca se escribe a mano. Es la suma de los **movimientos** de cada prod
 
 - **Inventario inicial**: el primer conteo.
 - **Ajuste por conteo**: la diferencia en conteos posteriores.
-- **Compras** (módulo 4), **salidas sin venta** (módulo 5) y **vendido en la noche** (módulo 6).
+- **Compra** y **Devolución al proveedor** (módulo 4).
+- **Salidas sin venta** (módulo 5) y **vendido en la noche** (módulo 6).
+
+Cada compra actualiza el **costo promedio ponderado**: si hay 10 botellas a $50.000 y llegan 10 a $60.000, el costo queda en $55.000. Con ese costo se calcula el valor del inventario y, más adelante, la ganancia de cada noche.
 
 Así siempre se sabe por qué cambió cada unidad y quién lo registró.
 
@@ -74,12 +92,13 @@ lib/
   features/
     acceso/                 Usuarios, PIN, sesión y permisos (Módulo 2)
     inventario/             Categorías, productos, movimientos y conteo (Módulo 3)
+    compras/                Proveedores, compras y devoluciones (Módulo 4)
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN y cálculos de inventario
+test/                       Pruebas de jornadas, pesos, PIN, inventario y costo promedio
 ```
 
 ## Notas técnicas
 
-- Base de datos en la versión 3. Al actualizar se agregan las tablas nuevas sin perder datos.
+- Base de datos en la versión 4. Al actualizar se agregan las tablas nuevas sin perder datos.
 - Los valores en pesos se guardan como enteros, sin decimales.
 - Si cambias tablas en `lib/core/database/tablas.dart`, vuelve a generar el código con `dart run build_runner build --delete-conflicting-outputs`.

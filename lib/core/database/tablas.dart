@@ -137,6 +137,66 @@ class Movimientos extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Empresas o personas a las que se les compra.
+@DataClassName('Proveedor')
+class Proveedores extends Table with ColumnasSync {
+  TextColumn get nombre => text()();
+  TextColumn get telefono => text().nullable()();
+  TextColumn get nit => text().nullable()();
+  TextColumn get notas => text().nullable()();
+  BoolColumn get activo => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Una compra (o una devolución al proveedor) con su total.
+@DataClassName('Compra')
+class Compras extends Table with ColumnasSync {
+  /// 'compra' o 'devolucion'.
+  TextColumn get tipo => text()();
+  TextColumn get proveedorId => text().references(Proveedores, #id)();
+  DateTimeColumn get fecha => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get jornada => dateTime()();
+  TextColumn get numeroFactura => text().nullable()();
+  IntColumn get total => integer()();
+  TextColumn get usuarioId => text().nullable()();
+  TextColumn get nota => text().nullable()();
+
+  /// Una compra anulada deja de contar: sus movimientos se retiran.
+  BoolColumn get anulada => boolean().withDefault(const Constant(false))();
+  TextColumn get motivoAnulacion => text().nullable()();
+  TextColumn get anuladaPor => text().nullable()();
+  DateTimeColumn get anuladaEn => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cada producto dentro de una compra.
+@DataClassName('LineaCompra')
+class LineasCompra extends Table with ColumnasSync {
+  TextColumn get compraId => text().references(Compras, #id)();
+  TextColumn get productoId => text().references(Productos, #id)();
+  IntColumn get cajas => integer()();
+  IntColumn get sueltas => integer()();
+
+  /// Total de unidades: cajas por unidades por caja, más sueltas.
+  IntColumn get unidades => integer()();
+
+  /// Costo de una unidad en esta compra.
+  IntColumn get costoUnitario => integer()();
+  IntColumn get subtotal => integer()();
+
+  /// Costo del producto antes y después de esta compra (costo promedio).
+  /// Sirve para devolver el costo si la compra se anula.
+  IntColumn get costoAnterior => integer()();
+  IntColumn get costoResultante => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {
