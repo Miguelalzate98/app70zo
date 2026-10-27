@@ -13,6 +13,7 @@ import '../inventario/inventario_providers.dart';
 import '../inventario/widgets_inventario.dart';
 import '../salidas/salidas_providers.dart';
 import '../salidas/salidas_repository.dart';
+import 'tarjetas_noche.dart';
 
 class PantallaInicio extends ConsumerWidget {
   const PantallaInicio({super.key});
@@ -55,6 +56,11 @@ class PantallaInicio extends ConsumerWidget {
                     ?.copyWith(color: tema.colorScheme.primary),
               ),
               const SizedBox(height: 20),
+              AccesosRapidos(jornada: jornada, esAdmin: esAdmin),
+              const SizedBox(height: 20),
+              UltimaNoche(esAdmin: esAdmin),
+              if (esAdmin) const SemanaNoches(),
+              const SizedBox(height: 8),
               _ResumenInventario(esAdmin: esAdmin),
               const SizedBox(height: 8),
               _SalidasDeLaNoche(jornada: jornada, esAdmin: esAdmin),

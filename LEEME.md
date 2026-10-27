@@ -12,13 +12,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 4 · Proveedores y compras | Proveedores, compras por caja o unidad, costo promedio, devoluciones y anulaciones |
 | 5 · Salidas sin venta | Cortesías, roturas, consumo del personal y vencidos, con motivo y responsable |
 | 6 · Jornadas y cierre | Conteo al cerrar, cálculo de lo vendido, recaudo por método de pago, diferencia de caja, ganancia, corrección y compartir por WhatsApp o PDF |
+| 7 · Inicio completo | Estado de la noche, accesos rápidos, última noche cerrada y últimas 7 noches con ventas y faltantes |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-6
+cd $HOME\Downloads\70zo-modulo-7
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -91,6 +92,14 @@ Prueba una noche completa:
 - [ ] No deja cerrar dos veces la misma noche.
 - [ ] Cambias el precio de un producto: los cierres anteriores no cambian.
 
+## Cómo saber que el Módulo 7 está terminado
+
+- [ ] **Inicio** muestra si la noche está **en curso** (punto verde) o **cerrada** (candado).
+- [ ] Accesos rápidos: **Salida** y **Cerrar noche** para todos; **Compra** y **Conteo** solo para el administrador. "Cerrar noche" desaparece cuando la noche ya está cerrada.
+- [ ] Tarjeta **Última noche**: unidades vendidas para todos; ventas, recaudado, ganancia y estado de la caja (cuadra, faltante o sobrante) solo para el administrador. Al tocarla abre el cierre.
+- [ ] Con 2 o más noches cerradas, el administrador ve **Últimas noches**: barras de ventas por noche, punto rojo en las noches con faltante, total, promedio, ganancia y suma de faltantes. Tocar una barra abre ese cierre.
+- [ ] Un cierre anulado no cuenta en estos resúmenes.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -145,8 +154,9 @@ lib/
     compras/                Proveedores, compras y devoluciones (Módulo 4)
     salidas/                Cortesías, roturas, consumo y vencidos (Módulo 5)
     cierre/                 Cierre de la noche, cuadre y PDF (Módulo 6)
+    inicio/                 Pantalla principal y resumen de noches (Módulo 7)
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas y cierre
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre y resumen de noches
 ```
 
 ## Notas técnicas
