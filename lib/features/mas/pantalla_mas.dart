@@ -31,6 +31,13 @@ class PantallaMas extends ConsumerWidget {
           const Divider(),
           if (esAdmin) ...[
             ListTile(
+              leading: const Icon(Icons.bar_chart),
+              title: const Text('Reportes'),
+              subtitle: const Text('Ventas, ganancia, compras y pérdidas'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/mas/reportes'),
+            ),
+            ListTile(
               leading: const Icon(Icons.group_outlined),
               title: const Text('Usuarios'),
               subtitle: const Text('Agregar empleados, cambiar PIN y roles'),
@@ -62,7 +69,7 @@ class PantallaMas extends ConsumerWidget {
           const SizedBox(height: 32),
           Center(
             child: Text(
-              '70zo · versión 0.7 · Módulo 7: Inicio',
+              '70zo · versión 0.8 · Módulo 8: Reportes',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),

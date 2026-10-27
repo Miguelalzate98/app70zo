@@ -13,13 +13,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 5 · Salidas sin venta | Cortesías, roturas, consumo del personal y vencidos, con motivo y responsable |
 | 6 · Jornadas y cierre | Conteo al cerrar, cálculo de lo vendido, recaudo por método de pago, diferencia de caja, ganancia, corrección y compartir por WhatsApp o PDF |
 | 7 · Inicio completo | Estado de la noche, accesos rápidos, última noche cerrada y últimas 7 noches con ventas y faltantes |
+| 8 · Reportes | Ventas, ganancia, faltantes, recaudo, más vendidos, compras y pérdidas por semana, mes o fechas; exportar PDF y Excel |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-7
+cd $HOME\Downloads\70zo-modulo-8
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -100,6 +101,20 @@ Prueba una noche completa:
 - [ ] Con 2 o más noches cerradas, el administrador ve **Últimas noches**: barras de ventas por noche, punto rojo en las noches con faltante, total, promedio, ganancia y suma de faltantes. Tocar una barra abre ese cierre.
 - [ ] Un cierre anulado no cuenta en estos resúmenes.
 
+## Cómo saber que el Módulo 8 está terminado
+
+- [ ] **Más → Reportes** (solo administrador). También desde "Ver reportes" en la tarjeta de últimas noches de Inicio.
+- [ ] Periodos: **Esta semana** (lunes a domingo), **Semana pasada**, **Este mes**, **Mes pasado** y **Fechas** (eliges el rango en un calendario).
+- [ ] Resumen: ventas, recaudado, diferencia neta, ganancia y margen, unidades y faltantes.
+- [ ] Ventas por noche con el estado de la caja; al tocar una noche abre su cierre.
+- [ ] Recaudo por método de pago con su porcentaje.
+- [ ] Productos más vendidos (los 10 primeros o todos) y ventas por categoría con barras.
+- [ ] Compras por proveedor, descontando devoluciones.
+- [ ] Pérdidas por tipo de salida y faltantes o sobrantes encontrados en conteos de inventario.
+- [ ] Los cierres, compras y salidas **anulados** no cuentan.
+- [ ] **Exportar PDF** y **Exportar Excel** (botón de compartir arriba): el Excel trae hojas Resumen, Noches, Productos, Recaudo, Compras y Pérdidas.
+- [ ] Deslizar hacia abajo actualiza el reporte.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -114,6 +129,7 @@ Prueba una noche completa:
 | Cerrar la noche (conteo y recaudo) | Sí | Sí, a ciegas |
 | Ver ventas, diferencia y ganancia del cierre | Sí | No |
 | Corregir cierres y compartirlos | Sí | No |
+| Reportes y exportación | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -155,8 +171,9 @@ lib/
     salidas/                Cortesías, roturas, consumo y vencidos (Módulo 5)
     cierre/                 Cierre de la noche, cuadre y PDF (Módulo 6)
     inicio/                 Pantalla principal y resumen de noches (Módulo 7)
+    reportes/               Reportes por periodo, PDF y Excel (Módulo 8)
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre y resumen de noches
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches y reportes
 ```
 
 ## Notas técnicas

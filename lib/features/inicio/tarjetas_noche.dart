@@ -221,9 +221,19 @@ class SemanaNoches extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Últimas ${resumen.noches} noches',
-              style: tema.textTheme.titleMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Últimas ${resumen.noches} noches',
+                    style: tema.textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/mas/reportes'),
+                  child: const Text('Ver reportes'),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             _Barras(noches: enOrden),

@@ -23,6 +23,7 @@ import '../../features/inventario/pantalla_formulario_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
 import '../../features/inventario/pantalla_producto.dart';
 import '../../features/mas/pantalla_mas.dart';
+import '../../features/reportes/pantalla_reportes.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
 import '../../features/salidas/pantalla_nueva_salida.dart';
 import '../../features/salidas/pantalla_salidas.dart';
@@ -33,6 +34,7 @@ const _rutasSoloAdmin = [
   '/mas/usuarios',
   '/mas/ajustes',
   '/mas/bitacora',
+  '/mas/reportes',
   '/inventario/nuevo',
   '/inventario/categorias',
   '/inventario/conteo',
@@ -185,6 +187,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/mas',
                 builder: (context, state) => const PantallaMas(),
                 routes: [
+                  GoRoute(
+                    path: 'reportes',
+                    builder: (context, state) => const PantallaReportes(),
+                  ),
                   GoRoute(
                     path: 'usuarios',
                     builder: (context, state) => const PantallaUsuarios(),
