@@ -7,12 +7,36 @@ import 'tablas.dart';
 
 part 'database.g.dart';
 
+/// Categorías con las que arranca la app. Se pueden cambiar después.
+const categoriasIniciales = [
+  'Aguardiente',
+  'Ron',
+  'Whisky',
+  'Tequila',
+  'Vodka',
+  'Ginebra',
+  'Cerveza',
+  'Vino y espumosos',
+  'Gaseosas y mezcladores',
+  'Agua',
+  'Energizantes',
+  'Otros',
+];
+
 /// Base de datos local de 70zo. Funciona sin internet.
 ///
 /// El archivo database.g.dart se genera con:
 ///   dart run build_runner build --delete-conflicting-outputs
 @DriftDatabase(
-  tables: [Configuraciones, MetodosPago, Usuarios, RegistrosBitacora],
+  tables: [
+    Configuraciones,
+    MetodosPago,
+    Usuarios,
+    Categorias,
+    Productos,
+    Movimientos,
+    RegistrosBitacora,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// Sin parámetros abre la base de datos del dispositivo. En pruebas se
@@ -22,22 +46,29 @@ class AppDatabase extends _$AppDatabase {
 
   static QueryExecutor _abrirConexion() => driftDatabase(name: 'db_70zo');
 
-  @override
   /// Historial de versiones:
   /// 1 - Módulo 1 (Núcleo): configuración, métodos de pago y bitácora.
   /// 2 - Módulo 2 (Acceso): usuarios.
+  /// 3 - Módulo 3 (Productos): categorías, productos y movimientos.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (migrador) async {
           await migrador.createAll();
           await _sembrarDatosIniciales();
+          await _sembrarCategorias();
         },
         onUpgrade: (migrador, desde, hasta) async {
           if (desde < 2) {
             await migrador.createTable(usuarios);
+          }
+          if (desde < 3) {
+            await migrador.createTable(categorias);
+            await migrador.createTable(productos);
+            await migrador.createTable(movimientos);
+            await _sembrarCategorias();
           }
         },
         beforeOpen: (detalles) async {
@@ -65,5 +96,16 @@ class AppDatabase extends _$AppDatabase {
         descripcion: 'Se creó la base de datos de 70zo con los ajustes iniciales',
       ),
     );
+  }
+
+  Future<void> _sembrarCategorias() async {
+    for (var i = 0; i < categoriasIniciales.length; i++) {
+      await into(categorias).insert(
+        CategoriasCompanion.insert(
+          nombre: categoriasIniciales[i],
+          orden: Value(i),
+        ),
+      );
+    }
   }
 }

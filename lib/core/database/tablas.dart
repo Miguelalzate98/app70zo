@@ -64,6 +64,79 @@ class Usuarios extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Grupos de productos: Aguardiente, Ron, Cerveza, Gaseosas...
+@DataClassName('Categoria')
+class Categorias extends Table with ColumnasSync {
+  TextColumn get nombre => text()();
+  IntColumn get orden => integer().withDefault(const Constant(0))();
+  BoolColumn get activo => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cada bebida que se compra y se vende. Los valores van en pesos
+/// enteros, sin decimales.
+@DataClassName('Producto')
+class Productos extends Table with ColumnasSync {
+  TextColumn get nombre => text()();
+  TextColumn get categoriaId => text().references(Categorias, #id)();
+
+  /// Tamaño o envase: "750 ml", "Lata 330 ml", "Botella 375 ml".
+  TextColumn get presentacion => text().withDefault(const Constant(''))();
+
+  /// Cuántas unidades trae una caja o paca (1 si se compra por unidad).
+  IntColumn get unidadesPorCaja => integer().withDefault(const Constant(1))();
+
+  /// Costo de una unidad. Desde el módulo 4 se actualiza con el costo
+  /// promedio de las compras.
+  IntColumn get costoUnitario => integer().withDefault(const Constant(0))();
+
+  /// Precio al que se vende una unidad en la discoteca.
+  IntColumn get precioVenta => integer().withDefault(const Constant(0))();
+
+  /// Por debajo de esta cantidad, el producto aparece "por agotarse".
+  IntColumn get stockMinimo => integer().withDefault(const Constant(0))();
+
+  BoolColumn get activo => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Libro de movimientos: cada entrada o salida de unidades.
+///
+/// El stock de un producto NUNCA se guarda ni se edita a mano: siempre es
+/// la suma de sus movimientos. Así se sabe por qué cambió cada unidad.
+@DataClassName('Movimiento')
+class Movimientos extends Table with ColumnasSync {
+  TextColumn get productoId => text().references(Productos, #id)();
+
+  /// Ver TipoMovimiento en features/inventario/tipo_movimiento.dart.
+  TextColumn get tipo => text()();
+
+  /// Positiva si entran unidades, negativa si salen.
+  IntColumn get cantidad => integer()();
+
+  DateTimeColumn get fecha => dateTime().clientDefault(DateTime.now)();
+
+  /// La noche a la que pertenece (según la hora de corte).
+  DateTimeColumn get jornada => dateTime()();
+
+  TextColumn get usuarioId => text().nullable()();
+
+  /// Costo de una unidad en el momento del movimiento.
+  IntColumn get costoUnitario => integer().nullable()();
+
+  TextColumn get nota => text().nullable()();
+
+  /// Compra, salida o cierre del que viene este movimiento (módulos 4 a 6).
+  TextColumn get referenciaId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Bitácora: registro de cada acción hecha en la app.
 @DataClassName('RegistroBitacora')
 class RegistrosBitacora extends Table with ColumnasSync {

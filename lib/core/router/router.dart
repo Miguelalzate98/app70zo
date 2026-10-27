@@ -9,12 +9,27 @@ import '../../features/acceso/rol.dart';
 import '../../features/ajustes/pantalla_ajustes.dart';
 import '../../features/bitacora/pantalla_bitacora.dart';
 import '../../features/inicio/pantalla_inicio.dart';
+import '../../features/inventario/pantalla_categorias.dart';
+import '../../features/inventario/pantalla_conteo.dart';
+import '../../features/inventario/pantalla_formulario_producto.dart';
+import '../../features/inventario/pantalla_inventario.dart';
+import '../../features/inventario/pantalla_producto.dart';
 import '../../features/mas/pantalla_mas.dart';
 import '../widgets/pantalla_proxima.dart';
 import 'esqueleto_app.dart';
 
 /// Rutas que solo puede abrir un administrador.
-const _rutasSoloAdmin = ['/mas/usuarios', '/mas/ajustes', '/mas/bitacora'];
+const _rutasSoloAdmin = [
+  '/mas/usuarios',
+  '/mas/ajustes',
+  '/mas/bitacora',
+  '/inventario/nuevo',
+  '/inventario/categorias',
+  '/inventario/conteo',
+];
+
+bool _esSoloAdmin(String ruta) =>
+    _rutasSoloAdmin.any(ruta.startsWith) || ruta.endsWith('/editar');
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Cada vez que cambia la sesión, el router revisa a dónde debe ir.
@@ -33,8 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (usuario == null) return enAcceso ? null : '/acceso';
       if (enAcceso) return '/inicio';
 
-      final soloAdmin = _rutasSoloAdmin.any(ruta.startsWith);
-      if (soloAdmin && !usuario.esAdmin) return '/mas';
+      if (_esSoloAdmin(ruta) && !usuario.esAdmin) return '/inicio';
       return null;
     },
     routes: [
@@ -58,12 +72,37 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/inventario',
-                builder: (context, state) => const PantallaProxima(
-                  titulo: 'Inventario',
-                  icono: Icons.inventory_2_outlined,
-                  mensaje: 'Aquí estarán los productos, las compras y las '
-                      'salidas sin venta (módulos 3, 4 y 5).',
-                ),
+                builder: (context, state) => const PantallaInventario(),
+                routes: [
+                  GoRoute(
+                    path: 'nuevo',
+                    builder: (context, state) =>
+                        const PantallaFormularioProducto(),
+                  ),
+                  GoRoute(
+                    path: 'categorias',
+                    builder: (context, state) => const PantallaCategorias(),
+                  ),
+                  GoRoute(
+                    path: 'conteo',
+                    builder: (context, state) => const PantallaConteo(),
+                  ),
+                  GoRoute(
+                    path: 'producto/:id',
+                    builder: (context, state) => PantallaProducto(
+                      productoId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'editar',
+                        builder: (context, state) =>
+                            PantallaFormularioProducto(
+                          productoId: state.pathParameters['id'],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

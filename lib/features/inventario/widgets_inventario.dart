@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+
+import 'calculos.dart';
+
+/// Colores del estado del stock, legibles sobre el fondo oscuro.
+Color colorEstado(BuildContext context, EstadoStock estado) {
+  final esquema = Theme.of(context).colorScheme;
+  return switch (estado) {
+    EstadoStock.agotado => esquema.error,
+    EstadoStock.bajo => const Color(0xFFFFB020),
+    EstadoStock.normal => const Color(0xFF4ADE80),
+  };
+}
+
+String etiquetaEstado(EstadoStock estado) => switch (estado) {
+      EstadoStock.agotado => 'Agotado',
+      EstadoStock.bajo => 'Por agotarse',
+      EstadoStock.normal => 'Disponible',
+    };
+
+/// Etiqueta pequeña con el estado del stock.
+class InsigniaEstado extends StatelessWidget {
+  const InsigniaEstado({super.key, required this.estado});
+
+  final EstadoStock estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = colorEstado(context, estado);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        etiquetaEstado(estado),
+        style: TextStyle(color: color, fontSize: 12),
+      ),
+    );
+  }
+}
+
+/// Bloque con un número grande y su descripción.
+class Cifra extends StatelessWidget {
+  const Cifra({
+    super.key,
+    required this.valor,
+    required this.etiqueta,
+    this.color,
+  });
+
+  final String valor;
+  final String etiqueta;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          valor,
+          style: tema.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        Text(
+          etiqueta,
+          style: tema.textTheme.bodySmall
+              ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+/// Encabezado de grupo dentro de una lista.
+class EncabezadoGrupo extends StatelessWidget {
+  const EncabezadoGrupo(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+      child: Text(
+        texto.toUpperCase(),
+        style: tema.textTheme.labelLarge?.copyWith(
+          color: tema.colorScheme.primary,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+}

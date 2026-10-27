@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../bitacora/fila_bitacora.dart';
+import '../inventario/calculos.dart';
+import '../inventario/inventario_providers.dart';
+import '../inventario/widgets_inventario.dart';
 
 class PantallaInicio extends ConsumerWidget {
   const PantallaInicio({super.key});
@@ -48,28 +53,7 @@ class PantallaInicio extends ConsumerWidget {
                     ?.copyWith(color: tema.colorScheme.primary),
               ),
               const SizedBox(height: 20),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.inventory_2_outlined,
-                        size: 32,
-                        color: tema.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(
-                        child: Text(
-                          'Aquí verás el stock, los productos por agotarse y '
-                          'el valor del inventario cuando crees tus '
-                          'productos (módulo 3).',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _ResumenInventario(esAdmin: esAdmin),
               if (esAdmin) ...[
                 const SizedBox(height: 24),
                 Text('Actividad reciente', style: tema.textTheme.titleMedium),
@@ -80,6 +64,136 @@ class PantallaInicio extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _ResumenInventario extends ConsumerWidget {
+  const _ResumenInventario({required this.esAdmin});
+
+  final bool esAdmin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final productos = ref.watch(productosConStockProvider);
+
+    return productos.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (error, _) => Text('No se pudo cargar el inventario: $error'),
+      data: (lista) {
+        final activos = lista.where((item) => item.producto.activo).toList();
+
+        if (activos.isEmpty) {
+          return Card(
+            child: ListTile(
+              leading: Icon(
+                Icons.liquor_outlined,
+                color: tema.colorScheme.primary,
+              ),
+              title: const Text('Todavía no hay productos'),
+              subtitle: Text(
+                esAdmin
+                    ? 'Crea los licores y bebidas en Inventario.'
+                    : 'El administrador debe crearlos.',
+              ),
+              trailing: esAdmin ? const Icon(Icons.chevron_right) : null,
+              onTap: esAdmin ? () => context.go('/inventario') : null,
+            ),
+          );
+        }
+
+        final unidades = activos.fold<int>(
+          0,
+          (total, item) => total + (item.stock > 0 ? item.stock : 0),
+        );
+        final valor = activos.fold<int>(
+          0,
+          (total, item) => total + item.valorCosto,
+        );
+        final alertas = activos
+            .where(
+              (item) =>
+                  !item.sinConteoInicial && item.estado != EstadoStock.normal,
+            )
+            .toList()
+          ..sort((a, b) => a.stock.compareTo(b.stock));
+        final sinConteo = activos.where((item) => item.sinConteoInicial).length;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 32,
+                  runSpacing: 16,
+                  children: [
+                    Cifra(
+                      valor: '${activos.length}',
+                      etiqueta: 'Productos',
+                    ),
+                    Cifra(
+                      valor: separarMiles(unidades),
+                      etiqueta: 'Unidades en stock',
+                    ),
+                    Cifra(
+                      valor: '${alertas.length}',
+                      etiqueta: 'Por agotarse o agotados',
+                      color: alertas.isEmpty
+                          ? null
+                          : colorEstado(context, EstadoStock.bajo),
+                    ),
+                    if (esAdmin)
+                      Cifra(
+                        valor: formatoPesos(valor),
+                        etiqueta: 'Valor del inventario (costo)',
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (sinConteo > 0)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    Icons.fact_check_outlined,
+                    color: tema.colorScheme.primary,
+                  ),
+                  title: Text(
+                    sinConteo == 1
+                        ? '1 producto sin conteo inicial'
+                        : '$sinConteo productos sin conteo inicial',
+                  ),
+                  trailing:
+                      esAdmin ? const Icon(Icons.chevron_right) : null,
+                  onTap: esAdmin
+                      ? () => context.go('/inventario/conteo')
+                      : null,
+                ),
+              ),
+            if (alertas.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text('Hay que comprar', style: tema.textTheme.titleMedium),
+              for (final item in alertas.take(6))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  onTap: () =>
+                      context.go('/inventario/producto/${item.producto.id}'),
+                  title: Text(item.producto.nombre),
+                  subtitle: item.producto.presentacion.isEmpty
+                      ? null
+                      : Text(item.producto.presentacion),
+                  trailing: Text(
+                    '${item.stock} / mín ${item.producto.stockMinimo}',
+                    style: TextStyle(color: colorEstado(context, item.estado)),
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
