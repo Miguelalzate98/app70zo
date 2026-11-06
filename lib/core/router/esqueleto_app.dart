@@ -73,6 +73,11 @@ class EsqueletoApp extends ConsumerWidget {
     final hayAtrasadas = jornada != null &&
         nochesAtrasadas(actual: jornada, cerradas: cerradas, dias: dias)
             .isNotEmpty;
+    // Una noche quedó cerrada dos veces (desde dos dispositivos).
+    final hayRepetidas = nochesRepetidas([
+      for (final r in cierres)
+        if (!r.cierre.anulado) r.cierre.jornada,
+    ]).isNotEmpty;
 
     // Algo no se pudo guardar en Google Drive (punto en Más).
     final alertaMas = ref.watch(nubeProvider).error != null;
@@ -89,7 +94,7 @@ class EsqueletoApp extends ConsumerWidget {
         Icons.nightlife_outlined,
         Icons.nightlife,
         'Cierre',
-        punto: !nocheCerrada || hayAtrasadas,
+        punto: !nocheCerrada || hayAtrasadas || hayRepetidas,
       ),
       _Destino(Icons.more_horiz, Icons.more_horiz, 'Más', punto: alertaMas),
     ];

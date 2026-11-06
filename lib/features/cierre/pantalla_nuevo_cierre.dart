@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
+import '../cuenta/cuenta_providers.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
 import 'calculos_cierre.dart';
@@ -44,6 +47,14 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
   DateTime? _jornada;
   bool _verDinero = false;
   bool _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Trae lo que haya guardado otro dispositivo: si ya cerró una noche,
+    // esa noche no aparece aquí como pendiente.
+    Future.microtask(() => ref.read(nubeProvider.notifier).sincronizar());
+  }
 
   @override
   void dispose() {
@@ -264,7 +275,31 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
 
     setState(() => _guardando = true);
     final mensajero = ScaffoldMessenger.of(context);
+    final nube = ref.read(nubeProvider.notifier);
     try {
+      // Justo antes de guardar, mira si otro dispositivo (por ejemplo, el
+      // iPad) ya cerró esta noche. Si fue así, el cierre no se repite.
+      await nube.revisarAntesDeCerrar();
+      // Si en ese momento llegaron compras o salidas de otro dispositivo,
+      // el inventario cambió: mejor revisar antes de cerrar.
+      final ahoraHay = await consultarStock(
+        ref.read(baseDatosProvider),
+        [for (final item in requeridos) item.producto.id],
+      );
+      final cambio = requeridos.any(
+        (item) => (ahoraHay[item.producto.id] ?? 0) != item.stock,
+      );
+      if (cambio) {
+        mensajero.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Llegaron cambios de otro dispositivo y el inventario se '
+              'actualizó. Revisa las cantidades y vuelve a tocar Cerrar.',
+            ),
+          ),
+        );
+        return;
+      }
       final cierre = await ref.read(cierresRepositoryProvider).registrar(
         jornada: jornada,
         contados: contados,
@@ -272,6 +307,8 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         nota: _nota.text,
       );
       HapticFeedback.mediumImpact();
+      // Se guarda ya en el Drive para que los otros dispositivos lo vean.
+      unawaited(nube.subir());
       mensajero.showSnackBar(
         SnackBar(
           content: Text('Noche cerrada. Venta total: ${formatoPesos(venta)}'),

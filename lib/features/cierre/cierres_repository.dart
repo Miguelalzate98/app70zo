@@ -153,7 +153,9 @@ class CierresRepository {
           .get();
       if (yaCerrada.isNotEmpty) {
         throw ErrorValidacion(
-          'La ${nombreJornada(jornada).toLowerCase()} ya está cerrada.',
+          'La ${nombreJornada(jornada).toLowerCase()} ya está cerrada '
+          '(puede que la hayan cerrado desde otro dispositivo). Mírala en la '
+          'lista de cierres.',
         );
       }
 

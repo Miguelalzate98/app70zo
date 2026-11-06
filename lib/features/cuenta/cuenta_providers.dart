@@ -646,6 +646,32 @@ class NubeNotifier extends Notifier<EstadoNube> {
     }
   }
 
+  /// Antes de cerrar una noche: trae ya lo que haya guardado otro
+  /// dispositivo (por ejemplo, un cierre hecho en el iPad), para no cerrar
+  /// la misma noche dos veces. Espera máximo [espera]; sin internet sigue
+  /// sin traer nada (el cierre se puede hacer igual).
+  Future<void> revisarAntesDeCerrar({
+    Duration espera = const Duration(seconds: 10),
+  }) async {
+    final limite = DateTime.now().add(espera);
+    try {
+      final cuenta = await ref.read(cuentaProvider.future);
+      if (cuenta == null) return;
+      // Si ya está guardando o revisando, espera a que termine.
+      while ((state.subiendo || _revisando) &&
+          DateTime.now().isBefore(limite)) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+      if (state.subiendo || _revisando) return;
+      _revisando = true;
+      final trabajo = _juntarConDrive(pedir: false)
+          .whenComplete(() => _revisando = false);
+      await trabajo.timeout(limite.difference(DateTime.now()));
+    } catch (_) {
+      // Sin internet, sin permiso o tardó mucho: se sigue con lo que hay.
+    }
+  }
+
   /// Si otro dispositivo guardó algo en el Drive desde la última vez, lo
   /// trae y lo junta con lo de este dispositivo, sin borrar nada:
   /// - Si este dispositivo está vacío, se queda con lo del Drive.

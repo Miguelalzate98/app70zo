@@ -430,6 +430,9 @@ class _EstadoDatos extends ConsumerWidget {
         showModalBottomSheet<void>(
           context: context,
           showDragHandle: true,
+          // Por encima de la barra de abajo y con el alto que necesite.
+          useRootNavigator: true,
+          isScrollControlled: true,
           builder: (_) => const _HojaDrive(),
         );
       },
@@ -665,7 +668,7 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
                       );
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,

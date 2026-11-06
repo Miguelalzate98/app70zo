@@ -118,3 +118,15 @@ String listaDeNoches(List<DateTime> noches) {
   return '${textos.sublist(0, textos.length - 1).join(', ')} '
       'y ${textos.last}';
 }
+
+/// Noches que quedaron cerradas más de una vez (por ejemplo, desde el
+/// celular y el iPad casi al mismo tiempo). Recibe las noches de los
+/// cierres vigentes. La más reciente primero.
+List<DateTime> nochesRepetidas(Iterable<DateTime> jornadasVigentes) {
+  final vistas = <DateTime>{};
+  final repetidas = <DateTime>{};
+  for (final jornada in jornadasVigentes) {
+    if (!vistas.add(jornada)) repetidas.add(jornada);
+  }
+  return repetidas.toList()..sort((a, b) => b.compareTo(a));
+}

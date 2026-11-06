@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/database/database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
@@ -42,6 +43,8 @@ class PantallaCierre extends ConsumerWidget {
               ? null
               : fechaDeJornada(ahora, horaCorte: configuracion.horaCorteJornada);
           final cerradas = {for (final r in vigentes) r.cierre.jornada};
+          final repetidas =
+              nochesRepetidas(vigentes.map((r) => r.cierre.jornada));
           final pendientes = actual == null
               ? <DateTime>[]
               : [actual, jornadaAnterior(actual)]
@@ -70,6 +73,14 @@ class PantallaCierre extends ConsumerWidget {
             children: [
               IndicadorHorario(ahora: ahora),
               const SizedBox(height: 16),
+              for (final noche in repetidas)
+                _AvisoRepetida(
+                  noche: noche,
+                  cierres: [
+                    for (final r in vigentes)
+                      if (r.cierre.jornada == noche) r.cierre,
+                  ],
+                ),
               if (actual != null)
                 _TarjetaHoy(
                   jornada: porCerrar ?? actual,
@@ -114,6 +125,69 @@ class PantallaCierre extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Una noche quedó cerrada dos veces (desde dos dispositivos casi al mismo
+/// tiempo): las ventas y el inventario se cuentan doble hasta que se anule
+/// uno de los dos cierres.
+class _AvisoRepetida extends StatelessWidget {
+  const _AvisoRepetida({required this.noche, required this.cierres});
+
+  final DateTime noche;
+  final List<Cierre> cierres;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    // El más reciente es el que se puede anular.
+    final masReciente = [...cierres]
+      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: _rojo.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+          border: Border.all(color: _rojo.withValues(alpha: 0.6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded, color: _rojo),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Noche cerrada ${cierres.length} veces',
+                    style: tema.textTheme.titleMedium?.copyWith(color: _rojo),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'La ${nombreJornada(noche).toLowerCase()} se cerró desde dos '
+              'dispositivos casi al mismo tiempo, así que las ventas y el '
+              'inventario se están contando doble. Abre el cierre más '
+              'reciente y anúlalo (deja el que esté bien).',
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _rojo),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                context.go('/cierre/${masReciente.first.id}');
+              },
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: const Text('Ver el cierre más reciente'),
+            ),
+          ],
+        ),
       ),
     );
   }
