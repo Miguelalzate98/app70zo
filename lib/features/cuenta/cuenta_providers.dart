@@ -696,11 +696,12 @@ class NubeNotifier extends Notifier<EstadoNube> {
         recuerdo.generacion != null &&
         remoto.generacion != recuerdo.generacion;
 
+    var faltanEnDrive = 0;
     if (!await hayDatos(db) || otraLinea) {
       await servicio.restaurar(remoto);
       await ref.read(cuentaProvider.notifier).reabrirSesion();
     } else {
-      await servicio.combinar(remoto);
+      faltanEnDrive = (await servicio.combinar(remoto)).faltanEnDrive;
     }
     await _Recuerdo.actualizar(
       (r) => r.copiar(
@@ -709,6 +710,10 @@ class NubeNotifier extends Notifier<EstadoNube> {
         forzarSubida: false,
       ),
     );
+    // Si el Drive no tiene algo de lo de aquí (por ejemplo, dos dispositivos
+    // guardaron casi al mismo tiempo), se vuelve a subir para que nada se
+    // quede solo en este dispositivo.
+    if (faltanEnDrive > 0 && !state.subiendo) _huboCambio();
   }
 
   /// Sube todos los datos al Drive. Antes junta lo que haya guardado otro

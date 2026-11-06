@@ -30,6 +30,38 @@ bool filaMasNueva(Object? remota, Object? local, {bool existe = true}) {
   return r.isAfter(l);
 }
 
+/// Cuántas filas de este dispositivo no están en el Drive o están más
+/// nuevas aquí. Si hay alguna, hay que volver a subir para que el Drive
+/// (y los otros dispositivos) las tengan.
+int filasQueFaltanEnDrive(
+  Map<Object?, Object?> locales,
+  Map<Object?, Object?> remotas,
+) {
+  var faltan = 0;
+  for (final entrada in locales.entries) {
+    if (!remotas.containsKey(entrada.key)) {
+      faltan++;
+    } else if (filaMasNueva(entrada.value, remotas[entrada.key])) {
+      faltan++;
+    }
+  }
+  return faltan;
+}
+
+/// Lo que pasó al juntar los datos del Drive con los de este dispositivo.
+class ResultadoCombinar {
+  const ResultadoCombinar({
+    required this.recibidas,
+    required this.faltanEnDrive,
+  });
+
+  /// Filas que llegaron del Drive (nuevas o más recientes).
+  final int recibidas;
+
+  /// Filas de aquí que el Drive todavía no tiene.
+  final int faltanEnDrive;
+}
+
 class ArchivoRespaldo {
   const ArchivoRespaldo({
     required this.archivo,
@@ -224,15 +256,15 @@ class ServicioRespaldo {
   /// fila cambió en los dos lados, se queda el cambio más reciente. Como
   /// nada se borra de verdad (solo se marca "eliminado"), los borrados
   /// también pasan de un dispositivo al otro. Devuelve cuántas filas
-  /// cambiaron.
-  Future<int> combinar(Respaldo remoto) async {
+  /// llegaron y cuántas de aquí le faltan al Drive.
+  Future<ResultadoCombinar> combinar(Respaldo remoto) async {
     var cambiadas = 0;
+    var faltan = 0;
     await _db.customStatement('PRAGMA foreign_keys = OFF');
     try {
       await _db.transaction(() async {
         for (final tabla in tablasSincronizadas) {
           final filas = remoto.tablas[tabla] ?? const [];
-          if (filas.isEmpty) continue;
           final columnas = await _columnas(tabla);
           if (!columnas.contains('id')) continue;
           final tieneFecha = columnas.contains('actualizado_en');
@@ -246,6 +278,9 @@ class ServicioRespaldo {
                 .get())
               f.data['id']: f.data['actualizado_en'],
           };
+          faltan += filasQueFaltanEnDrive(locales, {
+            for (final fila in filas) fila['id']: fila['actualizado_en'],
+          });
 
           for (final fila in filas) {
             final id = fila['id'];
@@ -278,7 +313,7 @@ class ServicioRespaldo {
       await _db.customStatement('PRAGMA foreign_keys = ON');
     }
     if (cambiadas > 0) _db.markTablesUpdated(_db.allTables);
-    return cambiadas;
+    return ResultadoCombinar(recibidas: cambiadas, faltanEnDrive: faltan);
   }
 
   Future<List<String>> _columnas(String tabla) async {

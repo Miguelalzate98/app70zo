@@ -50,6 +50,38 @@ void main() {
     });
   });
 
+  group('lo que le falta al Drive', () {
+    test('una fila que solo está aquí se debe subir', () {
+      expect(
+        filasQueFaltanEnDrive(
+          {'a': '2026-11-05T19:00:00.000', 'b': '2026-11-05T19:00:00.000'},
+          {'a': '2026-11-05T19:00:00.000'},
+        ),
+        1,
+      );
+    });
+
+    test('una fila más nueva aquí se debe subir', () {
+      expect(
+        filasQueFaltanEnDrive(
+          {'a': '2026-11-05T21:00:00.000'},
+          {'a': '2026-11-05T19:00:00.000'},
+        ),
+        1,
+      );
+    });
+
+    test('si el Drive ya tiene todo, no se sube otra vez', () {
+      expect(
+        filasQueFaltanEnDrive(
+          {'a': '2026-11-05T19:00:00.000'},
+          {'a': '2026-11-05T19:00:00.000', 'b': '2026-11-05T20:00:00.000'},
+        ),
+        0,
+      );
+    });
+  });
+
   group('marca de generación', () {
     test('viaja dentro del archivo', () {
       final bytes = codificarRespaldo(
