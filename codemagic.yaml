@@ -1,0 +1,35 @@
+# Codemagic: crea la app de iPhone/iPad en un Mac en la nube.
+#
+# "ipad-sin-firma" genera 70zo.ipa SIN firmar. Ese archivo se instala en
+# el iPad desde Windows con Sideloadly, que lo firma con tu Apple ID.
+# Se ejecuta a mano desde codemagic.io (boton "Start new build").
+
+workflows:
+  ipad-sin-firma:
+    name: iPad (sin firma, para Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Version de Flutter
+        script: flutter --version
+      - name: Dependencias
+        script: flutter pub get
+      - name: Revisar y probar
+        script: |
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Compilar para iPhone y iPad (sin firma)
+        script: flutter build ios --release --no-codesign
+      - name: Empaquetar 70zo.ipa
+        script: |
+          rm -rf Payload 70zo.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry 70zo.ipa Payload
+          ls -lh 70zo.ipa
+    artifacts:
+      - 70zo.ipa
