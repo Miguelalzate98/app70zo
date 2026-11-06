@@ -2,7 +2,6 @@ import 'package:app70zo/core/utils/formato.dart';
 import 'package:app70zo/core/widgets/campos.dart';
 import 'package:app70zo/features/inventario/calculos.dart';
 import 'package:app70zo/features/inventario/tipo_movimiento.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

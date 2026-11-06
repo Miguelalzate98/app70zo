@@ -9,7 +9,7 @@ import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
 import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
-import '../sincronizacion/servicio_sincronizacion.dart';
+import 'tablas_respaldo.dart';
 import 'formato_respaldo.dart';
 
 /// Respaldos automáticos que se guardan en el celular.

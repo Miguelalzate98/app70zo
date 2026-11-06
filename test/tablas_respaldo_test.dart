@@ -1,9 +1,9 @@
-import 'package:app70zo/features/sincronizacion/servicio_sincronizacion.dart';
+import 'package:app70zo/features/respaldo/tablas_respaldo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // Las tablas se guardan y se juntan en este orden (primero las que no
-  // dependen de otras). Supabase ya no se usa: los datos van al Drive.
+  // dependen de otras).
   test('las tablas van antes que las que dependen de ellas', () {
     int posicion(String tabla) => tablasSincronizadas.indexOf(tabla);
     const dependencias = {

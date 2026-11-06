@@ -17,7 +17,7 @@ import '../acceso/acceso_providers.dart';
 import '../acceso/rol.dart';
 import '../respaldo/formato_respaldo.dart';
 import '../respaldo/respaldo_providers.dart';
-import '../sincronizacion/servicio_sincronizacion.dart';
+import '../respaldo/tablas_respaldo.dart';
 import 'servicio_drive.dart';
 
 /// ID de cliente "Web" del proyecto 70zo en Google Cloud. No es secreto:
