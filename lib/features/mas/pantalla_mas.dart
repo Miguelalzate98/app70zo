@@ -977,7 +977,7 @@ class _Version extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Versión 1.0',
+            'Versión 1.1',
             style: GoogleFonts.montserrat(
               fontSize: 11,
               fontWeight: FontWeight.w500,
