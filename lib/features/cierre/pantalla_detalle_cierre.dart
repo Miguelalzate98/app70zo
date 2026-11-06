@@ -7,12 +7,14 @@ import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
-import '../inventario/calculos.dart';
+import '../inventario/inventario_providers.dart';
 import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'cierres_repository.dart';
 import 'compartir_cierre.dart';
 import 'widgets_cierre.dart';
+
+const _verde = Color(0xFF4ADE80);
 
 class PantallaDetalleCierre extends ConsumerWidget {
   const PantallaDetalleCierre({super.key, required this.cierreId});
@@ -23,29 +25,39 @@ class PantallaDetalleCierre extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detalle = ref.watch(detalleCierreProvider(cierreId));
     final esAdmin = ref.watch(esAdminProvider);
+    final listaCategorias = ref.watch(categoriasProvider).value;
+    final categorias = <String, String>{
+      if (listaCategorias != null)
+        for (final c in listaCategorias) c.id: c.nombre,
+    };
 
     return detalle.when(
       loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) => Scaffold(
         appBar: AppBar(),
         body: Center(child: Text('No se pudo cargar: $error')),
       ),
       data: (d) => d == null
           ? Scaffold(
-              appBar: AppBar(),
-              body: const Center(child: Text('Este cierre no existe.')),
-            )
-          : _Contenido(detalle: d, esAdmin: esAdmin),
+        appBar: AppBar(),
+        body: const Center(child: Text('Este cierre no existe.')),
+      )
+          : _Contenido(detalle: d, esAdmin: esAdmin, categorias: categorias),
     );
   }
 }
 
 class _Contenido extends ConsumerWidget {
-  const _Contenido({required this.detalle, required this.esAdmin});
+  const _Contenido({
+    required this.detalle,
+    required this.esAdmin,
+    required this.categorias,
+  });
 
   final DetalleCierre detalle;
   final bool esAdmin;
+  final Map<String, String> categorias;
 
   Future<void> _corregir(BuildContext context, WidgetRef ref) async {
     final motivo = await pedirTexto(
@@ -57,24 +69,32 @@ class _Contenido extends ConsumerWidget {
     if (motivo == null || !context.mounted) return;
     await ejecutarConAviso(
       context,
-      () => ref.read(cierresRepositoryProvider).anular(detalle.cierre, motivo),
+          () => ref.read(cierresRepositoryProvider).anular(detalle.cierre, motivo),
       mensajeExito: 'Cierre anulado. Ya puedes cerrar la noche de nuevo.',
     );
   }
 
   Future<void> _compartir(
-    BuildContext context,
-    WidgetRef ref,
-    String formato,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      String formato,
+      ) async {
     final discoteca =
         ref.read(configuracionProvider).value?.nombreDiscoteca ?? '70zo';
     final mensajero = ScaffoldMessenger.of(context);
     try {
       if (formato == 'pdf') {
-        await compartirPdf(detalle, discoteca: discoteca);
+        await compartirPdf(
+          detalle,
+          discoteca: discoteca,
+          categorias: categorias,
+        );
       } else {
-        await compartirTexto(detalle, discoteca: discoteca);
+        await compartirTexto(
+          detalle,
+          discoteca: discoteca,
+          categorias: categorias,
+        );
       }
     } catch (error) {
       mensajero.showSnackBar(
@@ -87,25 +107,29 @@ class _Contenido extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final cierre = detalle.cierre;
-    final estado = detalle.estado;
+    final grupos = vendidoPorCategoria(detalle, categorias);
+    final sinVenta = detalle.lineas
+        .where((l) => l.linea.vendido == 0 && l.linea.sobrante == 0)
+        .toList()
+      ..sort((a, b) => a.producto.nombre.compareTo(b.producto.nombre));
+    final sobrantes =
+    detalle.lineas.where((l) => l.linea.sobrante > 0).toList();
 
     return Scaffold(
       appBar: AppBar(
         title: Text(formatoFechaCorta(cierre.jornada)),
         actions: [
+          IconButton(
+            tooltip: 'Compartir por WhatsApp',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => _compartir(context, ref, 'texto'),
+          ),
           if (esAdmin)
             PopupMenuButton<String>(
               onSelected: (opcion) => opcion == 'corregir'
                   ? _corregir(context, ref)
                   : _compartir(context, ref, opcion),
               itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'texto',
-                  child: ListTile(
-                    leading: Icon(Icons.chat_outlined),
-                    title: Text('Compartir por WhatsApp'),
-                  ),
-                ),
                 const PopupMenuItem(
                   value: 'pdf',
                   child: ListTile(
@@ -126,18 +150,9 @@ class _Contenido extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(
-            nombreJornada(cierre.jornada),
-            style: tema.textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          Text(
-            'Cerró ${detalle.usuario ?? 'sin usuario'} · '
-            '${formatoFechaHora(cierre.fecha)}',
-            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-          ),
+          _Encabezado(detalle: detalle, esAdmin: esAdmin),
           if (cierre.anulado) ...[
             const SizedBox(height: 12),
             Card(
@@ -163,55 +178,8 @@ class _Contenido extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  FilaValor('Unidades vendidas', '${cierre.unidadesVendidas}'),
-                  if (detalle.unidadesSobrantes > 0)
-                    FilaValor(
-                      'Unidades de más encontradas',
-                      '${detalle.unidadesSobrantes}',
-                      color: colorCaja(context, EstadoCaja.sobrante),
-                    ),
-                  FilaValor('Recaudado', formatoPesos(cierre.recaudado)),
-                  if (esAdmin) ...[
-                    for (final r in detalle.recaudos)
-                      FilaValor(
-                        '   ${r.nombreMetodo}',
-                        formatoPesos(r.valor),
-                        color: tema.colorScheme.onSurfaceVariant,
-                      ),
-                    const Divider(),
-                    FilaValor(
-                      'Ventas según el conteo',
-                      formatoPesos(cierre.ventasEsperadas),
-                    ),
-                    FilaValor(
-                      'Diferencia',
-                      textoDiferencia(cierre.diferencia),
-                      color: colorCaja(context, estado),
-                      destacado: true,
-                    ),
-                    const Divider(),
-                    FilaValor(
-                      'Costo de lo vendido',
-                      formatoPesos(cierre.costoVendido),
-                    ),
-                    FilaValor(
-                      'Ganancia bruta',
-                      formatoPesos(detalle.gananciaBruta),
-                      destacado: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
           if (cierre.nota != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.notes),
@@ -219,70 +187,320 @@ class _Contenido extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          Text('Por producto', style: tema.textTheme.titleMedium),
-          const SizedBox(height: 4),
+          const SizedBox(height: 24),
           Text(
-            'Inicial + entradas - salidas + ajustes - contado = vendido',
-            style: tema.textTheme.bodySmall
-                ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            'Lo que se vendió',
+            style: tema.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
-          for (final l in detalle.lineas) _FilaProducto(linea: l, esAdmin: esAdmin),
+          const SizedBox(height: 8),
+          if (grupos.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('Esta noche no se anotaron ventas.'),
+            ),
+          for (final grupo in grupos) _TarjetaGrupo(grupo: grupo),
+          if (grupos.isNotEmpty)
+            _BarraTotal(
+              unidades: cierre.unidadesVendidas,
+              venta: cierre.ventasEsperadas,
+            ),
+          if (sobrantes.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Hubo más de lo esperado',
+              style: tema.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            for (final l in sobrantes)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.add_circle_outline,
+                  color: colorCaja(context, EstadoCaja.sobrante),
+                ),
+                title: Text(nombreProductoCierre(l)),
+                trailing: Text(
+                  '+${l.linea.sobrante}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+          ],
+          if (sinVenta.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ExpansionTile(
+                shape: const Border(),
+                leading: const Icon(Icons.remove_circle_outline),
+                title: Text('Sin venta (${sinVenta.length})'),
+                subtitle: const Text('Artículos que no se vendieron'),
+                children: [
+                  for (final l in sinVenta)
+                    ListTile(
+                      dense: true,
+                      title: Text(nombreProductoCierre(l)),
+                      trailing: Text(
+                        'quedan ${l.linea.contado}',
+                        style: TextStyle(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _FilaProducto extends StatelessWidget {
-  const _FilaProducto({required this.linea, required this.esAdmin});
+class _Encabezado extends StatelessWidget {
+  const _Encabezado({required this.detalle, required this.esAdmin});
 
-  final LineaConProductoCierre linea;
+  final DetalleCierre detalle;
   final bool esAdmin;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final l = linea.linea;
-    final producto = linea.producto;
-    final partes = [
-      'Inicial ${l.stockInicial}',
-      if (l.entradas != 0) 'entradas ${l.entradas}',
-      if (l.salidas != 0) 'salidas ${l.salidas}',
-      if (l.ajustes != 0) 'ajustes ${conSigno(l.ajustes)}',
-      'contado ${describirUnidades(l.contado, producto.unidadesPorCaja)}',
-    ];
+    final cierre = detalle.cierre;
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        producto.presentacion.isEmpty
-            ? producto.nombre
-            : '${producto.nombre} · ${producto.presentacion}',
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            _verde.withValues(alpha: 0.30),
+            _verde.withValues(alpha: 0.06),
+          ],
+        ),
+        border: Border.all(color: _verde.withValues(alpha: 0.4)),
       ),
-      subtitle: Text(partes.join(' · ')),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l.sobrante > 0 ? '+${l.sobrante}' : '${l.vendido}',
-            style: tema.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: l.sobrante > 0
-                  ? colorCaja(context, EstadoCaja.sobrante)
-                  : null,
-            ),
+            nombreJornada(cierre.jornada),
+            style: tema.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
           Text(
-            l.sobrante > 0
-                ? 'de más'
-                : esAdmin
-                    ? formatoPesos(l.vendido * l.precioVenta)
-                    : 'vendidas',
-            style: tema.textTheme.bodySmall,
+            'Cerró ${detalle.usuario ?? 'sin usuario'} · '
+                '${formatoFechaHora(cierre.fecha)}',
+            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 16),
+          Text(
+            'Total de venta',
+            style: tema.textTheme.labelLarge?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatoPesos(cierre.ventasEsperadas),
+              style: tema.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: _verde,
+                decoration: cierre.anulado ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Pildora(
+                icono: Icons.local_bar_outlined,
+                texto: '${cierre.unidadesVendidas} vendidas',
+              ),
+              if (esAdmin)
+                _Pildora(
+                  icono: Icons.trending_up,
+                  texto: 'Ganancia ${formatoPesos(detalle.gananciaBruta)}',
+                ),
+            ],
+          ),
+          if (cierre.recaudado > 0) ...[
+            const SizedBox(height: 12),
+            const Divider(),
+            FilaValor('Dinero recibido', formatoPesos(cierre.recaudado)),
+            for (final r in detalle.recaudos)
+              FilaValor(
+                '   ${r.nombreMetodo}',
+                formatoPesos(r.valor),
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            FilaValor(
+              'Caja',
+              textoDiferencia(cierre.diferencia),
+              color: colorCaja(context, detalle.estado),
+              destacado: true,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _Pildora extends StatelessWidget {
+  const _Pildora({required this.icono, required this.texto});
+
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surface.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 16),
+          const SizedBox(width: 6),
+          Text(texto, style: tema.textTheme.labelMedium),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaGrupo extends StatelessWidget {
+  const _TarjetaGrupo({required this.grupo});
+
+  final GrupoVendido grupo;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    grupo.nombre.toUpperCase(),
+                    style: tema.textTheme.labelLarge?.copyWith(
+                      color: tema.colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${grupo.unidades} und · ${formatoPesos(grupo.venta)}',
+                  style: tema.textTheme.labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          for (final l in grupo.lineas)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 38),
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _verde.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${l.linea.vendido}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: _verde,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nombreProductoCierre(l),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          '${formatoPesos(l.linea.precioVenta)} c/u',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatoPesos(l.linea.vendido * l.linea.precioVenta),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarraTotal extends StatelessWidget {
+  const _BarraTotal({required this.unidades, required this.venta});
+
+  final int unidades;
+  final int venta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: _verde,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          color: Colors.black,
+          fontWeight: FontWeight.w900,
+          fontSize: 16,
+        ),
+        child: Row(
+          children: [
+            const Expanded(child: Text('TOTAL')),
+            Text('$unidades und'),
+            const SizedBox(width: 16),
+            Text(formatoPesos(venta)),
+          ],
+        ),
       ),
     );
   }

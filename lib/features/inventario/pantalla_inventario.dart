@@ -1,15 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
+import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import 'calculos.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
 import 'widgets_inventario.dart';
 
-enum _Filtro { todos, porAgotarse, agotados, sinConteo }
+enum _Filtro { todos, porAgotarse, agotados }
+
+/// Colores para distinguir las categorías.
+const _coloresCategoria = [
+  Color(0xFFFFB020),
+  Color(0xFF4FC3F7),
+  Color(0xFFB388FF),
+  Color(0xFF4ADE80),
+  Color(0xFFFF8A65),
+  Color(0xFFF06292),
+  Color(0xFFFFD54F),
+  Color(0xFF80CBC4),
+];
+
+Color _colorCategoria(ProductoConStock item) =>
+    _coloresCategoria[item.categoria.orden.abs() % _coloresCategoria.length];
 
 class PantallaInventario extends ConsumerStatefulWidget {
   const PantallaInventario({super.key});
@@ -23,6 +41,7 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
   final _buscador = TextEditingController();
   String _busqueda = '';
   _Filtro _filtro = _Filtro.todos;
+  String? _categoriaId;
   bool _verInactivos = false;
 
   @override
@@ -32,9 +51,12 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
   }
 
   bool _coincide(ProductoConStock item) {
+    if (_categoriaId != null && item.categoria.id != _categoriaId) {
+      return false;
+    }
     if (_busqueda.isEmpty) return true;
     final texto = '${item.producto.nombre} ${item.producto.presentacion} '
-            '${item.categoria.nombre}'
+        '${item.categoria.nombre}'
         .toLowerCase();
     return _busqueda
         .toLowerCase()
@@ -44,11 +66,22 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
   }
 
   bool _pasaFiltro(ProductoConStock item) => switch (_filtro) {
-        _Filtro.todos => true,
-        _Filtro.porAgotarse => item.estado == EstadoStock.bajo,
-        _Filtro.agotados => item.estado == EstadoStock.agotado,
-        _Filtro.sinConteo => item.sinConteoInicial,
-      };
+    _Filtro.todos => true,
+    _Filtro.porAgotarse =>
+    !item.sinConteoInicial && item.estado == EstadoStock.bajo,
+    _Filtro.agotados =>
+    !item.sinConteoInicial && item.estado == EstadoStock.agotado,
+  };
+
+  void _abrirProducto(ProductoConStock item, bool esAdmin) {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _HojaProducto(item: item, esAdmin: esAdmin),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,272 +89,409 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
     final esAdmin = ref.watch(esAdminProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Inventario'),
-        actions: [
-          IconButton(
-            tooltip: 'Salidas sin venta',
-            icon: const Icon(Icons.outbox_outlined),
-            onPressed: () => context.go('/inventario/salidas'),
-          ),
-          if (esAdmin)
-            IconButton(
-              tooltip: 'Registrar compra',
-              icon: const Icon(Icons.add_shopping_cart),
-              onPressed: () => context.go('/inventario/compras/nueva'),
+      appBar: AppBar(title: const Text('Inventario')),
+      body: _lista(productos, esAdmin),
+    );
+  }
+
+  Widget _lista(
+      AsyncValue<List<ProductoConStock>> productos,
+      bool esAdmin,
+      ) {
+    return productos.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) =>
+          Center(child: Text('No se pudo cargar el inventario: $error')),
+      data: (lista) {
+        if (lista.isEmpty) return _SinProductos(esAdmin: esAdmin);
+
+        final activos = lista.where((i) => i.producto.activo).toList();
+        final inactivos = lista.length - activos.length;
+        final visibles =
+        lista.where((i) => i.producto.activo || _verInactivos).toList();
+        final filtrados =
+        visibles.where(_coincide).where(_pasaFiltro).toList();
+
+        int contar(bool Function(ProductoConStock) prueba) =>
+            activos.where(prueba).length;
+        final porAgotarse = contar(
+              (i) => !i.sinConteoInicial && i.estado == EstadoStock.bajo,
+        );
+        final agotados = contar(
+              (i) => !i.sinConteoInicial && i.estado == EstadoStock.agotado,
+        );
+        final valor = activos.fold<int>(0, (s, i) => s + i.valorCosto);
+
+        // Categorías que tienen productos visibles, en su orden.
+        final categorias = <String, String>{};
+        for (final item in visibles) {
+          categorias[item.categoria.id] = item.categoria.nombre;
+        }
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _TarjetaResumen(
+                      titulo: 'Referencias',
+                      valor: '${activos.length}',
+                      icono: Icons.liquor_outlined,
+                    ),
+                  ),
+                  if (esAdmin) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TarjetaResumen(
+                        titulo: 'Costo total',
+                        valor: formatoPesos(valor),
+                        icono: Icons.savings_outlined,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          if (esAdmin)
-            PopupMenuButton<String>(
-              onSelected: (opcion) {
-                switch (opcion) {
-                  case 'pedido':
-                    context.go('/inventario/pedido');
-                  case 'compras':
-                    context.go('/inventario/compras');
-                  case 'proveedores':
-                    context.go('/inventario/proveedores');
-                  case 'conteo':
-                    context.go('/inventario/conteo');
-                  case 'categorias':
-                    context.go('/inventario/categorias');
-                  case 'inactivos':
-                    setState(() => _verInactivos = !_verInactivos);
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'pedido',
-                  child: ListTile(
-                    leading: Icon(Icons.playlist_add_check),
-                    title: Text('Pedido sugerido'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: TextField(
+                controller: _buscador,
+                decoration: InputDecoration(
+                  hintText: 'Buscar producto',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  suffixIcon: _busqueda.isEmpty
+                      ? null
+                      : IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _buscador.clear();
+                      setState(() => _busqueda = '');
+                    },
                   ),
                 ),
-                const PopupMenuItem(
-                  value: 'compras',
-                  child: ListTile(
-                    leading: Icon(Icons.local_shipping_outlined),
-                    title: Text('Compras'),
-                  ),
+                onChanged: (texto) => setState(() => _busqueda = texto),
+              ),
+            ),
+            _FilaChips(
+              children: [
+                _chipFiltro('Todas', _Filtro.todos, null),
+                _chipFiltro(
+                  'Por agotarse',
+                  _Filtro.porAgotarse,
+                  porAgotarse,
+                  color: colorEstado(context, EstadoStock.bajo),
                 ),
-                const PopupMenuItem(
-                  value: 'proveedores',
-                  child: ListTile(
-                    leading: Icon(Icons.storefront_outlined),
-                    title: Text('Proveedores'),
-                  ),
+                _chipFiltro(
+                  'Agotados',
+                  _Filtro.agotados,
+                  agotados,
+                  color: colorEstado(context, EstadoStock.agotado),
                 ),
-                const PopupMenuItem(
-                  value: 'conteo',
-                  child: ListTile(
-                    leading: Icon(Icons.fact_check_outlined),
-                    title: Text('Conteo de inventario'),
+                if (esAdmin && inactivos > 0)
+                  FilterChip(
+                    avatar: const Icon(Icons.visibility_off_outlined, size: 18),
+                    label: Text('Desactivados ($inactivos)'),
+                    selected: _verInactivos,
+                    onSelected: (valor) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _verInactivos = valor);
+                    },
                   ),
-                ),
-                const PopupMenuItem(
-                  value: 'categorias',
-                  child: ListTile(
-                    leading: Icon(Icons.category_outlined),
-                    title: Text('Categorías'),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'inactivos',
-                  child: ListTile(
-                    leading: Icon(
-                      _verInactivos ? Icons.visibility_off : Icons.visibility,
-                    ),
-                    title: Text(
-                      _verInactivos
-                          ? 'Ocultar desactivados'
-                          : 'Mostrar desactivados',
-                    ),
-                  ),
-                ),
               ],
             ),
-        ],
-      ),
-      floatingActionButton: esAdmin
-          ? FloatingActionButton.extended(
-              onPressed: () => context.go('/inventario/nuevo'),
-              icon: const Icon(Icons.add),
-              label: const Text('Producto'),
-            )
-          : null,
-      body: productos.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('No se pudo cargar el inventario: $error')),
-        data: (lista) {
-          if (lista.isEmpty) return _SinProductos(esAdmin: esAdmin);
-
-          final visibles = lista
-              .where((item) => item.producto.activo || _verInactivos)
-              .toList();
-          final activos = lista.where((item) => item.producto.activo).toList();
-          final filtrados =
-              visibles.where(_coincide).where(_pasaFiltro).toList();
-
-          int contar(bool Function(ProductoConStock) prueba) =>
-              activos.where(prueba).length;
-          final porAgotarse =
-              contar((item) => item.estado == EstadoStock.bajo);
-          final agotados =
-              contar((item) => item.estado == EstadoStock.agotado);
-          final sinConteo = contar((item) => item.sinConteoInicial);
-
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 96),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: TextField(
-                  controller: _buscador,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar producto',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _busqueda.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _buscador.clear();
-                              setState(() => _busqueda = '');
-                            },
-                          ),
-                  ),
-                  onChanged: (texto) => setState(() => _busqueda = texto),
-                ),
+            if (categorias.length > 1)
+              _FilaChips(
+                arriba: 0,
+                children: [
+                  _chipCategoria('Todas las categorías', null),
+                  for (final c in categorias.entries)
+                    _chipCategoria(c.value, c.key),
+                ],
               ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  children: [
-                    _chip('Todos', _Filtro.todos),
-                    _chip('Por agotarse ($porAgotarse)', _Filtro.porAgotarse),
-                    _chip('Agotados ($agotados)', _Filtro.agotados),
-                    if (sinConteo > 0)
-                      _chip('Sin conteo ($sinConteo)', _Filtro.sinConteo),
-                  ],
-                ),
+            const SizedBox(height: 8),
+            if (filtrados.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: Text('No hay productos con ese filtro.')),
               ),
-              if (esAdmin && sinConteo > 0)
-                _AvisoConteo(cantidad: sinConteo),
-              if (filtrados.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text('No hay productos con ese filtro.')),
-                ),
-              ..._agrupados(filtrados, esAdmin),
-            ],
-          );
-        },
-      ),
+            for (final item in filtrados)
+              _TarjetaProducto(
+                item: item,
+                esAdmin: esAdmin,
+                onTap: () => _abrirProducto(item, esAdmin),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _chip(String texto, _Filtro filtro) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(texto),
-        selected: _filtro == filtro,
-        onSelected: (_) => setState(() => _filtro = filtro),
-      ),
+  Widget _chipFiltro(
+      String texto,
+      _Filtro filtro,
+      int? cantidad, {
+        Color? color,
+      }) {
+    final seleccionado = _filtro == filtro;
+    return ChoiceChip(
+      avatar: cantidad == null || cantidad == 0 || color == null
+          ? null
+          : Icon(Icons.circle, size: 10, color: color),
+      label: Text(cantidad == null ? texto : '$texto ($cantidad)'),
+      selected: seleccionado,
+      onSelected: (_) {
+        HapticFeedback.selectionClick();
+        setState(() => _filtro = filtro);
+      },
     );
   }
 
-  List<Widget> _agrupados(List<ProductoConStock> items, bool esAdmin) {
-    final widgets = <Widget>[];
-    String? categoriaActual;
-    for (final item in items) {
-      if (item.categoria.id != categoriaActual) {
-        categoriaActual = item.categoria.id;
-        widgets.add(EncabezadoGrupo(item.categoria.nombre));
-      }
-      widgets.add(_FilaProducto(item: item, esAdmin: esAdmin));
-    }
-    return widgets;
+  Widget _chipCategoria(String texto, String? categoriaId) {
+    return ChoiceChip(
+      label: Text(texto),
+      selected: _categoriaId == categoriaId,
+      onSelected: (_) {
+        HapticFeedback.selectionClick();
+        setState(() => _categoriaId = categoriaId);
+      },
+    );
   }
 }
 
-class _FilaProducto extends StatelessWidget {
-  const _FilaProducto({required this.item, required this.esAdmin});
+// ---------------------------------------------------------------------------
+// Piezas de la pantalla
+// ---------------------------------------------------------------------------
+
+class _FilaChips extends StatelessWidget {
+  const _FilaChips({required this.children, this.arriba = 12});
+
+  final List<Widget> children;
+  final double arriba;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(16, arriba, 16, 4),
+      child: Row(
+        children: [
+          for (final chip in children)
+            Padding(padding: const EdgeInsets.only(right: 8), child: chip),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaResumen extends StatelessWidget {
+  const _TarjetaResumen({
+    required this.titulo,
+    required this.valor,
+    required this.icono,
+  });
+
+  final String titulo;
+  final String valor;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 18, color: tema.colorScheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  titulo,
+                  style: tema.textTheme.labelLarge?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              valor,
+              style: tema.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Etiqueta "24 disponibles" con el color del estado.
+class _PildoraStock extends StatelessWidget {
+  const _PildoraStock({required this.item});
+
+  final ProductoConStock item;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final String texto;
+    final Color color;
+    if (item.sinConteoInicial) {
+      texto = 'Sin conteo';
+      color = tema.colorScheme.onSurfaceVariant;
+    } else {
+      texto = item.stock == 1 ? '1 disponible' : '${item.stock} disponibles';
+      color = colorEstado(context, item.estado);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+        ),
+      ),
+    );
+  }
+}
+
+class _TarjetaProducto extends StatelessWidget {
+  const _TarjetaProducto({
+    required this.item,
+    required this.esAdmin,
+    required this.onTap,
+  });
 
   final ProductoConStock item;
   final bool esAdmin;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final producto = item.producto;
-    final detalle = <String>[
-      if (producto.presentacion.isNotEmpty) producto.presentacion,
-      if (esAdmin && producto.precioVenta > 0)
-        formatoPesos(producto.precioVenta),
-      if (!producto.activo) 'Desactivado',
-    ];
+    final colorCategoria = _colorCategoria(item);
+    final alerta = !item.sinConteoInicial && item.estado != EstadoStock.normal;
 
-    return ListTile(
-      onTap: () => context.go('/inventario/producto/${producto.id}'),
-      title: Text(
-        producto.nombre,
-        style: producto.activo ? null : TextStyle(color: tema.disabledColor),
-      ),
-      subtitle: detalle.isEmpty ? null : Text(detalle.join(' · ')),
-      trailing: item.sinConteoInicial
-          ? Text(
-              'Sin conteo',
-              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-            )
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Material(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: alerta
+                    ? colorEstado(context, item.estado).withValues(alpha: 0.5)
+                    : tema.colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
               children: [
-                Text(
-                  '${item.stock}',
-                  style: tema.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: item.estado == EstadoStock.normal
-                        ? null
-                        : colorEstado(context, item.estado),
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: colorCategoria.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    Icons.liquor,
+                    color: colorCategoria,
+                    size: 32,
                   ),
                 ),
-                if (item.estado != EstadoStock.normal)
-                  Text(
-                    etiquetaEstado(item.estado),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: colorEstado(context, item.estado),
-                    ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              producto.nombre,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tema.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: producto.activo
+                                    ? null
+                                    : tema.disabledColor,
+                              ),
+                            ),
+                          ),
+                          if (alerta)
+                            Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: colorEstado(context, item.estado),
+                            ),
+                        ],
+                      ),
+                      Text(
+                        [
+                          if (producto.presentacion.isNotEmpty)
+                            producto.presentacion,
+                          item.categoria.nombre,
+                          if (!producto.activo) 'Desactivado',
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _PildoraStock(item: item),
+                          const Spacer(),
+                          if (esAdmin && producto.costoUnitario > 0)
+                            Text(
+                              formatoPesos(producto.costoUnitario),
+                              style: tema.textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
-    );
-  }
-}
-
-class _AvisoConteo extends StatelessWidget {
-  const _AvisoConteo({required this.cantidad});
-
-  final int cantidad;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: ListTile(
-        leading: Icon(Icons.fact_check_outlined, color: tema.colorScheme.primary),
-        title: Text(
-          cantidad == 1
-              ? '1 producto no tiene conteo inicial'
-              : '$cantidad productos no tienen conteo inicial',
+          ),
         ),
-        subtitle: const Text('Cuenta lo que hay hoy para empezar a controlar.'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.go('/inventario/conteo'),
       ),
     );
   }
@@ -350,7 +520,7 @@ class _SinProductos extends StatelessWidget {
             Text(
               esAdmin
                   ? 'Todavía no hay productos. Crea los licores y bebidas que '
-                      'vende la discoteca y luego haz el conteo inicial.'
+                  'vende la discoteca y anota cuántas tienes de cada uno.'
                   : 'Todavía no hay productos. El administrador debe crearlos.',
               textAlign: TextAlign.center,
             ),
@@ -364,6 +534,299 @@ class _SinProductos extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hoja del producto (al tocar una tarjeta)
+// ---------------------------------------------------------------------------
+
+class _HojaProducto extends ConsumerStatefulWidget {
+  const _HojaProducto({required this.item, required this.esAdmin});
+
+  final ProductoConStock item;
+  final bool esAdmin;
+
+  @override
+  ConsumerState<_HojaProducto> createState() => _HojaProductoState();
+}
+
+class _HojaProductoState extends ConsumerState<_HojaProducto> {
+  late int _cantidad =
+  widget.item.sinConteoInicial ? 0 : widget.item.stock.clamp(0, 999999);
+  bool _guardando = false;
+
+  int get _original =>
+      widget.item.sinConteoInicial ? -1 : widget.item.stock.clamp(0, 999999);
+
+  bool get _cambio => _cantidad != _original;
+
+  void _sumar(int delta) {
+    final nuevo = _cantidad + delta;
+    if (nuevo < 0) return;
+    HapticFeedback.selectionClick();
+    setState(() => _cantidad = nuevo);
+  }
+
+  Future<void> _escribirCantidad() async {
+    final control = TextEditingController(text: '$_cantidad');
+    final valor = await showDialog<int>(
+      context: context,
+      builder: (contexto) => AlertDialog(
+        title: const Text('Cantidad que hay'),
+        content: CampoEntero(controlador: control, etiqueta: 'Unidades'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(contexto).pop(leerEntero(control.text) ?? 0),
+            child: const Text('Listo'),
+          ),
+        ],
+      ),
+    );
+    if (valor != null) setState(() => _cantidad = valor);
+  }
+
+  Future<void> _actualizar() async {
+    final item = widget.item;
+    final diferencia = item.sinConteoInicial ? null : _cantidad - item.stock;
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (contexto) => AlertDialog(
+        title: Text(
+          item.sinConteoInicial ? 'Guardar conteo inicial' : 'Ajustar unidades',
+        ),
+        content: Text(
+          item.sinConteoInicial
+              ? 'Se registrará el inventario inicial de '
+              '"${item.producto.nombre}" con $_cantidad unidades.'
+              : 'La app dice ${item.stock} y contaste $_cantidad '
+              '(diferencia ${conSigno(diferencia!)}).\n\n'
+              'Se registrará como ajuste por conteo con tu nombre en la '
+              'bitácora.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(contexto).pop(true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _guardando = true);
+    final mensajero = ScaffoldMessenger.of(context);
+    final navegador = Navigator.of(context);
+    try {
+      await ref
+          .read(inventarioRepositoryProvider)
+          .registrarConteo({item.producto.id: _cantidad});
+      navegador.pop();
+      mensajero.showSnackBar(
+        SnackBar(content: Text('${item.producto.nombre}: $_cantidad unidades')),
+      );
+    } on ErrorValidacion catch (error) {
+      mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
+    } catch (error) {
+      mensajero.showSnackBar(
+        SnackBar(content: Text('No se pudo guardar: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  void _ir(String ruta) {
+    final enrutador = GoRouter.of(context);
+    Navigator.of(context).pop();
+    enrutador.go(ruta);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final item = widget.item;
+    final producto = item.producto;
+    final colorEstadoActual = item.sinConteoInicial
+        ? tema.colorScheme.onSurfaceVariant
+        : colorEstado(context, item.estado);
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              producto.nombre,
+              style: tema.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            Text(
+              [
+                if (producto.presentacion.isNotEmpty) producto.presentacion,
+                if (widget.esAdmin && producto.costoUnitario > 0)
+                  'costo ${formatoPesos(producto.costoUnitario)}',
+              ].join(' · '),
+              style: tema.textTheme.titleMedium
+                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: tema.colorScheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.inventory_2_outlined, color: colorEstadoActual),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.sinConteoInicial
+                              ? 'Sin conteo inicial'
+                              : 'Cantidad disponible',
+                          style: tema.textTheme.titleSmall?.copyWith(
+                            color: colorEstadoActual,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (!item.sinConteoInicial &&
+                            producto.unidadesPorCaja > 1)
+                          Text(
+                            describirUnidades(
+                              item.stock,
+                              producto.unidadesPorCaja,
+                            ),
+                            style: tema.textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (widget.esAdmin)
+                    _Contador(
+                      cantidad: _cantidad,
+                      onMenos: () => _sumar(-1),
+                      onMas: () => _sumar(1),
+                      onTocar: _escribirCantidad,
+                    )
+                  else
+                    Text(
+                      item.sinConteoInicial ? '-' : '${item.stock}',
+                      style: tema.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colorEstadoActual,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (widget.esAdmin) ...[
+              FilledButton(
+                onPressed: _cambio && !_guardando ? _actualizar : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    item.sinConteoInicial
+                        ? 'Guardar conteo inicial'
+                        : 'Actualizar unidades',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () =>
+                    _ir('/inventario/editar/${producto.id}'),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Text('Editar producto'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botones − y + con la cantidad en el medio (tocarla deja escribirla).
+class _Contador extends StatelessWidget {
+  const _Contador({
+    required this.cantidad,
+    required this.onMenos,
+    required this.onMas,
+    required this.onTocar,
+  });
+
+  final int cantidad;
+  final VoidCallback onMenos;
+  final VoidCallback onMas;
+  final VoidCallback onTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: tema.colorScheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: cantidad > 0 ? onMenos : null,
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+          InkWell(
+            onTap: onTocar,
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 48,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 150),
+                transitionBuilder: (hijo, animacion) =>
+                    ScaleTransition(scale: animacion, child: hijo),
+                child: Text(
+                  '$cantidad',
+                  key: ValueKey(cantidad),
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: tema.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: onMas,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+        ],
       ),
     );
   }

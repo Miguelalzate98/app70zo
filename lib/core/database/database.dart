@@ -38,6 +38,7 @@ const categoriasIniciales = [
     Proveedores,
     Compras,
     LineasCompra,
+    PagosCompra,
     Salidas,
     Cierres,
     LineasCierre,
@@ -62,52 +63,174 @@ class AppDatabase extends _$AppDatabase {
   /// 5 - Módulo 5 (Salidas): cortesías, roturas, consumo y vencidos.
   /// 6 - Módulo 6 (Cierre): cierres de la noche, sus líneas y recaudos.
   /// 7 - Módulo 10 (Sincronización): estado de sincronización del celular.
+  /// 8 - Pagos de las compras: contado, fiado y abonos.
+  /// 9 - La noche va de 4:00 p. m. a 4:00 p. m. (hora de corte 16).
+  /// 10 - Mueve a la noche correcta lo registrado con el corte viejo.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (migrador) async {
-          await migrador.createAll();
-          await _sembrarDatosIniciales();
-          await _sembrarCategorias();
-        },
-        onUpgrade: (migrador, desde, hasta) async {
-          if (desde < 2) {
-            await migrador.createTable(usuarios);
-          }
-          if (desde < 3) {
-            await migrador.createTable(categorias);
-            await migrador.createTable(productos);
-            await migrador.createTable(movimientos);
-            await _sembrarCategorias();
-          }
-          if (desde < 4) {
-            await migrador.createTable(proveedores);
-            await migrador.createTable(compras);
-            await migrador.createTable(lineasCompra);
-          }
-          if (desde < 5) {
-            await migrador.createTable(salidas);
-          }
-          if (desde < 6) {
-            await migrador.createTable(cierres);
-            await migrador.createTable(lineasCierre);
-            await migrador.createTable(recaudosCierre);
-          }
-          if (desde < 7) {
-            await migrador.createTable(estadosSync);
-          }
-        },
-        beforeOpen: (detalles) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
+    onCreate: (migrador) async {
+      await migrador.createAll();
+      await _sembrarDatosIniciales();
+      await _sembrarCategorias();
+    },
+    onUpgrade: (migrador, desde, hasta) async {
+      if (desde < 2) {
+        await migrador.createTable(usuarios);
+      }
+      if (desde < 3) {
+        await migrador.createTable(categorias);
+        await migrador.createTable(productos);
+        await migrador.createTable(movimientos);
+        await _sembrarCategorias();
+      }
+      if (desde < 4) {
+        await migrador.createTable(proveedores);
+        await migrador.createTable(compras);
+        await migrador.createTable(lineasCompra);
+      }
+      if (desde < 5) {
+        await migrador.createTable(salidas);
+      }
+      if (desde < 6) {
+        await migrador.createTable(cierres);
+        await migrador.createTable(lineasCierre);
+        await migrador.createTable(recaudosCierre);
+      }
+      if (desde < 7) {
+        await migrador.createTable(estadosSync);
+      }
+      if (desde < 8) {
+        await migrador.createTable(pagosCompra);
+      }
+      await ajustarDatos(desde);
+    },
+    beforeOpen: (detalles) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  /// Arreglos de datos al pasar de una versión vieja a la actual. Se usa
+  /// al actualizar la app y al restaurar un respaldo viejo. Se puede
+  /// ejecutar más de una vez sin dañar nada.
+  Future<void> ajustarDatos(int desde) async {
+    if (desde < 8) {
+      // Las compras que ya existían se dan por pagadas.
+      await customStatement(
+        "INSERT INTO pagos_compra (id, creado_en, actualizado_en, "
+            "pendiente_sync, compra_id, valor, fecha, usuario_id, nota) "
+            "SELECT 'pago-' || c.id, c.creado_en, c.creado_en, 1, c.id, c.total, "
+            "c.fecha, c.usuario_id, 'Pagada antes de registrar pagos' "
+            "FROM compras c WHERE c.tipo = 'compra' AND c.eliminado_en IS NULL "
+            "AND NOT EXISTS (SELECT 1 FROM pagos_compra p "
+            "WHERE p.compra_id = c.id)",
       );
+    }
+    if (desde < 10) {
+      // La noche empieza cuando abre la discoteca (4:00 p. m.).
+      await customStatement(
+        'UPDATE configuraciones SET hora_corte_jornada = 16, '
+            'pendiente_sync = 1',
+      );
+      await _corregirNochesViejas();
+    }
+  }
+
+  /// Con el corte viejo (6:00 a. m.), lo registrado entre las 6:00 a. m. y
+  /// las 4:00 p. m. quedaba en la noche de ese mismo día. Con el corte de
+  /// las 4:00 p. m. pertenece a la noche anterior. Solo se mueve lo que
+  /// quedó así; lo que ya está bien no se toca.
+  Future<void> _corregirNochesViejas() async {
+    DateTime? nochePorCorregir(DateTime fecha, DateTime jornada) {
+      if (fecha.hour < 6 || fecha.hour >= 16) return null;
+      final dia = DateTime(fecha.year, fecha.month, fecha.day);
+      if (jornada != dia) return null;
+      return DateTime(dia.year, dia.month, dia.day - 1);
+    }
+
+    final ahora = DateTime.now();
+
+    // Cierres: nunca dos cierres vigentes de la misma noche.
+    final todosCierres = await select(cierres).get();
+    final idsCierres = {for (final c in todosCierres) c.id};
+    final ocupadas = {
+      for (final c in todosCierres)
+        if (!c.anulado && c.eliminadoEn == null) c.jornada,
+    };
+    final cierresMovidos = <String, DateTime>{};
+    for (final c in todosCierres) {
+      final nueva = nochePorCorregir(c.fecha, c.jornada);
+      if (nueva == null) continue;
+      final vigente = !c.anulado && c.eliminadoEn == null;
+      if (vigente) {
+        if (ocupadas.contains(nueva)) continue;
+        ocupadas
+          ..remove(c.jornada)
+          ..add(nueva);
+      }
+      await (update(cierres)..where((t) => t.id.equals(c.id))).write(
+        CierresCompanion(
+          jornada: Value(nueva),
+          actualizadoEn: Value(ahora),
+          pendienteSync: const Value(true),
+        ),
+      );
+      cierresMovidos[c.id] = nueva;
+    }
+
+    // Movimientos: los de un cierre siguen a su cierre.
+    for (final m in await select(movimientos).get()) {
+      final referencia = m.referenciaId;
+      final DateTime? nueva;
+      if (referencia != null && idsCierres.contains(referencia)) {
+        nueva = cierresMovidos[referencia];
+      } else {
+        nueva = nochePorCorregir(m.fecha, m.jornada);
+      }
+      if (nueva == null || nueva == m.jornada) continue;
+      await (update(movimientos)..where((t) => t.id.equals(m.id))).write(
+        MovimientosCompanion(
+          jornada: Value(nueva),
+          actualizadoEn: Value(ahora),
+          pendienteSync: const Value(true),
+        ),
+      );
+    }
+
+    for (final c in await select(compras).get()) {
+      final nueva = nochePorCorregir(c.fecha, c.jornada);
+      if (nueva == null) continue;
+      await (update(compras)..where((t) => t.id.equals(c.id))).write(
+        ComprasCompanion(
+          jornada: Value(nueva),
+          actualizadoEn: Value(ahora),
+          pendienteSync: const Value(true),
+        ),
+      );
+    }
+
+    for (final s in await select(salidas).get()) {
+      final nueva = nochePorCorregir(s.fecha, s.jornada);
+      if (nueva == null) continue;
+      await (update(salidas)..where((t) => t.id.equals(s.id))).write(
+        SalidasCompanion(
+          jornada: Value(nueva),
+          actualizadoEn: Value(ahora),
+          pendienteSync: const Value(true),
+        ),
+      );
+    }
+  }
 
   /// Datos con los que arranca la app la primera vez.
   Future<void> _sembrarDatosIniciales() async {
     await into(configuraciones).insert(
-      ConfiguracionesCompanion.insert(id: const Value(idConfiguracion)),
+      ConfiguracionesCompanion.insert(
+        id: const Value(idConfiguracion),
+        horaCorteJornada: const Value(16),
+      ),
     );
 
     const metodos = ['Efectivo', 'Tarjeta', 'Nequi', 'Transferencia'];

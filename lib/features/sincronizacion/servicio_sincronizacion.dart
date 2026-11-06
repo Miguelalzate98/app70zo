@@ -17,6 +17,7 @@ const tablasSincronizadas = [
   'proveedores',
   'compras',
   'lineas_compra',
+  'pagos_compra',
   'salidas',
   'cierres',
   'lineas_cierre',
@@ -67,12 +68,12 @@ class ServicioSincronizacion {
 
   Future<EstadoSync> leerEstado() async {
     final actual = await (_db.select(_db.estadosSync)
-          ..where((t) => t.id.equals(_idEstado)))
+      ..where((t) => t.id.equals(_idEstado)))
         .getSingleOrNull();
     if (actual != null) return actual;
     await _db.into(_db.estadosSync).insert(
-          EstadosSyncCompanion.insert(id: _idEstado),
-        );
+      EstadosSyncCompanion.insert(id: _idEstado),
+    );
     return (_db.select(_db.estadosSync)..where((t) => t.id.equals(_idEstado)))
         .getSingle();
   }
@@ -125,7 +126,7 @@ class ServicioSincronizacion {
     if (!urlLimpia.startsWith('https://')) {
       throw const ErrorValidacion(
         'La dirección debe empezar por https:// (la encuentras en Supabase > '
-        'Project Settings > API).',
+            'Project Settings > API).',
       );
     }
     if (claveAnonima.trim().isEmpty || correo.trim().isEmpty || clave.isEmpty) {
@@ -187,8 +188,8 @@ class ServicioSincronizacion {
     for (final tabla in tablasSincronizadas) {
       final fila = await _db
           .customSelect(
-            'SELECT COUNT(*) AS n FROM $tabla WHERE pendiente_sync = 1',
-          )
+        'SELECT COUNT(*) AS n FROM $tabla WHERE pendiente_sync = 1',
+      )
           .getSingle();
       total += fila.read<int>('n');
     }
@@ -261,7 +262,7 @@ class ServicioSincronizacion {
         for (final fila in lote) {
           await _db.customStatement(
             'UPDATE $tabla SET pendiente_sync = 0 '
-            'WHERE id = ? AND actualizado_en IS ?',
+                'WHERE id = ? AND actualizado_en IS ?',
             [fila['id'], fila['actualizado_en']],
           );
         }
@@ -339,10 +340,10 @@ class ServicioSincronizacion {
   /// Inserta o actualiza una fila que vino del servidor. Si este celular
   /// tiene un cambio pendiente más reciente, se conserva el local.
   Future<void> _guardarLocal(
-    String tabla,
-    List<String> columnas,
-    Map<String, dynamic> fila,
-  ) async {
+      String tabla,
+      List<String> columnas,
+      Map<String, dynamic> fila,
+      ) async {
     final presentes = columnas.where(fila.containsKey).toList();
     final valores = [for (final c in presentes) _valorLocal(fila[c])];
     final listaColumnas = presentes.join(', ');
@@ -354,10 +355,10 @@ class ServicioSincronizacion {
 
     await _db.customStatement(
       'INSERT INTO $tabla ($listaColumnas, pendiente_sync) '
-      'VALUES ($marcadores, 0) '
-      'ON CONFLICT(id) DO UPDATE SET $actualizaciones, pendiente_sync = 0 '
-      'WHERE $tabla.pendiente_sync = 0 '
-      'OR excluded.actualizado_en > $tabla.actualizado_en',
+          'VALUES ($marcadores, 0) '
+          'ON CONFLICT(id) DO UPDATE SET $actualizaciones, pendiente_sync = 0 '
+          'WHERE $tabla.pendiente_sync = 0 '
+          'OR excluded.actualizado_en > $tabla.actualizado_en',
       valores,
     );
   }

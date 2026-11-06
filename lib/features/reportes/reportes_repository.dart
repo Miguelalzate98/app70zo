@@ -17,12 +17,12 @@ class ReportesRepository {
 
     // Cierres vigentes del periodo.
     final cierres = await (_db.select(_db.cierres)
-          ..where(
+      ..where(
             (t) =>
-                t.jornada.isBetweenValues(desde, hasta) &
-                t.anulado.equals(false) &
-                t.eliminadoEn.isNull(),
-          ))
+        t.jornada.isBetweenValues(desde, hasta) &
+        t.anulado.equals(false) &
+        t.eliminadoEn.isNull(),
+      ))
         .get();
     final idsCierres = cierres.map((c) => c.id).toList();
 
@@ -33,14 +33,14 @@ class ReportesRepository {
     final filasLineas = idsCierres.isEmpty
         ? <TypedResult>[]
         : await (_db.select(lineas).join([
-            innerJoin(productos, productos.id.equalsExp(lineas.productoId)),
-            innerJoin(
-              categorias,
-              categorias.id.equalsExp(productos.categoriaId),
-            ),
-          ])
-              ..where(lineas.cierreId.isIn(idsCierres)))
-            .get();
+      innerJoin(productos, productos.id.equalsExp(lineas.productoId)),
+      innerJoin(
+        categorias,
+        categorias.id.equalsExp(productos.categoriaId),
+      ),
+    ])
+      ..where(lineas.cierreId.isIn(idsCierres)))
+        .get();
 
     final lineasVendidas = [
       for (final fila in filasLineas)
@@ -54,8 +54,8 @@ class ReportesRepository {
     final recaudos = idsCierres.isEmpty
         ? <RecaudoCierre>[]
         : await (_db.select(_db.recaudosCierre)
-              ..where((t) => t.cierreId.isIn(idsCierres)))
-            .get();
+      ..where((t) => t.cierreId.isIn(idsCierres)))
+        .get();
 
     // Compras y devoluciones vigentes.
     final compras = _db.compras;
@@ -63,31 +63,50 @@ class ReportesRepository {
     final filasCompras = await (_db.select(compras).join([
       innerJoin(proveedores, proveedores.id.equalsExp(compras.proveedorId)),
     ])
-          ..where(
-            compras.jornada.isBetweenValues(desde, hasta) &
-                compras.anulada.equals(false) &
-                compras.eliminadoEn.isNull(),
-          ))
+      ..where(
+        compras.jornada.isBetweenValues(desde, hasta) &
+        compras.anulada.equals(false) &
+        compras.eliminadoEn.isNull(),
+      ))
         .get();
+
+    // Lo pagado a cada compra (contado + abonos).
+    final pagos = _db.pagosCompra;
+    final suma = pagos.valor.sum();
+    final idsCompras = [
+      for (final fila in filasCompras) fila.readTable(compras).id,
+    ];
+    final pagado = idsCompras.isEmpty
+        ? <String, int>{}
+        : {
+      for (final fila in await (_db.selectOnly(pagos)
+        ..addColumns([pagos.compraId, suma])
+        ..where(
+          pagos.compraId.isIn(idsCompras) & pagos.eliminadoEn.isNull(),
+        )
+        ..groupBy([pagos.compraId]))
+          .get())
+        fila.read(pagos.compraId)!: fila.read(suma) ?? 0,
+    };
 
     // Salidas sin venta vigentes.
     final salidas = await (_db.select(_db.salidas)
-          ..where(
+      ..where(
             (t) =>
-                t.jornada.isBetweenValues(desde, hasta) &
-                t.anulada.equals(false) &
-                t.eliminadoEn.isNull(),
-          ))
+        t.jornada.isBetweenValues(desde, hasta) &
+        t.anulada.equals(false) &
+        t.eliminadoEn.isNull(),
+      ))
         .get();
 
     // Ajustes por conteo (incluye sobrantes encontrados al cerrar).
     final ajustes = await (_db.select(_db.movimientos)
-          ..where(
+      ..where(
             (t) =>
-                t.jornada.isBetweenValues(desde, hasta) &
-                t.tipo.equals(TipoMovimiento.ajuste.codigo) &
-                t.eliminadoEn.isNull(),
-          ))
+        t.jornada.isBetweenValues(desde, hasta) &
+        t.tipo.equals(TipoMovimiento.ajuste.codigo) &
+        t.eliminadoEn.isNull(),
+      ))
         .get();
 
     return construirReporte(
@@ -104,6 +123,7 @@ class ReportesRepository {
             esDevolucion: TipoCompra.desdeCodigo(fila.readTable(compras).tipo) ==
                 TipoCompra.devolucion,
             total: fila.readTable(compras).total,
+            pagado: pagado[fila.readTable(compras).id] ?? 0,
           ),
       ],
       salidas: [
@@ -122,10 +142,10 @@ class ReportesRepository {
   }
 
   LineaVendida _lineaVendida(
-    LineaCierre linea,
-    Producto producto,
-    Categoria categoria,
-  ) {
+      LineaCierre linea,
+      Producto producto,
+      Categoria categoria,
+      ) {
     final nombre = producto.presentacion.isEmpty
         ? producto.nombre
         : '${producto.nombre} ${producto.presentacion}';

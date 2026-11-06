@@ -5,6 +5,7 @@ import '../../core/database/database.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
+import '../avisos/servicio_avisos.dart';
 import 'ajustes_providers.dart';
 
 class PantallaAjustes extends ConsumerWidget {
@@ -38,7 +39,7 @@ class PantallaAjustes extends ConsumerWidget {
                   title: const Text('Hora de corte de la jornada'),
                   subtitle: Text(
                     '${etiquetaHora(c.horaCorteJornada)}. Lo que pase antes '
-                    'de esa hora cuenta para la noche anterior.',
+                        'de esa hora cuenta para la noche anterior.',
                   ),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () =>
@@ -52,12 +53,14 @@ class PantallaAjustes extends ConsumerWidget {
               ],
             ),
           ),
+          const _Encabezado('Avisos'),
+          const SeccionAvisos(),
           const _Encabezado('Métodos de pago'),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               'Se usan al cerrar la noche para registrar cuánto dinero entró '
-              'por cada medio. Toca uno para cambiarle el nombre.',
+                  'por cada medio. Toca uno para cambiarle el nombre.',
             ),
           ),
           metodos.when(
@@ -80,7 +83,7 @@ class PantallaAjustes extends ConsumerWidget {
                       value: metodo.activo,
                       onChanged: (activo) => ejecutarConAviso(
                         context,
-                        () => ref
+                            () => ref
                             .read(metodosPagoRepositoryProvider)
                             .cambiarActivo(metodo, activo),
                       ),
@@ -100,10 +103,10 @@ class PantallaAjustes extends ConsumerWidget {
   }
 
   Future<void> _editarNombre(
-    BuildContext context,
-    WidgetRef ref,
-    String actual,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      String actual,
+      ) async {
     final nuevo = await pedirTexto(
       context,
       titulo: 'Nombre de la discoteca',
@@ -113,16 +116,16 @@ class PantallaAjustes extends ConsumerWidget {
     if (nuevo == null || !context.mounted) return;
     await ejecutarConAviso(
       context,
-      () => ref.read(configuracionRepositoryProvider).cambiarNombre(nuevo),
+          () => ref.read(configuracionRepositoryProvider).cambiarNombre(nuevo),
       mensajeExito: 'Nombre actualizado',
     );
   }
 
   Future<void> _elegirHoraCorte(
-    BuildContext context,
-    WidgetRef ref,
-    int actual,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      int actual,
+      ) async {
     final hora = await showDialog<int>(
       context: context,
       builder: (contextoDialogo) => SimpleDialog(
@@ -147,7 +150,7 @@ class PantallaAjustes extends ConsumerWidget {
     if (hora == null || !context.mounted) return;
     await ejecutarConAviso(
       context,
-      () => ref.read(configuracionRepositoryProvider).cambiarHoraCorte(hora),
+          () => ref.read(configuracionRepositoryProvider).cambiarHoraCorte(hora),
       mensajeExito: 'Hora de corte actualizada',
     );
   }
@@ -162,16 +165,16 @@ class PantallaAjustes extends ConsumerWidget {
     if (nombre == null || !context.mounted) return;
     await ejecutarConAviso(
       context,
-      () => ref.read(metodosPagoRepositoryProvider).crear(nombre),
+          () => ref.read(metodosPagoRepositoryProvider).crear(nombre),
       mensajeExito: 'Método de pago agregado',
     );
   }
 
   Future<void> _renombrarMetodo(
-    BuildContext context,
-    WidgetRef ref,
-    MetodoPago metodo,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      MetodoPago metodo,
+      ) async {
     final nombre = await pedirTexto(
       context,
       titulo: 'Renombrar método de pago',
@@ -182,7 +185,7 @@ class PantallaAjustes extends ConsumerWidget {
     if (nombre == null || !context.mounted) return;
     await ejecutarConAviso(
       context,
-      () => ref.read(metodosPagoRepositoryProvider).renombrar(metodo, nombre),
+          () => ref.read(metodosPagoRepositoryProvider).renombrar(metodo, nombre),
       mensajeExito: 'Método de pago actualizado',
     );
   }

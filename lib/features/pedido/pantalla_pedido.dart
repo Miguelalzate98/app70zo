@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/database/database.dart';
 import '../../core/providers.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/campos.dart';
@@ -13,25 +15,12 @@ import '../compras/pantalla_nueva_compra.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
-import '../inventario/widgets_inventario.dart';
 import 'calculos_pedido.dart';
 import 'pedido_providers.dart';
 import 'pedido_repository.dart';
 
-/// Un producto dentro del pedido sugerido.
-class ItemPedido {
-  const ItemPedido({
-    required this.item,
-    required this.consumo,
-    required this.sugerencia,
-    required this.proveedor,
-  });
-
-  final ProductoConStock item;
-  final int consumo;
-  final Sugerencia sugerencia;
-  final Proveedor? proveedor;
-}
+/// Degradado de la tarjeta principal (azul = compras y proveedores).
+const _degradadoPedido = [Color(0xFF2563EB), Color(0xFF1E3A8A)];
 
 /// Qué comprar y cuánto, agrupado por proveedor. Solo administrador.
 class PantallaPedido extends ConsumerStatefulWidget {
@@ -51,46 +40,25 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
   /// Productos quitados del pedido.
   final _quitados = <String>{};
 
-  int _unidades(ItemPedido p) =>
-      _ajustes[p.item.producto.id] ?? p.sugerencia.unidades;
+  int _unidades(ItemPedido p) => _ajustes[p.item.producto.id] ?? p.unidades;
 
-  List<ItemPedido> _armar(
-    List<ProductoConStock> productos,
-    DatosPedido datos,
-  ) {
-    final semanas = semanasConDatos(
-      desde: datos.desde,
-      hasta: datos.hasta,
-      primerDato: datos.primerDato,
-    );
-    final items = <ItemPedido>[];
-    for (final item in productos) {
-      final producto = item.producto;
-      if (!producto.activo || item.sinConteoInicial) continue;
-      final consumo = datos.consumos[producto.id]?.total ?? 0;
-      final sugerencia = sugerir(
-        stock: item.stock,
-        minimo: producto.stockMinimo,
-        consumo: consumo,
-        semanasHistorial: semanas,
-        semanasCobertura: _semanasCobertura,
-        unidadesPorCaja: producto.unidadesPorCaja,
-      );
-      final ajustado = _ajustes[producto.id];
-      if (sugerencia.unidades == 0 && (ajustado ?? 0) == 0) continue;
-      items.add(
-        ItemPedido(
-          item: item,
-          consumo: consumo,
-          sugerencia: sugerencia,
-          proveedor: datos.proveedores[producto.id],
-        ),
-      );
-    }
-    return items;
+  bool _incluido(ItemPedido p) =>
+      !_quitados.contains(p.item.producto.id) && _unidades(p) > 0;
+
+  void _sumar(ItemPedido p, int signo) {
+    HapticFeedback.selectionClick();
+    final paso = p.item.producto.unidadesPorCaja > 1
+        ? p.item.producto.unidadesPorCaja
+        : 1;
+    final suma = _unidades(p) + signo * paso;
+    final nuevo = suma < 0 ? 0 : suma;
+    setState(() {
+      _ajustes[p.item.producto.id] = nuevo;
+      if (nuevo > 0) _quitados.remove(p.item.producto.id);
+    });
   }
 
-  Future<void> _ajustar(ItemPedido p) async {
+  Future<void> _escribir(ItemPedido p) async {
     final producto = p.item.producto;
     final porCaja = producto.unidadesPorCaja;
     final control = TextEditingController(
@@ -103,7 +71,7 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
         content: CampoEntero(
           controlador: control,
           etiqueta: porCaja > 1 ? 'Cajas de $porCaja' : 'Unidades',
-          ayuda: 'Sugerido: ${describirUnidades(p.sugerencia.unidades, porCaja)}',
+          ayuda: 'Sugerido: ${describirUnidades(p.unidades, porCaja)}',
         ),
         actions: [
           TextButton(
@@ -128,13 +96,15 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
   }
 
   String _textoPedido(
-    String discoteca,
-    Proveedor? proveedor,
-    List<ItemPedido> items,
-  ) {
+      String discoteca,
+      Proveedor? proveedor,
+      List<ItemPedido> items,
+      ) {
     final texto = StringBuffer()
       ..writeln(
-        proveedor == null ? 'Hola, este es el pedido de $discoteca:' : 'Hola ${proveedor.nombre}, este es el pedido de $discoteca:',
+        proveedor == null
+            ? 'Hola, este es el pedido de $discoteca:'
+            : 'Hola ${proveedor.nombre}, este es el pedido de $discoteca:',
       )
       ..writeln();
     for (final p in items) {
@@ -144,7 +114,7 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
           : '${producto.nombre} ${producto.presentacion}';
       texto.writeln(
         '- ${describirUnidades(_unidades(p), producto.unidadesPorCaja)} '
-        '$nombre',
+            '$nombre',
       );
     }
     texto
@@ -155,126 +125,62 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     final configuracion = ref.watch(configuracionProvider).value;
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final jornada = fechaDeJornada(
       ahora,
-      horaCorte: configuracion?.horaCorteJornada ?? 6,
+      horaCorte: configuracion?.horaCorteJornada ?? 16,
     );
     final productos = ref.watch(productosConStockProvider);
     final datos = ref.watch(
       datosPedidoProvider((hasta: jornada, semanas: _semanasHistorial)),
     );
 
+    final Widget cuerpo;
+    if (productos.value == null || (datos.isLoading && !datos.hasValue)) {
+      cuerpo = const Padding(
+        padding: EdgeInsets.all(48),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (datos.hasError) {
+      cuerpo = Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text('No se pudo calcular: ${datos.error}'),
+      );
+    } else {
+      final items = armarPedido(
+        productos: productos.value!,
+        datos: datos.value!,
+        semanasCobertura: _semanasCobertura,
+      );
+      cuerpo = _contenido(
+        context,
+        items,
+        datos.value!,
+        configuracion?.nombreDiscoteca ?? 'la discoteca',
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Pedido sugerido')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text(
-              'La app suma lo vendido en los cierres y las salidas sin venta, '
-              'calcula el consumo por semana y sugiere comprar lo necesario '
-              'para cubrir ese consumo más el stock mínimo.',
-              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text('Comprar para', style: tema.textTheme.labelLarge),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 1, label: Text('1 semana')),
-                ButtonSegment(value: 2, label: Text('2 semanas')),
-              ],
-              selected: {_semanasCobertura},
-              onSelectionChanged: (s) => setState(() {
-                _semanasCobertura = s.first;
-                _ajustes.clear();
-              }),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(
-              'Según el consumo de las últimas',
-              style: tema.textTheme.labelLarge,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 2, label: Text('2 sem')),
-                ButtonSegment(value: 4, label: Text('4 sem')),
-                ButtonSegment(value: 8, label: Text('8 sem')),
-              ],
-              selected: {_semanasHistorial},
-              onSelectionChanged: (s) => setState(() {
-                _semanasHistorial = s.first;
-                _ajustes.clear();
-              }),
-            ),
-          ),
-          if (productos.value == null || datos.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (datos.hasError)
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text('No se pudo calcular: ${datos.error}'),
-            )
-          else
-            ..._contenido(
-              context,
-              _armar(productos.value!, datos.value!),
-              datos.value!,
-              configuracion?.nombreDiscoteca ?? 'la discoteca',
-            ),
-        ],
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+        children: [cuerpo],
       ),
     );
   }
 
-  List<Widget> _contenido(
-    BuildContext context,
-    List<ItemPedido> items,
-    DatosPedido datos,
-    String discoteca,
-  ) {
+  Widget _contenido(
+      BuildContext context,
+      List<ItemPedido> items,
+      DatosPedido datos,
+      String discoteca,
+      ) {
     final tema = Theme.of(context);
-    if (datos.primerDato == null) {
-      return [
-        const Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'Todavía no hay noches cerradas en estas semanas. El pedido se '
-            'basa en lo vendido: cierra algunas noches y vuelve aquí. '
-            'Mientras tanto, revisa "Hay que comprar" en Inicio.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ];
-    }
-    if (items.isEmpty) {
-      return [
-        const Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'No hace falta comprar nada: el stock alcanza para el consumo '
-            'esperado.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ];
-    }
+    final incluidos = items.where(_incluido).toList();
+    int costoDe(Iterable<ItemPedido> lista) => lista
+        .where(_incluido)
+        .fold(0, (s, p) => s + _unidades(p) * p.item.producto.costoUnitario);
 
     // Agrupar por último proveedor; los que nunca se compraron, al final.
     final grupos = <String, List<ItemPedido>>{};
@@ -291,148 +197,512 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
         return proveedores[a]!.nombre.compareTo(proveedores[b]!.nombre);
       });
 
-    int costoDe(Iterable<ItemPedido> lista) => lista
-        .where((p) => !_quitados.contains(p.item.producto.id))
-        .fold(0, (s, p) => s + _unidades(p) * p.item.producto.costoUnitario);
-    final costoTotal = costoDe(items);
-
-    return [
-      Card(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 32,
-            runSpacing: 12,
-            children: [
-              Cifra(
-                valor: '${items.where((p) => !_quitados.contains(p.item.producto.id)).length}',
-                etiqueta: 'Productos a pedir',
-              ),
-              Cifra(
-                valor: formatoPesos(costoTotal),
-                etiqueta: 'Costo estimado',
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Resumen(
+          productos: incluidos.length,
+          costo: costoDe(items),
+          agotados:
+          items.where((p) => p.motivo == MotivoPedido.agotado).length,
+          porAgotarse: items.where((p) => p.motivo == MotivoPedido.bajo).length,
+          semanasCobertura: _semanasCobertura,
+        ),
+        const SizedBox(height: 12),
+        _Ajustes(
+          cobertura: _semanasCobertura,
+          historial: _semanasHistorial,
+          onCobertura: (v) => setState(() {
+            _semanasCobertura = v;
+            _ajustes.clear();
+          }),
+          onHistorial: (v) => setState(() {
+            _semanasHistorial = v;
+            _ajustes.clear();
+          }),
+        ),
+        _MasVendidos(
+          productos: ref.watch(productosConStockProvider).value ?? const [],
+          datos: datos,
+          semanasHistorial: _semanasHistorial,
+          enPedido: {
+            for (final p in items)
+              if (_incluido(p)) p.item.producto.id,
+          },
+        ),
+        if (datos.primerDato == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: _Nota(
+              icono: Icons.info_outline_rounded,
+              color: Colores70zo.azul,
+              texto: 'Todavía no hay noches cerradas en estas semanas. Por '
+                  'ahora solo se sugiere lo que está agotado o bajo el '
+                  'mínimo. Al cerrar noches, el pedido tendrá en cuenta lo '
+                  'que se vende.',
+            ),
           ),
-        ),
-      ),
-      for (final clave in claves) ...[
-        _EncabezadoProveedor(
-          proveedor: proveedores[clave],
-          costo: costoDe(grupos[clave]!),
-          onCompartir: () {
-            final incluidos = grupos[clave]!
-                .where((p) => !_quitados.contains(p.item.producto.id))
-                .toList();
-            if (incluidos.isEmpty) return;
-            SharePlus.instance.share(
-              ShareParams(
-                text: _textoPedido(discoteca, proveedores[clave], incluidos),
-              ),
-            );
-          },
-          onComprar: () {
-            final incluidos = grupos[clave]!
-                .where(
-                  (p) =>
-                      !_quitados.contains(p.item.producto.id) &&
-                      _unidades(p) > 0,
-                )
-                .toList();
-            if (incluidos.isEmpty) return;
-            context.go(
-              '/inventario/compras/nueva',
-              extra: PedidoInicial(
-                proveedorId: proveedores[clave]?.id,
-                lineas: [for (final p in incluidos) (p.item, _unidades(p))],
-              ),
-            );
-          },
-        ),
-        for (final p in grupos[clave]!)
-          _FilaPedido(
-            pedido: p,
-            unidades: _unidades(p),
-            quitado: _quitados.contains(p.item.producto.id),
-            onTap: () => _ajustar(p),
-            onIncluir: (incluir) => setState(() {
-              if (incluir) {
-                _quitados.remove(p.item.producto.id);
-              } else {
-                _quitados.add(p.item.producto.id);
-              }
-            }),
+        if (items.isEmpty)
+          const _SinPedido()
+        else
+          for (final clave in claves)
+            _TarjetaProveedor(
+              proveedor: proveedores[clave],
+              items: grupos[clave]!,
+              costo: costoDe(grupos[clave]!),
+              unidades: _unidades,
+              quitado: (p) => _quitados.contains(p.item.producto.id),
+              onIncluir: (p, incluir) => setState(() {
+                if (incluir) {
+                  _quitados.remove(p.item.producto.id);
+                } else {
+                  _quitados.add(p.item.producto.id);
+                }
+              }),
+              onSumar: _sumar,
+              onEscribir: _escribir,
+              onEnviar: () {
+                final lista = grupos[clave]!.where(_incluido).toList();
+                if (lista.isEmpty) return;
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: _textoPedido(discoteca, proveedores[clave], lista),
+                  ),
+                );
+              },
+              onComprar: () {
+                final lista = grupos[clave]!.where(_incluido).toList();
+                if (lista.isEmpty) return;
+                context.go(
+                  '/inventario/compras/nueva',
+                  extra: PedidoInicial(
+                    proveedorId: proveedores[clave]?.id,
+                    lineas: [for (final p in lista) (p.item, _unidades(p))],
+                  ),
+                );
+              },
+            ),
+        if (items.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+            child: Text(
+              'Usa − y + para cambiar la cantidad, o toca el número para '
+                  'escribirla. El proveedor es el de la última compra de cada '
+                  'producto.',
+              style: tema.textTheme.bodySmall
+                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
           ),
       ],
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Text(
-          'Toca un producto para cambiar la cantidad. El proveedor es el de '
-          'la última compra registrada de cada producto.',
-          style: tema.textTheme.bodySmall
-              ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-        ),
-      ),
-    ];
+    );
   }
 }
 
-class _EncabezadoProveedor extends StatelessWidget {
-  const _EncabezadoProveedor({
-    required this.proveedor,
+// ---------------------------------------------------------------------------
+// Resumen y ajustes
+// ---------------------------------------------------------------------------
+
+class _Resumen extends StatelessWidget {
+  const _Resumen({
+    required this.productos,
     required this.costo,
-    required this.onCompartir,
-    required this.onComprar,
+    required this.agotados,
+    required this.porAgotarse,
+    required this.semanasCobertura,
   });
 
-  final Proveedor? proveedor;
+  final int productos;
   final int costo;
-  final VoidCallback onCompartir;
-  final VoidCallback onComprar;
+  final int agotados;
+  final int porAgotarse;
+  final int semanasCobertura;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 8, 0),
+    final blanco70 = Colors.white.withValues(alpha: 0.75);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radios70zo.grande),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _degradadoPedido,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  (proveedor?.nombre ?? 'Sin proveedor registrado')
-                      .toUpperCase(),
-                  style: tema.textTheme.labelLarge?.copyWith(
-                    color: tema.colorScheme.primary,
-                    letterSpacing: 1.2,
-                  ),
-                ),
+              const Icon(Icons.shopping_basket_rounded, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                semanasCobertura == 1
+                    ? 'Para cubrir 1 semana'
+                    : 'Para cubrir $semanasCobertura semanas',
+                style: TextStyle(color: blanco70, fontWeight: FontWeight.w700),
               ),
-              Text(formatoPesos(costo), style: tema.textTheme.labelLarge),
             ],
           ),
-          if (proveedor?.telefono != null)
-            Text(
-              proveedor!.telefono!,
-              style: tema.textTheme.bodySmall,
+          const SizedBox(height: 10),
+          Text(
+            productos == 0
+                ? 'Nada por pedir'
+                : productos == 1
+                ? '1 producto por pedir'
+                : '$productos productos por pedir',
+            style: tema.textTheme.headlineSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
             ),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton.icon(
-                onPressed: onCompartir,
-                icon: const Icon(Icons.chat_outlined, size: 18),
-                label: const Text('Enviar pedido'),
-              ),
-              TextButton.icon(
-                onPressed: onComprar,
-                icon: const Icon(Icons.add_shopping_cart, size: 18),
-                label: const Text('Registrar como compra'),
-              ),
+          ),
+          if (productos > 0)
+            Text(
+              'Costo estimado ${formatoPesos(costo)}',
+              style: TextStyle(color: blanco70, fontWeight: FontWeight.w600),
+            ),
+          if (agotados > 0 || porAgotarse > 0) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (agotados > 0)
+                  _ChipBlanco(
+                    icono: Icons.remove_shopping_cart_rounded,
+                    texto: agotados == 1 ? '1 agotado' : '$agotados agotados',
+                  ),
+                if (porAgotarse > 0)
+                  _ChipBlanco(
+                    icono: Icons.trending_down_rounded,
+                    texto: '$porAgotarse por agotarse',
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ChipBlanco extends StatelessWidget {
+  const _ChipBlanco({required this.icono, required this.texto});
+
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 14, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(
+            texto,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Ajustes extends StatelessWidget {
+  const _Ajustes({
+    required this.cobertura,
+    required this.historial,
+    required this.onCobertura,
+    required this.onHistorial,
+  });
+
+  final int cobertura;
+  final int historial;
+  final ValueChanged<int> onCobertura;
+  final ValueChanged<int> onHistorial;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    Widget etiqueta(String texto) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        texto,
+        style: tema.textTheme.labelLarge?.copyWith(
+          color: tema.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colores70zo.superficieMedia,
+        borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          etiqueta('Comprar para'),
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1 semana')),
+              ButtonSegment(value: 2, label: Text('2 semanas')),
             ],
+            selected: {cobertura},
+            onSelectionChanged: (s) {
+              HapticFeedback.selectionClick();
+              onCobertura(s.first);
+            },
+          ),
+          const SizedBox(height: 14),
+          etiqueta('Según lo vendido en las últimas'),
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 2, label: Text('2 sem')),
+              ButtonSegment(value: 4, label: Text('4 sem')),
+              ButtonSegment(value: 8, label: Text('8 sem')),
+            ],
+            selected: {historial},
+            onSelectionChanged: (s) {
+              HapticFeedback.selectionClick();
+              onHistorial(s.first);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Nota extends StatelessWidget {
+  const _Nota({
+    required this.icono,
+    required this.color,
+    required this.texto,
+  });
+
+  final IconData icono;
+  final Color color;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icono, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(texto)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SinPedido extends StatelessWidget {
+  const _SinPedido();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colores70zo.verde.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.inventory_rounded,
+              size: 40,
+              color: Colores70zo.verde,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('No hace falta pedir nada', style: tema.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'El stock alcanza para lo que se vende y nada está por debajo '
+                'del mínimo.',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Proveedor con sus productos
+// ---------------------------------------------------------------------------
+
+class _TarjetaProveedor extends StatelessWidget {
+  const _TarjetaProveedor({
+    required this.proveedor,
+    required this.items,
+    required this.costo,
+    required this.unidades,
+    required this.quitado,
+    required this.onIncluir,
+    required this.onSumar,
+    required this.onEscribir,
+    required this.onEnviar,
+    required this.onComprar,
+  });
+
+  final Proveedor? proveedor;
+  final List<ItemPedido> items;
+  final int costo;
+  final int Function(ItemPedido) unidades;
+  final bool Function(ItemPedido) quitado;
+  final void Function(ItemPedido, bool) onIncluir;
+  final void Function(ItemPedido, int) onSumar;
+  final void Function(ItemPedido) onEscribir;
+  final VoidCallback onEnviar;
+  final VoidCallback onComprar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final nombre = proveedor?.nombre ?? 'Sin proveedor';
+    final inicial = proveedor == null || nombre.trim().isEmpty
+        ? null
+        : nombre.trim()[0].toUpperCase();
+    final telefono = proveedor?.telefono;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      decoration: BoxDecoration(
+        color: Colores70zo.superficieMedia,
+        borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: Colores70zo.azul.withValues(alpha: 0.18),
+                  foregroundColor: Colores70zo.azul,
+                  child: inicial == null
+                      ? const Icon(Icons.help_outline_rounded)
+                      : Text(
+                    inicial,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.titleMedium,
+                      ),
+                      Text(
+                        proveedor == null
+                            ? 'Nunca se les ha comprado'
+                            : telefono ?? 'Sin teléfono',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatoPesos(costo),
+                      style: tema.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      items.length == 1
+                          ? '1 producto'
+                          : '${items.length} productos',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          for (final p in items)
+            _FilaPedido(
+              pedido: p,
+              unidades: unidades(p),
+              quitado: quitado(p),
+              onIncluir: (v) => onIncluir(p, v),
+              onMenos: () => onSumar(p, -1),
+              onMas: () => onSumar(p, 1),
+              onEscribir: () => onEscribir(p),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: onEnviar,
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Enviar pedido'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onComprar,
+                    icon: const Icon(Icons.add_shopping_cart, size: 18),
+                    label: const Text('Ya llegó'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -445,15 +715,19 @@ class _FilaPedido extends StatelessWidget {
     required this.pedido,
     required this.unidades,
     required this.quitado,
-    required this.onTap,
     required this.onIncluir,
+    required this.onMenos,
+    required this.onMas,
+    required this.onEscribir,
   });
 
   final ItemPedido pedido;
   final int unidades;
   final bool quitado;
-  final VoidCallback onTap;
   final ValueChanged<bool> onIncluir;
+  final VoidCallback onMenos;
+  final VoidCallback onMas;
+  final VoidCallback onEscribir;
 
   @override
   Widget build(BuildContext context) {
@@ -461,41 +735,342 @@ class _FilaPedido extends StatelessWidget {
     final item = pedido.item;
     final producto = item.producto;
     final porCaja = producto.unidadesPorCaja;
-    final apagado = quitado ? tema.disabledColor : null;
+    final apagado = quitado || unidades == 0;
+    final colorTexto = apagado ? tema.disabledColor : null;
 
-    return ListTile(
-      onTap: onTap,
-      leading: Checkbox(
-        value: !quitado,
-        onChanged: (v) => onIncluir(v ?? false),
-      ),
-      title: Text(
-        producto.presentacion.isEmpty
-            ? producto.nombre
-            : '${producto.nombre} · ${producto.presentacion}',
-        style: TextStyle(color: apagado),
-      ),
-      subtitle: Text(
-        'Stock ${item.stock} · consumo '
-        '${formatoPromedio(pedido.sugerencia.promedioSemanal)}/sem · '
-        'mín ${producto.stockMinimo}',
-        style: TextStyle(color: apagado),
-      ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            describirUnidades(unidades, porCaja),
-            style: tema.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: apagado ?? tema.colorScheme.primary,
+    final (textoMotivo, colorMotivo) = switch (pedido.motivo) {
+      MotivoPedido.agotado => ('Agotado', Colores70zo.rojo),
+      MotivoPedido.bajo => ('Por agotarse', Colores70zo.naranja),
+      MotivoPedido.noAlcanza => ('No alcanza', Colores70zo.azul),
+    };
+
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: apagado ? 0.55 : 1,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+        child: Row(
+          children: [
+            Checkbox(
+              value: !quitado,
+              onChanged: (v) => onIncluir(v ?? false),
             ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    producto.presentacion.isEmpty
+                        ? producto.nombre
+                        : '${producto.nombre} · ${producto.presentacion}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      color: colorTexto,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorMotivo.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          textoMotivo,
+                          style: TextStyle(
+                            color: colorMotivo,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Hay ${item.stock} · se usan '
+                            '${formatoPromedio(pedido.sugerencia.promedioSemanal)}'
+                            '/sem',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _BotonRedondo(
+                      icono: Icons.remove_rounded,
+                      onTap: unidades > 0 ? onMenos : null,
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: onEscribir,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 64),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 6,
+                          ),
+                          child: Text(
+                            describirUnidades(unidades, porCaja),
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.labelLarge?.copyWith(
+                              color: apagado
+                                  ? tema.disabledColor
+                                  : Colores70zo.acento,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _BotonRedondo(icono: Icons.add_rounded, onTap: onMas),
+                  ],
+                ),
+                Text(
+                  formatoPesos(unidades * producto.costoUnitario),
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BotonRedondo extends StatelessWidget {
+  const _BotonRedondo({required this.icono, required this.onTap});
+
+  final IconData icono;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final activo = onTap != null;
+    return Material(
+      color: activo
+          ? Colores70zo.superficieAlta
+          : Colores70zo.superficieAlta.withValues(alpha: 0.4),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(
+            icono,
+            size: 18,
+            color: activo
+                ? Colores70zo.texto
+                : Colores70zo.textoSecundario.withValues(alpha: 0.5),
           ),
-          Text(
-            formatoPesos(unidades * producto.costoUnitario),
-            style: tema.textTheme.bodySmall?.copyWith(color: apagado),
+        ),
+      ),
+    );
+  }
+}
+
+/// Los 5 productos que más se vendieron en las semanas elegidas.
+class _MasVendidos extends StatelessWidget {
+  const _MasVendidos({
+    required this.productos,
+    required this.datos,
+    required this.semanasHistorial,
+    required this.enPedido,
+  });
+
+  final List<ProductoConStock> productos;
+  final DatosPedido datos;
+  final int semanasHistorial;
+
+  /// Productos que ya van en el pedido.
+  final Set<String> enPedido;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final porId = {for (final p in productos) p.producto.id: p};
+    final ranking = datos.consumos.entries
+        .where((e) => e.value.vendido > 0 && porId.containsKey(e.key))
+        .toList()
+      ..sort((a, b) => b.value.vendido.compareTo(a.value.vendido));
+    if (ranking.isEmpty) return const SizedBox.shrink();
+
+    final semanas = semanasConDatos(
+      desde: datos.desde,
+      hasta: datos.hasta,
+      primerDato: datos.primerDato,
+    );
+    final top = ranking.take(5).toList();
+    final maximo = top.first.value.vendido;
+    const medallas = [
+      Color(0xFFFFC94D),
+      Color(0xFFC9CED6),
+      Color(0xFFD08A4E),
+    ];
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      decoration: BoxDecoration(
+        color: Colores70zo.superficieMedia,
+        borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                color: Colores70zo.acento,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Lo más vendido', style: tema.textTheme.titleMedium),
+              ),
+              Text(
+                'Últimas $semanasHistorial sem',
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < top.length; i++)
+            Builder(
+              builder: (context) {
+                final item = porId[top[i].key]!;
+                final producto = item.producto;
+                final vendido = top[i].value.vendido;
+                final colorStock = switch (item.estado) {
+                  EstadoStock.agotado => Colores70zo.rojo,
+                  EstadoStock.bajo => Colores70zo.naranja,
+                  EstadoStock.normal => Colores70zo.verde,
+                };
+                final pedido = enPedido.contains(producto.id);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < 3
+                              ? medallas[i].withValues(alpha: 0.2)
+                              : Colores70zo.superficieAlta,
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: i < 3
+                                ? medallas[i]
+                                : Colores70zo.textoSecundario,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    producto.presentacion.isEmpty
+                                        ? producto.nombre
+                                        : '${producto.nombre} · '
+                                        '${producto.presentacion}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '$vendido und',
+                                  style: const TextStyle(
+                                    color: Colores70zo.acento,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: vendido / maximo,
+                                minHeight: 5,
+                                color: i < 3 ? medallas[i] : Colores70zo.acento,
+                                backgroundColor: Colores70zo.superficieAlta,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '${formatoPromedio(vendido / semanas)}/sem',
+                                  style: tema.textTheme.bodySmall?.copyWith(
+                                    color: tema.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  'Hay ${item.stock}',
+                                  style: tema.textTheme.bodySmall?.copyWith(
+                                    color: colorStock,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (pedido)
+                                  Text(
+                                    '· En el pedido',
+                                    style: tema.textTheme.bodySmall?.copyWith(
+                                      color: Colores70zo.azul,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

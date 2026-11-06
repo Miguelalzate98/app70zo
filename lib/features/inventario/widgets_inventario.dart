@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/tema.dart';
 import 'calculos.dart';
 
 /// Colores del estado del stock, legibles sobre el fondo oscuro.
@@ -7,16 +8,16 @@ Color colorEstado(BuildContext context, EstadoStock estado) {
   final esquema = Theme.of(context).colorScheme;
   return switch (estado) {
     EstadoStock.agotado => esquema.error,
-    EstadoStock.bajo => const Color(0xFFFFB020),
-    EstadoStock.normal => const Color(0xFF4ADE80),
+    EstadoStock.bajo => Colores70zo.naranja,
+    EstadoStock.normal => Colores70zo.verde,
   };
 }
 
 String etiquetaEstado(EstadoStock estado) => switch (estado) {
-      EstadoStock.agotado => 'Agotado',
-      EstadoStock.bajo => 'Por agotarse',
-      EstadoStock.normal => 'Disponible',
-    };
+  EstadoStock.agotado => 'Agotado',
+  EstadoStock.bajo => 'Por agotarse',
+  EstadoStock.normal => 'Disponible',
+};
 
 /// Etiqueta pequeña con el estado del stock.
 class InsigniaEstado extends StatelessWidget {

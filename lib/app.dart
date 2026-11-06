@@ -4,12 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/router.dart';
 import 'core/theme/tema.dart';
-import 'features/acceso/acceso_providers.dart';
-import 'features/sincronizacion/sincronizacion_providers.dart';
-
-/// Si la app queda en segundo plano más de este tiempo, al volver pide
-/// el PIN otra vez. Protege el celular que se queda en la barra.
-const tiempoBloqueoAutomatico = Duration(minutes: 2);
+import 'features/avisos/servicio_avisos.dart';
+import 'features/cuenta/bloqueo.dart';
+import 'features/cuenta/cuenta_providers.dart';
+import 'features/respaldo/respaldo_providers.dart';
 
 class App70zo extends ConsumerStatefulWidget {
   const App70zo({super.key});
@@ -20,32 +18,39 @@ class App70zo extends ConsumerStatefulWidget {
 
 class _App70zoState extends ConsumerState<App70zo> {
   late final AppLifecycleListener _ciclo;
-  DateTime? _enSegundoPlanDesde;
 
   @override
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(
-      onHide: () => _enSegundoPlanDesde = DateTime.now(),
+      // Al salir de la app, lo que falte se sube a Google Drive.
+      onHide: () => ref.read(nubeProvider.notifier).subirSiHayCambios(),
       onShow: _alVolver,
     );
-    // Conecta con Supabase si este celular ya está vinculado.
-    Future.microtask(
-      () => ref.read(sincronizacionProvider.notifier).iniciar(),
-    );
+    // Abre la cuenta de Google guardada (si la hay).
+    Future.microtask(() => ref.read(cuentaProvider.future));
+    // Pide permiso para los avisos de "no se ha cerrado la noche".
+    Future.delayed(const Duration(seconds: 2), () async {
+      try {
+        final preferencias = await ref.read(preferenciasAvisosProvider.future);
+        if (preferencias.activos) {
+          await ref.read(servicioAvisosProvider).pedirPermiso();
+        }
+      } catch (_) {}
+    });
+    // Respaldo automático diario en el celular (si falla, no pasa nada).
+    Future.delayed(const Duration(seconds: 5), () async {
+      try {
+        await ref.read(servicioRespaldoProvider).respaldoAutomaticoSiToca();
+      } catch (_) {}
+    });
   }
 
   void _alVolver() {
-    ref.read(sincronizacionProvider.notifier).sincronizar();
-    final desde = _enSegundoPlanDesde;
-    _enSegundoPlanDesde = null;
-    if (desde == null) return;
-
-    final ausencia = DateTime.now().difference(desde);
-    if (ausencia >= tiempoBloqueoAutomatico &&
-        ref.read(sesionProvider) != null) {
-      ref.read(sesionProvider.notifier).cerrar(automatica: true);
-    }
+    // Vuelve a programar los avisos (pudo pasar la noche).
+    ref.invalidate(programadorAvisosProvider);
+    // Si algo quedó sin subir (por ejemplo, no había internet), lo intenta.
+    ref.read(nubeProvider.notifier).subirSiHayCambios();
   }
 
   @override
@@ -57,6 +62,10 @@ class _App70zoState extends ConsumerState<App70zo> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
+    // Mantiene programados los avisos de cierre de la noche.
+    ref.watch(programadorAvisosProvider);
+    // Mantiene activo el guardado automático en Google Drive.
+    ref.listen(nubeProvider, (anterior, siguiente) {});
     final tema = construirTema();
 
     return MaterialApp.router(
@@ -69,6 +78,20 @@ class _App70zoState extends ConsumerState<App70zo> {
       supportedLocales: const [Locale('es', 'CO'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
+      // Letra del celular muy grande o muy pequeña: se limita para que
+      // ninguna pantalla se desarme. Encima va la huella o el rostro.
+      builder: (context, child) {
+        final medidas = MediaQuery.of(context);
+        return MediaQuery(
+          data: medidas.copyWith(
+            textScaler: medidas.textScaler.clamp(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.2,
+            ),
+          ),
+          child: ConBloqueo(child: child ?? const SizedBox()),
+        );
+      },
     );
   }
 }

@@ -59,13 +59,37 @@ void main() {
     );
   });
 
+  group('fechaDeJornada con corte a las 4:00 p. m.', () {
+    // 27 de octubre de 2026 es martes; el 28, miércoles.
+    test('el miércoles a la 1:00 p. m. sigue siendo la noche del martes', () {
+      expect(
+        fechaDeJornada(DateTime(2026, 10, 28, 13), horaCorte: 16),
+        DateTime(2026, 10, 27),
+      );
+    });
+
+    test('el miércoles a las 4:00 p. m. empieza la noche del miércoles', () {
+      expect(
+        fechaDeJornada(DateTime(2026, 10, 28, 16), horaCorte: 16),
+        DateTime(2026, 10, 28),
+      );
+    });
+
+    test('el jueves a las 3:00 a. m. es la noche del miércoles', () {
+      expect(
+        fechaDeJornada(DateTime(2026, 10, 29, 3), horaCorte: 16),
+        DateTime(2026, 10, 28),
+      );
+    });
+  });
+
   test('rechaza horas de corte fuera de rango', () {
     expect(
-      () => fechaDeJornada(DateTime(2026, 10, 24), horaCorte: 13),
+          () => fechaDeJornada(DateTime(2026, 10, 24), horaCorte: 17),
       throwsRangeError,
     );
     expect(
-      () => fechaDeJornada(DateTime(2026, 10, 24), horaCorte: -1),
+          () => fechaDeJornada(DateTime(2026, 10, 24), horaCorte: -1),
       throwsRangeError,
     );
   });
@@ -81,5 +105,6 @@ void main() {
     expect(etiquetaHora(6), '6:00 a. m.');
     expect(etiquetaHora(0), '12:00 a. m. (medianoche)');
     expect(etiquetaHora(12), '12:00 p. m. (mediodía)');
+    expect(etiquetaHora(16), '4:00 p. m.');
   });
 }

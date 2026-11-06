@@ -4,10 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/acceso/acceso_providers.dart';
 import '../../features/acceso/pantalla_acceso.dart';
-import '../../features/acceso/pantalla_usuarios.dart';
 import '../../features/acceso/rol.dart';
 import '../../features/ajustes/pantalla_ajustes.dart';
-import '../../features/bitacora/pantalla_bitacora.dart';
 import '../../features/cierre/pantalla_cierre.dart';
 import '../../features/cierre/pantalla_detalle_cierre.dart';
 import '../../features/cierre/pantalla_nuevo_cierre.dart';
@@ -21,11 +19,10 @@ import '../../features/inventario/pantalla_categorias.dart';
 import '../../features/inventario/pantalla_conteo.dart';
 import '../../features/inventario/pantalla_formulario_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
-import '../../features/inventario/pantalla_producto.dart';
 import '../../features/mas/pantalla_mas.dart';
 import '../../features/pedido/pantalla_pedido.dart';
 import '../../features/reportes/pantalla_reportes.dart';
-import '../../features/sincronizacion/pantalla_sincronizacion.dart';
+import '../../features/respaldo/pantalla_respaldo.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
 import '../../features/salidas/pantalla_nueva_salida.dart';
 import '../../features/salidas/pantalla_salidas.dart';
@@ -33,12 +30,11 @@ import 'esqueleto_app.dart';
 
 /// Rutas que solo puede abrir un administrador.
 const _rutasSoloAdmin = [
-  '/mas/usuarios',
   '/mas/ajustes',
-  '/mas/bitacora',
   '/mas/reportes',
-  '/mas/sincronizacion',
+  '/mas/respaldo',
   '/inventario/nuevo',
+  '/inventario/editar',
   '/inventario/categorias',
   '/inventario/conteo',
   '/inventario/compras',
@@ -95,7 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'nuevo',
                     builder: (context, state) =>
-                        const PantallaFormularioProducto(),
+                    const PantallaFormularioProducto(),
                   ),
                   GoRoute(
                     path: 'categorias',
@@ -112,7 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'nueva',
                         builder: (context, state) =>
-                            const PantallaNuevaSalida(),
+                        const PantallaNuevaSalida(),
                       ),
                       GoRoute(
                         path: ':salidaId',
@@ -154,19 +150,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
-                    path: 'producto/:id',
-                    builder: (context, state) => PantallaProducto(
-                      productoId: state.pathParameters['id']!,
+                    path: 'editar/:id',
+                    builder: (context, state) => PantallaFormularioProducto(
+                      productoId: state.pathParameters['id'],
                     ),
-                    routes: [
-                      GoRoute(
-                        path: 'editar',
-                        builder: (context, state) =>
-                            PantallaFormularioProducto(
-                          productoId: state.pathParameters['id'],
-                        ),
-                      ),
-                    ],
+                  ),
+                  // La ficha con historial ya no se usa: vuelve al inventario.
+                  GoRoute(
+                    path: 'producto/:id',
+                    redirect: (context, state) => '/inventario',
                   ),
                 ],
               ),
@@ -199,25 +191,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const PantallaMas(),
                 routes: [
                   GoRoute(
-                    path: 'sincronizacion',
-                    builder: (context, state) =>
-                        const PantallaSincronizacion(),
+                    path: 'respaldo',
+                    builder: (context, state) => const PantallaRespaldo(),
                   ),
                   GoRoute(
                     path: 'reportes',
                     builder: (context, state) => const PantallaReportes(),
                   ),
                   GoRoute(
-                    path: 'usuarios',
-                    builder: (context, state) => const PantallaUsuarios(),
-                  ),
-                  GoRoute(
                     path: 'ajustes',
                     builder: (context, state) => const PantallaAjustes(),
-                  ),
-                  GoRoute(
-                    path: 'bitacora',
-                    builder: (context, state) => const PantallaBitacora(),
                   ),
                 ],
               ),

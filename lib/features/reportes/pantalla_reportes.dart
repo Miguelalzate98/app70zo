@@ -1,21 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../ajustes/ajustes_providers.dart';
-import '../cierre/calculos_cierre.dart';
-import '../cierre/widgets_cierre.dart';
 import '../inventario/calculos.dart';
-import '../inventario/widgets_inventario.dart';
-import '../salidas/widgets_salidas.dart';
 import 'exportar_reporte.dart';
 import 'reporte.dart';
 import 'reportes_providers.dart';
 
-/// Reportes por periodo. Solo administrador.
+const _verde = Colores70zo.verde;
+const _naranja = Colores70zo.naranja;
+const _azul = Colores70zo.azul;
+const _morado = Colores70zo.morado;
+const _oro = Color(0xFFFFC233);
+const _plata = Color(0xFFC0C7D1);
+const _bronce = Color(0xFFD08A4E);
+
+const _coloresCategoria = [
+  Colores70zo.morado,
+  Colores70zo.azul,
+  Colores70zo.acento,
+  Colores70zo.verde,
+  Colores70zo.naranja,
+  Color(0xFFF06292),
+  Color(0xFFFFD54F),
+  Color(0xFF80CBC4),
+];
+
+/// Reportes por periodo: ventas, ganancia, compras y lo que se debe.
+/// Solo administrador.
 class PantallaReportes extends ConsumerStatefulWidget {
   const PantallaReportes({super.key});
 
@@ -48,13 +67,36 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
     setState(() {
       _tipo = TipoPeriodo.personalizado;
       _personalizado = (
-        desde: DateTime(rango.start.year, rango.start.month, rango.start.day),
-        hasta: DateTime(rango.end.year, rango.end.month, rango.end.day),
+      desde: DateTime(rango.start.year, rango.start.month, rango.start.day),
+      hasta: DateTime(rango.end.year, rango.end.month, rango.end.day),
       );
     });
   }
 
-  Future<void> _exportar(String formato, Reporte reporte) async {
+  Future<void> _exportar(Reporte reporte) async {
+    final formato = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (contexto) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Compartir en PDF'),
+              onTap: () => Navigator.of(contexto).pop('pdf'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Compartir en Excel'),
+              onTap: () => Navigator.of(contexto).pop('excel'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (formato == null || !mounted) return;
     final discoteca =
         ref.read(configuracionProvider).value?.nombreDiscoteca ?? '70zo';
     final mensajero = ScaffoldMessenger.of(context);
@@ -73,11 +115,12 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
     final configuracion = ref.watch(configuracionProvider).value;
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final jornadaActual = fechaDeJornada(
       ahora,
-      horaCorte: configuracion?.horaCorteJornada ?? 6,
+      horaCorte: configuracion?.horaCorteJornada ?? 16,
     );
     final periodo = _periodo(jornadaActual);
     final reporte = ref.watch(reporteProvider(periodo));
@@ -86,38 +129,22 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
       appBar: AppBar(
         title: const Text('Reportes'),
         actions: [
-          if (reporte.value != null)
-            PopupMenuButton<String>(
-              tooltip: 'Exportar',
+          if (reporte.value != null && !reporte.value!.vacio)
+            IconButton(
+              tooltip: 'Compartir',
               icon: const Icon(Icons.ios_share),
-              onSelected: (formato) => _exportar(formato, reporte.value!),
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'pdf',
-                  child: ListTile(
-                    leading: Icon(Icons.picture_as_pdf_outlined),
-                    title: Text('Exportar PDF'),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'excel',
-                  child: ListTile(
-                    leading: Icon(Icons.table_chart_outlined),
-                    title: Text('Exportar Excel'),
-                  ),
-                ),
-              ],
+              onPressed: () => _exportar(reporte.value!),
             ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(reporteProvider(periodo).future),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.only(bottom: 40),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: [
                   for (final tipo in TipoPeriodo.values)
@@ -130,6 +157,7 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
                             : null,
                         selected: _tipo == tipo,
                         onSelected: (_) {
+                          HapticFeedback.selectionClick();
                           if (tipo == TipoPeriodo.personalizado) {
                             _elegirFechas(jornadaActual);
                           } else {
@@ -142,36 +170,37 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: Text(
                 'Noches del ${textoPeriodo(periodo)}',
-                style: Theme.of(context).textTheme.titleMedium,
+                style: tema.textTheme.bodyMedium
+                    ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
               ),
             ),
-            reporte.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(48),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text('No se pudo generar el reporte: $error'),
-              ),
-              data: (r) => r.vacio
-                  ? const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text(
-                        'No hay cierres, compras ni salidas en estas fechas.',
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  : _Contenido(
-                      reporte: r,
-                      todosLosProductos: _todosLosProductos,
-                      onVerTodos: () => setState(
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: reporte.when(
+                loading: () => const Padding(
+                  key: ValueKey('cargando'),
+                  padding: EdgeInsets.all(48),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (error, _) => Padding(
+                  key: const ValueKey('error'),
+                  padding: const EdgeInsets.all(32),
+                  child: Text('No se pudo generar el reporte: $error'),
+                ),
+                data: (r) => r.vacio
+                    ? const _Vacio(key: ValueKey('vacio'))
+                    : _Contenido(
+                  key: ValueKey(periodo),
+                  reporte: r,
+                  todosLosProductos: _todosLosProductos,
+                  onVerTodos: () => setState(
                         () => _todosLosProductos = !_todosLosProductos,
-                      ),
-                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -180,8 +209,31 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
   }
 }
 
+class _Vacio extends StatelessWidget {
+  const _Vacio({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(40),
+      child: Column(
+        children: [
+          Icon(Icons.insights_outlined, size: 56, color: tema.disabledColor),
+          const SizedBox(height: 12),
+          const Text(
+            'No hay noches cerradas ni compras en estas fechas.',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Contenido extends StatelessWidget {
   const _Contenido({
+    super.key,
     required this.reporte,
     required this.todosLosProductos,
     required this.onVerTodos,
@@ -193,15 +245,11 @@ class _Contenido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     final r = reporte.resumen;
-    final diferenciaNeta = r.recaudado - r.ventas;
-    final margen = reporte.margen;
     final productos = todosLosProductos
         ? reporte.productos
         : reporte.productos.take(10).toList();
-    final totalMetodos =
-        reporte.metodos.values.fold<int>(0, (s, v) => s + v);
+    final totalMetodos = reporte.metodos.values.fold<int>(0, (s, v) => s + v);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -209,100 +257,61 @@ class _Contenido extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(
-                spacing: 32,
-                runSpacing: 16,
-                children: [
-                  Cifra(valor: formatoPesos(r.ventas), etiqueta: 'Ventas'),
-                  Cifra(
-                    valor: formatoPesos(r.recaudado),
-                    etiqueta: 'Recaudado',
+          _Aparecer(
+            orden: 0,
+            child: _TarjetaVentas(reporte: reporte),
+          ),
+          const SizedBox(height: 12),
+          _Aparecer(
+            orden: 1,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _Mini(
+                    titulo: 'Compraste',
+                    valor: reporte.totalCompras,
+                    icono: Icons.local_shipping_outlined,
+                    color: _azul,
                   ),
-                  Cifra(
-                    valor: textoDiferencia(diferenciaNeta),
-                    etiqueta: 'Diferencia neta',
-                    color: colorCaja(context, estadoCaja(diferenciaNeta)),
-                  ),
-                  Cifra(
-                    valor: formatoPesos(r.ganancia),
-                    etiqueta: margen == null
-                        ? 'Ganancia bruta'
-                        : 'Ganancia bruta (${formatoPorcentaje(margen)})',
-                  ),
-                  Cifra(
-                    valor: separarMiles(r.unidades),
-                    etiqueta: 'Unidades en ${r.noches} noches',
-                  ),
-                  Cifra(
-                    valor: formatoPesos(r.faltanteTotal),
-                    etiqueta: r.nochesConFaltante == 0
-                        ? 'Sin faltantes'
-                        : 'Faltantes en ${r.nochesConFaltante} noches',
-                    color: r.faltanteTotal > 0
-                        ? colorCaja(context, EstadoCaja.faltante)
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Mini(
+                    titulo: 'Debes de esas compras',
+                    valor: reporte.deudaCompras,
+                    icono: Icons.schedule_rounded,
+                    color: reporte.deudaCompras > 0 ? _naranja : _verde,
+                    onTap: reporte.deudaCompras > 0
+                        ? () => context.go('/inventario/compras')
                         : null,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          if (reporte.noches.isNotEmpty) ...[
-            const EncabezadoGrupo('Ventas por noche'),
-            for (final c in reporte.noches)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                onTap: () => context.go('/cierre/${c.id}'),
-                title: Text(formatoFechaCorta(c.jornada)),
-                subtitle: Text(
-                  '${c.unidadesVendidas} und · '
-                  'recaudado ${formatoPesos(c.recaudado)}',
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatoPesos(c.ventasEsperadas),
-                      style: tema.textTheme.titleSmall,
-                    ),
-                    InsigniaCaja(diferencia: c.diferencia),
-                  ],
-                ),
+          if (r.ventas > 0 || reporte.totalCompras > 0) ...[
+            const SizedBox(height: 12),
+            _Aparecer(
+              orden: 2,
+              child: _VentasVsCompras(
+                ventas: r.ventas,
+                compras: reporte.totalCompras,
               ),
+            ),
           ],
-          if (reporte.metodos.isNotEmpty) ...[
-            const EncabezadoGrupo('Recaudo por método de pago'),
-            for (final m in reporte.metodos.entries)
-              FilaValor(
-                totalMetodos == 0
-                    ? m.key
-                    : '${m.key} (${formatoPorcentaje(m.value / totalMetodos)})',
-                formatoPesos(m.value),
-              ),
+          if (reporte.noches.isNotEmpty) ...[
+            const _Titulo('Venta de cada noche', Icons.bar_chart_rounded),
+            _Aparecer(orden: 3, child: _GraficaNoches(reporte: reporte)),
           ],
           if (reporte.productos.isNotEmpty) ...[
-            const EncabezadoGrupo('Productos más vendidos'),
-            for (var i = 0; i < productos.length; i++)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: tema.colorScheme.surfaceContainerHighest,
-                  child: Text(
-                    '${i + 1}',
-                    style: tema.textTheme.labelSmall,
-                  ),
-                ),
-                title: Text(productos[i].nombre),
-                subtitle: Text(
-                  '${productos[i].unidades} und · '
-                  'ganancia ${formatoPesos(productos[i].ganancia)}',
-                ),
-                trailing: Text(formatoPesos(productos[i].ventas)),
-              ),
+            const _Titulo('Lo que más se vendió', Icons.emoji_events_outlined),
+            _Aparecer(
+              orden: 4,
+              child: _Podio(productos: reporte.productos.take(3).toList()),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 3; i < productos.length; i++)
+              _FilaProducto(puesto: i + 1, producto: productos[i]),
             if (reporte.productos.length > 10)
               TextButton(
                 onPressed: onVerTodos,
@@ -312,76 +321,98 @@ class _Contenido extends StatelessWidget {
                       : 'Ver los ${reporte.productos.length} productos',
                 ),
               ),
-            const EncabezadoGrupo('Ventas por categoría'),
-            for (final c in reporte.categorias)
-              _BarraCategoria(
-                categoria: c,
-                maximo: reporte.categorias.first.ventas,
-              ),
+            const _Titulo('Ventas por categoría', Icons.donut_large_rounded),
+            _Categorias(categorias: reporte.categorias, total: r.ventas),
           ],
           if (reporte.proveedores.isNotEmpty) ...[
-            const EncabezadoGrupo('Compras por proveedor'),
-            for (final p in reporte.proveedores)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(p.nombre),
-                subtitle: Text(
-                  [
-                    '${p.cantidad} ${p.cantidad == 1 ? 'compra' : 'compras'}',
-                    if (p.devoluciones > 0)
-                      'devoluciones ${formatoPesos(p.devoluciones)}',
-                  ].join(' · '),
-                ),
-                trailing: Text(formatoPesos(p.neto)),
-              ),
-            FilaValor(
-              'Total compras netas',
-              formatoPesos(reporte.totalCompras),
-              destacado: true,
-            ),
+            const _Titulo('Compras por proveedor', Icons.storefront_outlined),
+            for (final p in reporte.proveedores) _FilaProveedor(proveedor: p),
           ],
-          const EncabezadoGrupo('Pérdidas'),
-          if (reporte.perdidas.isEmpty)
-            const Text('Sin salidas sin venta en estas fechas.')
-          else ...[
-            for (final p in reporte.perdidas)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(iconoSalida(p.tipo)),
-                title: Text(p.tipo.etiqueta),
-                subtitle: Text(
-                  '${p.registros} registros · ${p.unidades} und · '
-                  'se dejaron de vender ${formatoPesos(p.venta)}',
-                ),
-                trailing: Text(formatoPesos(p.costo)),
+          if (reporte.metodos.isNotEmpty && totalMetodos > 0) ...[
+            const _Titulo('Dinero recibido', Icons.payments_outlined),
+            for (final m in reporte.metodos.entries)
+              _FilaSimple(
+                m.key,
+                '${formatoPesos(m.value)} · '
+                    '${formatoPorcentaje(m.value / totalMetodos)}',
               ),
-            FilaValor(
-              'Costo total de las salidas',
-              formatoPesos(reporte.costoPerdidas),
-              destacado: true,
-            ),
           ],
-          const SizedBox(height: 8),
-          FilaValor(
-            'Faltantes de inventario en conteos',
-            '${reporte.diferencias.unidadesFaltantes} und · '
-                '${formatoPesos(reporte.diferencias.valorFaltante)}',
-            color: reporte.diferencias.unidadesFaltantes > 0
-                ? colorCaja(context, EstadoCaja.faltante)
-                : null,
-          ),
-          FilaValor(
-            'Sobrantes de inventario en conteos',
-            '${reporte.diferencias.unidadesSobrantes} und · '
-                '${formatoPesos(reporte.diferencias.valorSobrante)}',
-          ),
-          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Piezas
+// ---------------------------------------------------------------------------
+
+/// Aparece deslizándose desde abajo, una tarjeta después de otra.
+class _Aparecer extends StatelessWidget {
+  const _Aparecer({required this.orden, required this.child});
+
+  final int orden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 350 + orden * 90),
+      curve: Curves.easeOutCubic,
+      builder: (context, valor, hijo) => Opacity(
+        opacity: valor,
+        child: Transform.translate(
+          offset: Offset(0, 24 * (1 - valor)),
+          child: hijo,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Número en pesos que sube desde 0.
+class _Pesos extends StatelessWidget {
+  const _Pesos(this.valor, {this.estilo});
+
+  final int valor;
+  final TextStyle? estilo;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: valor.toDouble()),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(formatoPesos(v.round()), style: estilo),
+      ),
+    );
+  }
+}
+
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto, this.icono);
+
+  final String texto;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 10),
+      child: Row(
+        children: [
+          Icon(icono, size: 20, color: tema.colorScheme.primary),
+          const SizedBox(width: 8),
           Text(
-            'Los faltantes de inventario son unidades que no aparecieron en '
-            'un conteo de inventario (no en el cierre). Si se repiten, '
-            'revisa compras sin registrar o salidas no reportadas.',
-            style: tema.textTheme.bodySmall
-                ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            texto,
+            style: tema.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ],
       ),
@@ -389,39 +420,791 @@ class _Contenido extends StatelessWidget {
   }
 }
 
-class _BarraCategoria extends StatelessWidget {
-  const _BarraCategoria({required this.categoria, required this.maximo});
+/// Tarjeta principal: cuánto se vendió y cuánto se ganó.
+class _TarjetaVentas extends StatelessWidget {
+  const _TarjetaVentas({required this.reporte});
 
-  final VentaCategoria categoria;
-  final int maximo;
+  final Reporte reporte;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final fraccion = maximo == 0 ? 0.0 : categoria.ventas / maximo;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    final r = reporte.resumen;
+    final margen = reporte.margen;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radios70zo.grande),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: Colores70zo.nocheAbierta,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _morado.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: Text(categoria.nombre)),
+              const Icon(Icons.nightlife, color: Colors.white),
+              const SizedBox(width: 8),
               Text(
-                '${categoria.unidades} und · ${formatoPesos(categoria.ventas)}',
-                style: tema.textTheme.bodySmall,
+                'Vendiste',
+                style: tema.textTheme.titleSmall?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: fraccion,
-              minHeight: 8,
-              backgroundColor: tema.colorScheme.surfaceContainerHighest,
+          _Pesos(
+            r.ventas,
+            estilo: tema.textTheme.displaySmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
             ),
           ),
+          Text(
+            r.noches == 0
+                ? 'Sin noches cerradas en estas fechas'
+                : '${separarMiles(r.unidades)} unidades en ${r.noches} '
+                '${r.noches == 1 ? 'noche' : 'noches'}',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+          ),
+          if (r.noches > 0) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _DatoBlanco(
+                    titulo: margen == null
+                        ? 'Ganancia'
+                        : 'Ganancia (${formatoPorcentaje(margen)})',
+                    valor: r.ganancia,
+                    icono: Icons.trending_up_rounded,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _DatoBlanco(
+                    titulo: 'Promedio por noche',
+                    valor: r.promedioVentas,
+                    icono: Icons.calendar_today_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DatoBlanco extends StatelessWidget {
+  const _DatoBlanco({
+    required this.titulo,
+    required this.valor,
+    required this.icono,
+  });
+
+  final String titulo;
+  final int valor;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 14, color: Colors.white),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  titulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _Pesos(
+            valor,
+            estilo: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Mini extends StatelessWidget {
+  const _Mini({
+    required this.titulo,
+    required this.valor,
+    required this.icono,
+    required this.color,
+    this.onTap,
+  });
+
+  final String titulo;
+  final int valor;
+  final IconData icono;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Material(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icono, size: 18, color: color),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      maxLines: 2,
+                      style: tema.textTheme.labelMedium?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    Icon(Icons.chevron_right, size: 18, color: color),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _Pesos(
+                valor,
+                estilo: tema.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dos barras: lo vendido y lo comprado en el periodo.
+class _VentasVsCompras extends StatelessWidget {
+  const _VentasVsCompras({required this.ventas, required this.compras});
+
+  final int ventas;
+  final int compras;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final maximo = ventas > compras ? ventas : compras;
+    final diferencia = ventas - compras;
+
+    Widget barra(String etiqueta, int valor, Color color) {
+      final fraccion = maximo == 0 ? 0.0 : valor / maximo;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 76,
+              child: Text(etiqueta, style: tema.textTheme.labelLarge),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, medidas) => Stack(
+                  children: [
+                    Container(
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: tema.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: fraccion),
+                      duration: const Duration(milliseconds: 800),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, f, _) => Container(
+                        height: 26,
+                        width: medidas.maxWidth * f,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: Text(
+                            formatoPesos(valor),
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ventas vs. compras',
+            style: tema.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          barra('Vendiste', ventas, _verde),
+          barra('Compraste', compras, _azul),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                diferencia >= 0
+                    ? Icons.arrow_upward_rounded
+                    : Icons.arrow_downward_rounded,
+                size: 18,
+                color: diferencia >= 0 ? _verde : _naranja,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  diferencia >= 0
+                      ? 'Vendiste ${formatoPesos(diferencia)} más de lo que '
+                      'compraste.'
+                      : 'Compraste ${formatoPesos(-diferencia)} más de lo que '
+                      'vendiste (mercancía que queda en inventario).',
+                  style: tema.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barras con la venta de cada noche. Tocar una abre su cierre.
+class _GraficaNoches extends StatelessWidget {
+  const _GraficaNoches({required this.reporte});
+
+  final Reporte reporte;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final noches = reporte.noches;
+    final maximo = noches.fold<int>(
+      0,
+          (m, c) => c.ventasEsperadas > m ? c.ventasEsperadas : m,
+    );
+    final mejor = noches.isEmpty
+        ? null
+        : noches.reduce((a, b) => b.ventasEsperadas > a.ventasEsperadas ? b : a);
+    const alto = 150.0;
+    final dia = DateFormat('EEE', 'es');
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (mejor != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 12),
+              child: Row(
+                children: [
+                  const Icon(Icons.star_rounded, color: _oro, size: 18),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Mejor noche: ${formatoFechaCorta(mejor.jornada)} · '
+                          '${formatoPesos(mejor.ventasEsperadas)}',
+                      style: tema.textTheme.labelLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < noches.length; i++)
+                  _Barra(
+                    alto: alto,
+                    fraccion: maximo == 0
+                        ? 0
+                        : noches[i].ventasEsperadas / maximo,
+                    valor: noches[i].ventasEsperadas,
+                    etiqueta: '${dia.format(noches[i].jornada)}\n'
+                        '${noches[i].jornada.day}',
+                    destacada: identical(noches[i], mejor),
+                    retraso: i,
+                    onTap: () => context.go('/cierre/${noches[i].id}'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Barra extends StatelessWidget {
+  const _Barra({
+    required this.alto,
+    required this.fraccion,
+    required this.valor,
+    required this.etiqueta,
+    required this.destacada,
+    required this.retraso,
+    required this.onTap,
+  });
+
+  final double alto;
+  final double fraccion;
+  final int valor;
+  final String etiqueta;
+  final bool destacada;
+  final int retraso;
+  final VoidCallback onTap;
+
+  String _corto(int v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)} M';
+    if (v >= 1000) return '${(v / 1000).round()} mil';
+    return '$v';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final color = destacada ? _oro : _morado;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: SizedBox(
+        width: 52,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _corto(valor),
+              style: tema.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: destacada ? _oro : null,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: alto,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: fraccion),
+                  duration: Duration(milliseconds: 600 + retraso * 60),
+                  curve: Curves.easeOutBack,
+                  builder: (context, f, _) => Container(
+                    width: 28,
+                    height: (alto * f).clamp(4.0, alto),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [color.withValues(alpha: 0.55), color],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              etiqueta,
+              textAlign: TextAlign.center,
+              style: tema.textTheme.labelSmall?.copyWith(
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Los tres productos más vendidos, con medalla.
+class _Podio extends StatelessWidget {
+  const _Podio({required this.productos});
+
+  final List<VentaProducto> productos;
+
+  @override
+  Widget build(BuildContext context) {
+    const medallas = [_oro, _plata, _bronce];
+    return Column(
+      children: [
+        for (var i = 0; i < productos.length; i++)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+              color: medallas[i].withValues(alpha: 0.12),
+              border: Border.all(color: medallas[i].withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: medallas[i],
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        productos[i].nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '${productos[i].unidades} vendidas · ganancia '
+                            '${formatoPesos(productos[i].ganancia)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  formatoPesos(productos[i].ventas),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: medallas[i],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FilaProducto extends StatelessWidget {
+  const _FilaProducto({required this.puesto, required this.producto});
+
+  final int puesto;
+  final VentaProducto producto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            child: Text(
+              '$puesto',
+              textAlign: TextAlign.center,
+              style: tema.textTheme.labelLarge
+                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  producto.nombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${producto.unidades} und · ganancia '
+                      '${formatoPesos(producto.ganancia)}',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            formatoPesos(producto.ventas),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barra apilada con el peso de cada categoría y la lista debajo.
+class _Categorias extends StatelessWidget {
+  const _Categorias({required this.categorias, required this.total});
+
+  final List<VentaCategoria> categorias;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final suma = categorias.fold<int>(0, (s, c) => s + c.ventas);
+    final base = suma == 0 ? 1 : suma;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              height: 18,
+              child: Row(
+                children: [
+                  for (var i = 0; i < categorias.length; i++)
+                    if (categorias[i].ventas > 0)
+                      Expanded(
+                        flex: _peso(categorias[i].ventas, base),
+                        child: Container(
+                          color: _coloresCategoria[
+                          i % _coloresCategoria.length],
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < categorias.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: _coloresCategoria[i % _coloresCategoria.length],
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(categorias[i].nombre)),
+                  Text(
+                    '${categorias[i].unidades} und · ',
+                    style: tema.textTheme.bodySmall,
+                  ),
+                  Text(
+                    formatoPesos(categorias[i].ventas),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(
+                    width: 48,
+                    child: Text(
+                      formatoPorcentaje(categorias[i].ventas / base),
+                      textAlign: TextAlign.end,
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+int _peso(int valor, int base) {
+  final peso = valor * 1000 ~/ base;
+  return peso < 1 ? 1 : peso;
+}
+
+class _FilaProveedor extends StatelessWidget {
+  const _FilaProveedor({required this.proveedor});
+
+  final CompraProveedor proveedor;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final p = proveedor;
+    final inicial = p.nombre.trim().isEmpty ? '?' : p.nombre.trim()[0];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: _azul.withValues(alpha: 0.2),
+            foregroundColor: _azul,
+            child: Text(
+              inicial.toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.nombre,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  [
+                    '${p.cantidad} ${p.cantidad == 1 ? 'factura' : 'facturas'}',
+                    if (p.devoluciones > 0)
+                      'devoluciones ${formatoPesos(p.devoluciones)}',
+                  ].join(' · '),
+                  style: tema.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: (p.debe > 0 ? _naranja : _verde)
+                        .withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    p.debe > 0 ? 'Debes ${formatoPesos(p.debe)}' : 'Pagado',
+                    style: TextStyle(
+                      color: p.debe > 0 ? _naranja : _verde,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            formatoPesos(p.neto),
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaSimple extends StatelessWidget {
+  const _FilaSimple(this.etiqueta, this.valor);
+
+  final String etiqueta;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(etiqueta)),
+          Text(valor, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
     );

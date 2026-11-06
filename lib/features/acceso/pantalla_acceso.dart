@@ -1,38 +1,211 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../core/database/database.dart';
 import '../../core/errores.dart';
+import '../../core/theme/tema.dart';
+import '../../core/widgets/logo.dart';
+import '../cuenta/cuenta_providers.dart';
+import '../cuenta/servicio_drive.dart';
 import 'acceso_providers.dart';
-import 'pin.dart';
-import 'rol.dart';
-import 'widgets_pin.dart';
 
-/// Primera pantalla: crear el administrador (la primera vez) o ingresar
-/// con el PIN.
-class PantallaAcceso extends ConsumerWidget {
+/// Entrada a la app con la cuenta de Google.
+class PantallaAcceso extends ConsumerStatefulWidget {
   const PantallaAcceso({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final usuarios = ref.watch(usuariosActivosProvider);
+  ConsumerState<PantallaAcceso> createState() => _PantallaAccesoState();
+}
+
+class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
+  bool _entrando = false;
+  String? _paso;
+  String? _error;
+  bool _reabriendo = false;
+
+  /// Antes de dejar los datos de una cuenta y pasar a otra, pregunta.
+  Future<bool> _confirmarCambio(String anterior, String nueva) async {
+    if (!mounted) return false;
+    final seguir = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.swap_horiz_rounded),
+        title: const Text('¿Cambiar de cuenta?'),
+        content: Text(
+          'Este celular tiene los datos de $anterior.\n\n'
+              'Si entras con $nueva verás los datos de esa cuenta, o la app '
+              'empezará vacía si es nueva.\n\n'
+              'Los datos de $anterior no se borran: quedan en su Google Drive '
+              'y en una copia en este celular. Vuelven cuando entres otra vez '
+              'con esa cuenta.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cambiar de cuenta'),
+          ),
+        ],
+      ),
+    );
+    return seguir ?? false;
+  }
+
+  Future<void> _entrar() async {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _entrando = true;
+      _error = null;
+      _paso = null;
+    });
+    try {
+      await ref.read(cuentaProvider.notifier).entrar(
+        avisar: (texto) {
+          if (mounted) setState(() => _paso = texto);
+        },
+        confirmarCambio: _confirmarCambio,
+      );
+    } on CambioCancelado {
+      // Eligió no cambiar de cuenta: no pasa nada.
+    } on GoogleSignInException catch (e) {
+      if (e.code != GoogleSignInExceptionCode.canceled) {
+        _error = e.code == GoogleSignInExceptionCode.clientConfigurationError ||
+            e.code == GoogleSignInExceptionCode.providerConfigurationError
+            ? 'Google no reconoce esta cuenta para 70zo. Si es un correo '
+            'nuevo, primero hay que autorizarlo.'
+            : 'No se pudo entrar con Google. Revisa tu conexión e intenta '
+            'de nuevo.';
+      }
+    } on SinPermisoDrive {
+      _error = '70zo necesita permiso para guardar tus datos en Google '
+          'Drive. Intenta de nuevo y elige "Permitir".';
+    } on ErrorDrive {
+      _error = 'Necesitas conexión a internet para entrar por primera vez.';
+    } on ErrorValidacion catch (e) {
+      _error = e.mensaje;
+    } catch (e) {
+      _error = 'No se pudo entrar. Intenta de nuevo.';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _entrando = false;
+          _paso = null;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cuenta = ref.watch(cuentaProvider);
+
+    // Ya hay cuenta pero se cerró la sesión de la app (por ejemplo, al
+    // traer datos del Drive): se vuelve a abrir sola.
+    if (cuenta.value != null &&
+        ref.watch(sesionProvider) == null &&
+        !_reabriendo) {
+      _reabriendo = true;
+      Future.microtask(() async {
+        try {
+          await ref.read(cuentaProvider.notifier).reabrirSesion();
+        } finally {
+          _reabriendo = false;
+        }
+      });
+    }
+
+    final cargando = cuenta.isLoading || cuenta.value != null;
 
     return Scaffold(
+      backgroundColor: Colores70zo.fondo,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+        child: LayoutBuilder(
+          builder: (context, limites) => SingleChildScrollView(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: usuarios.when(
-                loading: () => const CircularProgressIndicator(),
-                error: (error, _) =>
-                    Text('No se pudieron cargar los usuarios: $error'),
-                data: (lista) => lista.isEmpty
-                    ? const _CrearAdministrador()
-                    : _Ingreso(usuarios: lista),
+              constraints: BoxConstraints(minHeight: limites.maxHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 24),
+                        const Logo70zo(tamano: 176, brillo: true),
+                        const SizedBox(height: 32),
+                        Text(
+                          'Bienvenido',
+                          style: tema.textTheme.headlineMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Inventario, cierres y compras de la discoteca, '
+                              'siempre al día.',
+                          textAlign: TextAlign.center,
+                          style: tema.textTheme.bodyLarge?.copyWith(
+                            color: Colores70zo.textoSecundario,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 48),
+                        if (cargando)
+                          const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(),
+                          )
+                        else ...[
+                          _BotonGoogle(
+                            ocupado: _entrando,
+                            onPressed: _entrando ? null : _entrar,
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 200),
+                            child: _paso == null
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Text(
+                                _paso!,
+                                textAlign: TextAlign.center,
+                                style: tema.textTheme.bodyMedium?.copyWith(
+                                  color: Colores70zo.textoSecundario,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_error != null) _Error(texto: _error!),
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 14,
+                                color: Colores70zo.textoSecundario,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Tus datos se guardan en tu Google Drive.',
+                                  textAlign: TextAlign.center,
+                                  style: tema.textTheme.bodySmall?.copyWith(
+                                    color: Colores70zo.textoSecundario,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -42,320 +215,74 @@ class PantallaAcceso extends ConsumerWidget {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({required this.subtitulo});
+class _Error extends StatelessWidget {
+  const _Error({required this.texto});
 
-  final String subtitulo;
+  final String texto;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          '70zo',
-          style: tema.textTheme.displayMedium?.copyWith(
-            color: tema.colorScheme.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitulo,
-          textAlign: TextAlign.center,
-          style: tema.textTheme.titleMedium,
-        ),
-        const SizedBox(height: 32),
-      ],
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colores70zo.naranja.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+        border: Border.all(color: Colores70zo.naranja.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: Colores70zo.naranja),
+          const SizedBox(width: 10),
+          Expanded(child: Text(texto)),
+        ],
+      ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Ingreso con PIN
-// ---------------------------------------------------------------------------
+class _BotonGoogle extends StatelessWidget {
+  const _BotonGoogle({required this.ocupado, required this.onPressed});
 
-class _Ingreso extends ConsumerStatefulWidget {
-  const _Ingreso({required this.usuarios});
-
-  final List<Usuario> usuarios;
-
-  @override
-  ConsumerState<_Ingreso> createState() => _IngresoState();
-}
-
-class _IngresoState extends ConsumerState<_Ingreso> {
-  String? _seleccionadoId;
-  String _pin = '';
-  String? _mensaje;
-  bool _verificando = false;
-  int _fallos = 0;
-  DateTime? _bloqueadoHasta;
-  Timer? _reloj;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.usuarios.length == 1) {
-      _seleccionadoId = widget.usuarios.first.id;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _Ingreso oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final sigue = widget.usuarios.any((u) => u.id == _seleccionadoId);
-    if (!sigue) {
-      _seleccionadoId =
-          widget.usuarios.length == 1 ? widget.usuarios.first.id : null;
-      _pin = '';
-    }
-  }
-
-  @override
-  void dispose() {
-    _reloj?.cancel();
-    super.dispose();
-  }
-
-  Usuario? get _seleccionado {
-    for (final usuario in widget.usuarios) {
-      if (usuario.id == _seleccionadoId) return usuario;
-    }
-    return null;
-  }
-
-  bool get _bloqueado =>
-      _bloqueadoHasta != null && DateTime.now().isBefore(_bloqueadoHasta!);
-
-  void _elegir(Usuario usuario) {
-    setState(() {
-      _seleccionadoId = usuario.id;
-      _pin = '';
-      _mensaje = null;
-    });
-  }
-
-  void _agregarDigito(String digito) {
-    if (_bloqueado || _verificando || _pin.length >= largoPin) return;
-    setState(() {
-      _pin += digito;
-      _mensaje = null;
-    });
-    if (_pin.length == largoPin) _verificar();
-  }
-
-  void _borrar() {
-    if (_pin.isEmpty) return;
-    setState(() => _pin = _pin.substring(0, _pin.length - 1));
-  }
-
-  Future<void> _verificar() async {
-    final usuario = _seleccionado;
-    if (usuario == null) return;
-
-    setState(() => _verificando = true);
-    try {
-      final resultado =
-          await ref.read(usuariosRepositoryProvider).ingresar(usuario, _pin);
-      if (!mounted) return;
-
-      if (resultado != null) {
-        ref.read(sesionProvider.notifier).iniciar(resultado);
-        return;
-      }
-
-      _fallos++;
-      _pin = '';
-      if (_fallos >= intentosAntesDeBloquear) {
-        _fallos = 0;
-        _bloquear();
-      } else {
-        final quedan = intentosAntesDeBloquear - _fallos;
-        _mensaje = 'PIN incorrecto. Te quedan $quedan intentos.';
-      }
-    } on ErrorValidacion catch (error) {
-      _pin = '';
-      _mensaje = error.mensaje;
-    } catch (error) {
-      _pin = '';
-      _mensaje = 'No se pudo verificar el PIN: $error';
-    } finally {
-      if (mounted) setState(() => _verificando = false);
-    }
-  }
-
-  void _bloquear() {
-    _bloqueadoHasta = DateTime.now().add(duracionBloqueo);
-    _reloj?.cancel();
-    _reloj = Timer.periodic(const Duration(seconds: 1), (reloj) {
-      if (!mounted) {
-        reloj.cancel();
-        return;
-      }
-      setState(() {
-        if (!_bloqueado) {
-          reloj.cancel();
-          _bloqueadoHasta = null;
-          _mensaje = null;
-        }
-      });
-    });
-  }
+  final bool ocupado;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final seleccionado = _seleccionado;
-
-    String? aviso = _mensaje;
-    if (_bloqueado) {
-      final segundos =
-          _bloqueadoHasta!.difference(DateTime.now()).inSeconds + 1;
-      aviso = 'Demasiados intentos. Espera $segundos segundos.';
-    }
-
-    return Column(
-      children: [
-        const _Logo(subtitulo: '¿Quién eres?'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: Colores70zo.acento,
+          foregroundColor: Colors.black,
+          disabledBackgroundColor: Colores70zo.acento.withValues(alpha: 0.6),
+          disabledForegroundColor: Colors.black,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        onPressed: onPressed,
+        child: ocupado
+            ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.black,
+          ),
+        )
+            : const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (final usuario in widget.usuarios)
-              ChoiceChip(
-                label: Text(usuario.nombre),
-                avatar: Icon(
-                  usuario.esAdmin ? Icons.shield_outlined : Icons.person_outline,
-                  size: 18,
-                ),
-                selected: usuario.id == _seleccionadoId,
-                onSelected: (_) => _elegir(usuario),
-              ),
+            Icon(Icons.account_circle_rounded, size: 24),
+            SizedBox(width: 10),
+            Text('Continuar con Google'),
           ],
         ),
-        const SizedBox(height: 32),
-        if (seleccionado != null) ...[
-          Text(
-            'PIN de ${seleccionado.nombre}',
-            style: tema.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 16),
-          PuntosPin(cantidad: _pin.length),
-          SizedBox(
-            height: 48,
-            child: Center(
-              child: aviso == null
-                  ? null
-                  : Text(
-                      aviso,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: tema.colorScheme.error),
-                    ),
-            ),
-          ),
-          TecladoPin(
-            habilitado: !_bloqueado && !_verificando,
-            onDigito: _agregarDigito,
-            onBorrar: _borrar,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Primer uso: crear el administrador
-// ---------------------------------------------------------------------------
-
-class _CrearAdministrador extends ConsumerStatefulWidget {
-  const _CrearAdministrador();
-
-  @override
-  ConsumerState<_CrearAdministrador> createState() =>
-      _CrearAdministradorState();
-}
-
-class _CrearAdministradorState extends ConsumerState<_CrearAdministrador> {
-  final _formulario = GlobalKey<FormState>();
-  final _nombre = TextEditingController();
-  final _pin = TextEditingController();
-  final _confirmacion = TextEditingController();
-  bool _guardando = false;
-
-  @override
-  void dispose() {
-    _nombre.dispose();
-    _pin.dispose();
-    _confirmacion.dispose();
-    super.dispose();
-  }
-
-  Future<void> _crear() async {
-    if (!_formulario.currentState!.validate()) return;
-
-    setState(() => _guardando = true);
-    final mensajero = ScaffoldMessenger.of(context);
-    try {
-      final usuario = await ref
-          .read(usuariosRepositoryProvider)
-          .crearPrimerAdministrador(nombre: _nombre.text, pin: _pin.text);
-      if (!mounted) return;
-      ref.read(sesionProvider.notifier).iniciar(usuario);
-    } on ErrorValidacion catch (error) {
-      mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
-    } catch (error) {
-      mensajero.showSnackBar(
-        SnackBar(content: Text('No se pudo crear el usuario: $error')),
-      );
-    } finally {
-      if (mounted) setState(() => _guardando = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Form(
-      key: _formulario,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Logo(
-            subtitulo: 'Bienvenido. Crea el usuario administrador: '
-                'podrá cambiar ajustes, precios y agregar a los empleados.',
-          ),
-          TextFormField(
-            controller: _nombre,
-            decoration: const InputDecoration(labelText: 'Tu nombre'),
-            textCapitalization: TextCapitalization.words,
-            maxLength: 40,
-            validator: (valor) => (valor ?? '').trim().isEmpty
-                ? 'Escribe tu nombre.'
-                : null,
-          ),
-          CampoPin(
-            controlador: _pin,
-            etiqueta: 'PIN de $largoPin números',
-            validador: (valor) => validarPin(valor ?? ''),
-          ),
-          const SizedBox(height: 8),
-          CampoPin(
-            controlador: _confirmacion,
-            etiqueta: 'Repite el PIN',
-            validador: (valor) =>
-                valor == _pin.text ? null : 'Los PIN no coinciden.',
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _guardando ? null : _crear,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Text('Crear y entrar'),
-            ),
-          ),
-        ],
       ),
     );
   }

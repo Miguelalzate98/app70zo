@@ -197,6 +197,21 @@ class LineasCompra extends Table with ColumnasSync {
   Set<Column> get primaryKey => {id};
 }
 
+/// Cada pago que se le hace a una factura de compra: el pago de contado,
+/// la cuota inicial o un abono posterior. Lo que se debe es el total de
+/// la compra menos la suma de sus pagos.
+@DataClassName('PagoCompra')
+class PagosCompra extends Table with ColumnasSync {
+  TextColumn get compraId => text().references(Compras, #id)();
+  IntColumn get valor => integer()();
+  DateTimeColumn get fecha => dateTime().clientDefault(DateTime.now)();
+  TextColumn get usuarioId => text().nullable()();
+  TextColumn get nota => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Unidades que salen sin venderse: cortesías, roturas, consumo del
 /// personal o producto vencido. Los productos de cada salida son los
 /// movimientos con referenciaId igual al id de la salida.

@@ -7,15 +7,58 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
-import '../inventario/calculos.dart';
+import '../../core/widgets/logo.dart';
 import 'cierres_repository.dart';
 import 'widgets_cierre.dart';
 
+/// Lo vendido de una categoría.
+class GrupoVendido {
+  GrupoVendido(this.nombre);
+
+  final String nombre;
+  final lineas = <LineaConProductoCierre>[];
+
+  int get unidades => lineas.fold(0, (s, l) => s + l.linea.vendido);
+  int get venta =>
+      lineas.fold(0, (s, l) => s + l.linea.vendido * l.linea.precioVenta);
+}
+
+/// Lo vendido, agrupado por categoría (la de más venta primero) y, dentro
+/// de cada una, de más a menos vendido.
+///
+/// [categorias]: id de la categoría -> nombre.
+List<GrupoVendido> vendidoPorCategoria(
+    DetalleCierre detalle,
+    Map<String, String> categorias,
+    ) {
+  final grupos = <String, GrupoVendido>{};
+  for (final l in detalle.lineas.where((l) => l.linea.vendido > 0)) {
+    final nombre = categorias[l.producto.categoriaId] ?? 'Otros';
+    grupos.putIfAbsent(nombre, () => GrupoVendido(nombre)).lineas.add(l);
+  }
+  for (final g in grupos.values) {
+    g.lineas.sort((a, b) {
+      final porUnidades = b.linea.vendido.compareTo(a.linea.vendido);
+      return porUnidades != 0
+          ? porUnidades
+          : a.producto.nombre.compareTo(b.producto.nombre);
+    });
+  }
+  return grupos.values.toList()..sort((a, b) => b.venta.compareTo(a.venta));
+}
+
+String nombreProductoCierre(LineaConProductoCierre l) =>
+    l.producto.presentacion.isEmpty
+        ? l.producto.nombre
+        : '${l.producto.nombre} ${l.producto.presentacion}';
+
 /// Resumen del cierre en texto, listo para WhatsApp.
-String textoCierre(DetalleCierre detalle, {required String discoteca}) {
+String textoCierre(
+    DetalleCierre detalle, {
+      required String discoteca,
+      Map<String, String> categorias = const {},
+    }) {
   final cierre = detalle.cierre;
-  final vendidos = detalle.lineas.where((l) => l.linea.vendido > 0).toList()
-    ..sort((a, b) => b.linea.vendido.compareTo(a.linea.vendido));
 
   final texto = StringBuffer()
     ..writeln('*$discoteca · Cierre*')
@@ -26,34 +69,28 @@ String textoCierre(DetalleCierre detalle, {required String discoteca}) {
       ..writeln('*CIERRE ANULADO*: ${cierre.motivoAnulacion ?? ''}')
       ..writeln();
   }
+
+  for (final grupo in vendidoPorCategoria(detalle, categorias)) {
+    texto.writeln('*${grupo.nombre.toUpperCase()}*');
+    for (final l in grupo.lineas) {
+      texto.writeln(
+        '   ${l.linea.vendido} x ${nombreProductoCierre(l)} '
+            '(${formatoPesos(l.linea.precioVenta)}) = '
+            '${formatoPesos(l.linea.vendido * l.linea.precioVenta)}',
+      );
+    }
+    texto.writeln();
+  }
+
   texto
     ..writeln('Unidades vendidas: ${cierre.unidadesVendidas}')
-    ..writeln('Ventas según conteo: ${formatoPesos(cierre.ventasEsperadas)}')
-    ..writeln('Recaudado: ${formatoPesos(cierre.recaudado)}');
-  for (final recaudo in detalle.recaudos) {
-    texto.writeln('   ${recaudo.nombreMetodo}: ${formatoPesos(recaudo.valor)}');
-  }
-  texto
-    ..writeln('*Diferencia: ${textoDiferencia(cierre.diferencia)}*')
-    ..writeln('Ganancia bruta: ${formatoPesos(detalle.gananciaBruta)}');
-
-  if (vendidos.isNotEmpty) {
-    texto
-      ..writeln()
-      ..writeln('*Más vendidos*');
-    for (final l in vendidos.take(10)) {
-      texto.writeln('   ${l.linea.vendido} · ${_nombre(l)}');
+    ..writeln('*Total de venta: ${formatoPesos(cierre.ventasEsperadas)}*');
+  if (cierre.recaudado > 0) {
+    texto.writeln('Dinero recibido: ${formatoPesos(cierre.recaudado)}');
+    for (final recaudo in detalle.recaudos) {
+      texto.writeln('   ${recaudo.nombreMetodo}: ${formatoPesos(recaudo.valor)}');
     }
-  }
-
-  final sobrantes = detalle.lineas.where((l) => l.linea.sobrante > 0).toList();
-  if (sobrantes.isNotEmpty) {
-    texto
-      ..writeln()
-      ..writeln('*Hubo más de lo esperado*');
-    for (final l in sobrantes) {
-      texto.writeln('   +${l.linea.sobrante} · ${_nombre(l)}');
-    }
+    texto.writeln('Caja: ${textoDiferencia(cierre.diferencia)}');
   }
 
   if (cierre.nota != null) {
@@ -65,24 +102,34 @@ String textoCierre(DetalleCierre detalle, {required String discoteca}) {
     ..writeln()
     ..write(
       'Cerró ${detalle.usuario ?? 'sin usuario'} · '
-      '${formatoFechaHora(cierre.fecha)}',
+          '${formatoFechaHora(cierre.fecha)}',
     );
   return texto.toString();
 }
 
-String _nombre(LineaConProductoCierre l) => l.producto.presentacion.isEmpty
-    ? l.producto.nombre
-    : '${l.producto.nombre} ${l.producto.presentacion}';
-
-Future<void> compartirTexto(DetalleCierre detalle, {required String discoteca}) {
+Future<void> compartirTexto(
+    DetalleCierre detalle, {
+      required String discoteca,
+      Map<String, String> categorias = const {},
+    }) {
   return SharePlus.instance.share(
-    ShareParams(text: textoCierre(detalle, discoteca: discoteca)),
+    ShareParams(
+      text: textoCierre(detalle, discoteca: discoteca, categorias: categorias),
+    ),
   );
 }
 
 /// Genera el PDF del cierre y abre el menú para compartirlo.
-Future<void> compartirPdf(DetalleCierre detalle, {required String discoteca}) async {
-  final bytes = await pdfCierre(detalle, discoteca: discoteca);
+Future<void> compartirPdf(
+    DetalleCierre detalle, {
+      required String discoteca,
+      Map<String, String> categorias = const {},
+    }) async {
+  final bytes = await pdfCierre(
+    detalle,
+    discoteca: discoteca,
+    categorias: categorias,
+  );
   final carpeta = await getTemporaryDirectory();
   final j = detalle.cierre.jornada;
   final nombre = 'cierre_${j.year}-${_dos(j.month)}-${_dos(j.day)}.pdf';
@@ -102,20 +149,23 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 /// Cambia los espacios especiales por espacios normales y quita el resto
 /// (por ejemplo, emojis en el nombre de un producto).
 String _latino(String texto) => texto
-    .replaceAll('\u202f', ' ')
-    .replaceAll('\u00a0', ' ')
-    .replaceAll(RegExp(r'[^\u0000-\u00ff]'), '');
+    .replaceAll('\u202F', ' ')
+    .replaceAll('\u00A0', ' ')
+    .replaceAll(RegExp(r'[^\u0000-\u00FF]'), '');
 
 Future<List<int>> pdfCierre(
-  DetalleCierre detalle, {
-  required String discoteca,
-}) async {
+    DetalleCierre detalle, {
+      required String discoteca,
+      Map<String, String> categorias = const {},
+    }) async {
   final cierre = detalle.cierre;
-  final documento = pw.Document(title: 'Cierre ${nombreJornada(cierre.jornada)}');
+  final documento =
+  pw.Document(title: 'Cierre ${nombreJornada(cierre.jornada)}');
   final gris = PdfColor.fromInt(0xFF666666);
 
   pw.Widget fila(String etiqueta, String valor, {bool negrita = false}) {
-    final estilo = negrita ? pw.TextStyle(fontWeight: pw.FontWeight.bold) : null;
+    final estilo =
+    negrita ? pw.TextStyle(fontWeight: pw.FontWeight.bold) : null;
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
       child: pw.Row(
@@ -127,11 +177,19 @@ Future<List<int>> pdfCierre(
     );
   }
 
+  final grupos = vendidoPorCategoria(detalle, categorias);
+  final logo = await logoParaPdf();
+
   documento.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.letter,
       margin: const pw.EdgeInsets.all(32),
       build: (contexto) => [
+        if (logo != null)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 8),
+            child: pw.Image(logo, width: 60, height: 60),
+          ),
         pw.Text(
           _latino(discoteca),
           style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
@@ -140,7 +198,7 @@ Future<List<int>> pdfCierre(
         pw.Text(
           _latino(
             'Cerró ${detalle.usuario ?? 'sin usuario'} - '
-            '${formatoFechaHora(cierre.fecha)}',
+                '${formatoFechaHora(cierre.fecha)}',
           ),
           style: pw.TextStyle(color: gris, fontSize: 10),
         ),
@@ -157,56 +215,59 @@ Future<List<int>> pdfCierre(
           ),
         pw.SizedBox(height: 16),
         fila('Unidades vendidas', '${cierre.unidadesVendidas}'),
-        fila('Ventas según conteo', formatoPesos(cierre.ventasEsperadas)),
-        fila('Recaudado', formatoPesos(cierre.recaudado)),
-        for (final r in detalle.recaudos)
-          fila('    ${r.nombreMetodo}', formatoPesos(r.valor)),
-        fila('Diferencia', textoDiferencia(cierre.diferencia), negrita: true),
-        fila('Costo de lo vendido', formatoPesos(cierre.costoVendido)),
-        fila('Ganancia bruta', formatoPesos(detalle.gananciaBruta), negrita: true),
+        fila(
+          'Total de venta',
+          formatoPesos(cierre.ventasEsperadas),
+          negrita: true,
+        ),
+        if (cierre.recaudado > 0) ...[
+          fila('Dinero recibido', formatoPesos(cierre.recaudado)),
+          for (final r in detalle.recaudos)
+            fila('    ${r.nombreMetodo}', formatoPesos(r.valor)),
+          fila('Caja', textoDiferencia(cierre.diferencia)),
+        ],
         if (cierre.nota != null) ...[
           pw.SizedBox(height: 8),
           pw.Text(_latino('Nota: ${cierre.nota}')),
         ],
         pw.SizedBox(height: 16),
+        pw.Text(
+          'Lo que se vendió',
+          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 6),
         pw.TableHelper.fromTextArray(
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+          headerStyle:
+          pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
           cellStyle: const pw.TextStyle(fontSize: 9),
           headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
           cellAlignments: {
-            for (var i = 1; i <= 7; i++) i: pw.Alignment.centerRight,
+            for (var i = 1; i <= 3; i++) i: pw.Alignment.centerRight,
           },
-          headers: const [
-            'Producto',
-            'Inicial',
-            'Entradas',
-            'Salidas',
-            'Ajustes',
-            'Contado',
-            'Vendido',
-            'Valor',
-          ],
+          headers: const ['Artículo', 'Vendidas', 'Precio', 'Total'],
           data: [
-            for (final l in detalle.lineas)
+            for (final grupo in grupos) ...[
               [
-                _nombre(l),
-                '${l.linea.stockInicial}',
-                '${l.linea.entradas}',
-                '${l.linea.salidas}',
-                conSigno(l.linea.ajustes),
-                describirUnidades(l.linea.contado, l.producto.unidadesPorCaja),
-                l.linea.sobrante > 0
-                    ? '0 (+${l.linea.sobrante})'
-                    : '${l.linea.vendido}',
-                formatoPesos(l.linea.vendido * l.linea.precioVenta),
+                grupo.nombre.toUpperCase(),
+                '${grupo.unidades}',
+                '',
+                formatoPesos(grupo.venta),
               ].map(_latino).toList(),
+              for (final l in grupo.lineas)
+                [
+                  '   ${nombreProductoCierre(l)}',
+                  '${l.linea.vendido}',
+                  formatoPesos(l.linea.precioVenta),
+                  formatoPesos(l.linea.vendido * l.linea.precioVenta),
+                ].map(_latino).toList(),
+            ],
+            [
+              'TOTAL',
+              '${cierre.unidadesVendidas}',
+              '',
+              formatoPesos(cierre.ventasEsperadas),
+            ].map(_latino).toList(),
           ],
-        ),
-        pw.SizedBox(height: 8),
-        pw.Text(
-          'Vendido = inicial + entradas - salidas + ajustes - contado. '
-          '(+N) indica unidades de más encontradas en el conteo.',
-          style: pw.TextStyle(color: gris, fontSize: 8),
         ),
       ],
     ),

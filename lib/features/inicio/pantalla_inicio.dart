@@ -1,76 +1,119 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/database/database.dart';
 import '../../core/providers.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/logo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
-import '../bitacora/fila_bitacora.dart';
-import '../inventario/calculos.dart';
-import '../inventario/inventario_providers.dart';
-import '../inventario/widgets_inventario.dart';
-import '../salidas/salidas_providers.dart';
-import '../salidas/salidas_repository.dart';
-import 'tarjetas_noche.dart';
+import '../avisos/servicio_avisos.dart';
+import '../cierre/calculos_cierre.dart';
+import '../cierre/cierre_providers.dart';
+import '../cierre/cierres_repository.dart';
+import '../compras/compras_providers.dart';
+import '../compras/compras_repository.dart';
+import '../cuenta/cuenta_providers.dart';
+import '../pedido/tarjeta_pedido_inicio.dart';
 
+const _verde = Color(0xFF4ADE80);
+const _rojo = Color(0xFFFF5C5C);
+const _naranja = Color(0xFFFF8A4C);
+const _morado = Color(0xFF8E5CFF);
+const _azul = Color(0xFF60A5FA);
+
+/// Inicio: la noche, lo que necesita atención y cómo va la semana.
+/// El inventario tiene su propia pestaña; aquí no se repite.
 class PantallaInicio extends ConsumerWidget {
   const PantallaInicio({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
     final configuracion = ref.watch(configuracionProvider);
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
-    final usuario = ref.watch(sesionProvider);
     final esAdmin = ref.watch(esAdminProvider);
+    final cierres = ref.watch(cierresProvider).value ?? const [];
+    final dias = ref.watch(preferenciasAvisosProvider).value?.dias ??
+        PreferenciasAvisos.porDefecto.dias;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('70zo')),
       body: configuracion.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) =>
             Center(child: Text('No se pudieron cargar los ajustes: $error')),
         data: (c) {
-          final jornada = fechaDeJornada(ahora, horaCorte: c.horaCorteJornada);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (usuario != null)
-                Text(
-                  'Hola, ${usuario.nombre}',
-                  style: tema.textTheme.titleMedium?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
+          final vigentes = [
+            for (final r in cierres)
+              if (!r.cierre.anulado) r,
+          ];
+          final cerradas = {for (final r in vigentes) r.cierre.jornada};
+          final actual =
+          fechaDeJornada(ahora, horaCorte: c.horaCorteJornada);
+          // La noche que toca cerrar, o la actual si ya está cerrada. Una
+          // noche de un día que no abre la discoteca no se pide cerrar.
+          final porCerrar = nocheParaCerrar(
+            ahora: ahora,
+            actual: actual,
+            cerradas: cerradas,
+          );
+          final noche = porCerrar != null && dias.contains(porCerrar.weekday)
+              ? porCerrar
+              : actual;
+          CierreResumen? cierreNoche;
+          for (final r in vigentes) {
+            if (r.cierre.jornada == noche) cierreNoche = r;
+          }
+
+          final secciones = <Widget>[
+            _Encabezado(discoteca: c.nombreDiscoteca, ahora: ahora),
+            _TarjetaNoche(
+              noche: noche,
+              cierre: cierreNoche,
+              ahora: ahora,
+              esAdmin: esAdmin,
+            ),
+            if (esAdmin) const _Atajos(),
+            _Atencion(
+              esAdmin: esAdmin,
+              noche: noche,
+              actual: actual,
+              cerradas: cerradas,
+              ahora: ahora,
+            ),
+            if (esAdmin) const TarjetaPedidoInicio(),
+            if (esAdmin)
+              _Semana(jornadaActual: actual, cierres: vigentes)
+            else
+              _UltimaNoche(cierres: vigentes, excepto: cierreNoche),
+          ];
+
+          return RefreshIndicator(
+            // Deslizar hacia abajo guarda ya en Google Drive.
+            onRefresh: () => ref.read(nubeProvider.notifier).subir(),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + 12,
+                16,
+                120,
+              ),
+              children: [
+                for (var i = 0; i < secciones.length; i++)
+                  _Entrada(
+                    indice: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: secciones[i],
+                    ),
                   ),
-                ),
-              Text(
-                c.nombreDiscoteca,
-                style: tema.textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                nombreJornada(jornada),
-                style: tema.textTheme.titleMedium
-                    ?.copyWith(color: tema.colorScheme.primary),
-              ),
-              const SizedBox(height: 20),
-              AccesosRapidos(jornada: jornada, esAdmin: esAdmin),
-              const SizedBox(height: 20),
-              UltimaNoche(esAdmin: esAdmin),
-              if (esAdmin) const SemanaNoches(),
-              const SizedBox(height: 8),
-              _ResumenInventario(esAdmin: esAdmin),
-              const SizedBox(height: 8),
-              _SalidasDeLaNoche(jornada: jornada, esAdmin: esAdmin),
-              if (esAdmin) ...[
-                const SizedBox(height: 24),
-                Text('Actividad reciente', style: tema.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                const _ActividadReciente(),
               ],
-            ],
+            ),
           );
         },
       ),
@@ -78,204 +121,1071 @@ class PantallaInicio extends ConsumerWidget {
   }
 }
 
-class _ResumenInventario extends ConsumerWidget {
-  const _ResumenInventario({required this.esAdmin});
+// ---------------------------------------------------------------------------
+// Piezas generales
+// ---------------------------------------------------------------------------
 
-  final bool esAdmin;
+/// Cada sección aparece un poco después de la anterior, subiendo.
+class _Entrada extends StatelessWidget {
+  const _Entrada({required this.indice, required this.child});
+
+  final int indice;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final productos = ref.watch(productosConStockProvider);
-
-    return productos.when(
-      loading: () => const LinearProgressIndicator(),
-      error: (error, _) => Text('No se pudo cargar el inventario: $error'),
-      data: (lista) {
-        final activos = lista.where((item) => item.producto.activo).toList();
-
-        if (activos.isEmpty) {
-          return Card(
-            child: ListTile(
-              leading: Icon(
-                Icons.liquor_outlined,
-                color: tema.colorScheme.primary,
-              ),
-              title: const Text('Todavía no hay productos'),
-              subtitle: Text(
-                esAdmin
-                    ? 'Crea los licores y bebidas en Inventario.'
-                    : 'El administrador debe crearlos.',
-              ),
-              trailing: esAdmin ? const Icon(Icons.chevron_right) : null,
-              onTap: esAdmin ? () => context.go('/inventario') : null,
-            ),
-          );
-        }
-
-        final unidades = activos.fold<int>(
-          0,
-          (total, item) => total + (item.stock > 0 ? item.stock : 0),
-        );
-        final valor = activos.fold<int>(
-          0,
-          (total, item) => total + item.valorCosto,
-        );
-        final alertas = activos
-            .where(
-              (item) =>
-                  !item.sinConteoInicial && item.estado != EstadoStock.normal,
-            )
-            .toList()
-          ..sort((a, b) => a.stock.compareTo(b.stock));
-        final sinConteo = activos.where((item) => item.sinConteoInicial).length;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 32,
-                  runSpacing: 16,
-                  children: [
-                    Cifra(
-                      valor: '${activos.length}',
-                      etiqueta: 'Productos',
-                    ),
-                    Cifra(
-                      valor: separarMiles(unidades),
-                      etiqueta: 'Unidades en stock',
-                    ),
-                    Cifra(
-                      valor: '${alertas.length}',
-                      etiqueta: 'Por agotarse o agotados',
-                      color: alertas.isEmpty
-                          ? null
-                          : colorEstado(context, EstadoStock.bajo),
-                    ),
-                    if (esAdmin)
-                      Cifra(
-                        valor: formatoPesos(valor),
-                        etiqueta: 'Valor del inventario (costo)',
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (sinConteo > 0)
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                    Icons.fact_check_outlined,
-                    color: tema.colorScheme.primary,
-                  ),
-                  title: Text(
-                    sinConteo == 1
-                        ? '1 producto sin conteo inicial'
-                        : '$sinConteo productos sin conteo inicial',
-                  ),
-                  trailing:
-                      esAdmin ? const Icon(Icons.chevron_right) : null,
-                  onTap: esAdmin
-                      ? () => context.go('/inventario/conteo')
-                      : null,
-                ),
-              ),
-            if (alertas.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Hay que comprar',
-                      style: tema.textTheme.titleMedium,
-                    ),
-                  ),
-                  if (esAdmin)
-                    TextButton(
-                      onPressed: () => context.go('/inventario/pedido'),
-                      child: const Text('Pedido sugerido'),
-                    ),
-                ],
-              ),
-              for (final item in alertas.take(6))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  onTap: () =>
-                      context.go('/inventario/producto/${item.producto.id}'),
-                  title: Text(item.producto.nombre),
-                  subtitle: item.producto.presentacion.isEmpty
-                      ? null
-                      : Text(item.producto.presentacion),
-                  trailing: Text(
-                    '${item.stock} / mín ${item.producto.stockMinimo}',
-                    style: TextStyle(color: colorEstado(context, item.estado)),
-                  ),
-                ),
-            ],
-          ],
-        );
-      },
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 350 + indice * 80),
+      curve: Curves.easeOutCubic,
+      builder: (context, valor, hijo) => Opacity(
+        opacity: valor,
+        child: Transform.translate(
+          offset: Offset(0, 24 * (1 - valor)),
+          child: hijo,
+        ),
+      ),
+      child: child,
     );
   }
 }
 
-class _SalidasDeLaNoche extends ConsumerWidget {
-  const _SalidasDeLaNoche({required this.jornada, required this.esAdmin});
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto, {this.accion, this.onAccion});
 
-  final DateTime jornada;
-  final bool esAdmin;
+  final String texto;
+  final String? accion;
+  final VoidCallback? onAccion;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final salidas = ref.watch(salidasProvider).value ?? const [];
-    final totales = TotalesSalidas.de(
-      salidas.where((r) => r.salida.jornada == jornada).map((r) => r.salida),
-    );
-
-    return Card(
-      child: ListTile(
-        leading: Icon(Icons.outbox_outlined, color: tema.colorScheme.primary),
-        title: Text(
-          totales.cantidad == 0
-              ? 'Sin salidas esta noche'
-              : 'Salidas esta noche: ${totales.unidades} und',
-        ),
-        subtitle: Text(
-          totales.cantidad == 0
-              ? 'Cortesías, roturas y consumo del personal'
-              : [
-                  '${totales.cantidad} registros',
-                  if (esAdmin) 'costo ${formatoPesos(totales.valorCosto)}',
-                ].join(' · '),
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.go('/inventario/salidas'),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, left: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              texto,
+              style: tema.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (accion != null)
+            TextButton(onPressed: onAccion, child: Text(accion!)),
+        ],
       ),
     );
   }
 }
 
-class _ActividadReciente extends ConsumerWidget {
-  const _ActividadReciente();
+/// Número en pesos que sube desde 0.
+class _Pesos extends StatelessWidget {
+  const _Pesos(this.valor, {this.estilo});
+
+  final int valor;
+  final TextStyle? estilo;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: valor.toDouble()),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(formatoPesos(v.round()), style: estilo),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Encabezado
+// ---------------------------------------------------------------------------
+
+class _Encabezado extends ConsumerWidget {
+  const _Encabezado({required this.discoteca, required this.ahora});
+
+  final String discoteca;
+  final DateTime ahora;
+
+  String get _saludo {
+    final hora = ahora.hour;
+    if (hora >= 5 && hora < 12) return 'Buenos días';
+    if (hora >= 12 && hora < 19) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
+  /// El nombre de Ajustes sin la palabra "Discoteca" (ya va escrita
+  /// aparte). Si está vacío, "70zo".
+  String get _marca {
+    var nombre = discoteca.trim();
+    if (nombre.toLowerCase().startsWith('discoteca')) {
+      nombre = nombre.substring('discoteca'.length).trim();
+    }
+    return nombre.isEmpty ? '70zo' : nombre;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actividad = ref.watch(bitacoraRecienteProvider);
-    return actividad.when(
-      loading: () => const LinearProgressIndicator(),
-      error: (error, _) => Text('No se pudo cargar: $error'),
-      data: (entradas) => entradas.isEmpty
-          ? const Text('Todavía no hay actividad.')
-          : Column(
+    final tema = Theme.of(context);
+    final usuario = ref.watch(sesionProvider);
+    final cuenta = ref.watch(cuentaProvider).value;
+    final nube = ref.watch(nubeProvider);
+    final nombre = (cuenta?.nombre ?? usuario?.nombre ?? '').trim();
+    final primerNombre = nombre.split(' ').first;
+    final inicial =
+    nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
+    final fecha = DateFormat("EEEE d 'de' MMMM", 'es').format(ahora);
+
+    return Row(
+      children: [
+        const Logo70zo(tamano: 52),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                primerNombre.isEmpty ? _saludo : '$_saludo, $primerNombre',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colores70zo.textoSecundario,
+                ),
+              ),
+              const SizedBox(height: 2),
+              // "Discoteca" fino en blanco + el nombre grueso en dorado.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      'Discoteca',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w300,
+                        color: Colores70zo.texto,
+                        letterSpacing: -0.3,
+                        height: 1.15,
+                      ),
+                    ),
+                    ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (zona) => const LinearGradient(
+                        colors: [Colores70zo.acentoClaro, Colores70zo.acento],
+                      ).createShader(zona),
+                      child: Text(
+                        _marca,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: -0.3,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                fecha[0].toUpperCase() + fecha.substring(1),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                  color: Colores70zo.textoSecundario,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: () => context.go('/mas'),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: tema.colorScheme.primary,
+                foregroundColor: tema.colorScheme.onPrimary,
+                foregroundImage: cuenta?.foto == null
+                    ? null
+                    : NetworkImage(cuenta!.foto!),
+                onForegroundImageError:
+                cuenta?.foto == null ? null : (error, stack) {},
+                child: Text(
+                  inicial,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              if (cuenta != null)
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: tema.colorScheme.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      nube.subiendo
+                          ? Icons.cloud_upload_rounded
+                          : nube.error == null
+                          ? Icons.cloud_done_rounded
+                          : Icons.cloud_off_rounded,
+                      size: 14,
+                      color: nube.error == null ? _verde : _naranja,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// La noche
+// ---------------------------------------------------------------------------
+
+/// Tarjeta grande con la noche: si está abierta o cerrada, y el botón
+/// para cerrarla o ver lo que se vendió.
+class _TarjetaNoche extends StatelessWidget {
+  const _TarjetaNoche({
+    required this.noche,
+    required this.cierre,
+    required this.ahora,
+    required this.esAdmin,
+  });
+
+  final DateTime noche;
+  final CierreResumen? cierre;
+  final DateTime ahora;
+  final bool esAdmin;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final abierta = discotecaAbierta(ahora);
+    final cerrada = cierre != null;
+    final colores = cerrada
+        ? const [Color(0xFF2E7D5B), Color(0xFF173D2E)]
+        : const [Color(0xFF8E5CFF), Color(0xFF3F1F8C)];
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colores,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colores.first.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _Estado(abierta: abierta),
+              const Spacer(),
+              Text(
+                textoProximoCambio(ahora),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            nombreJornada(noche),
+            style: tema.textTheme.headlineSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            cerrada
+                ? 'Cerrada por ${cierre!.usuario ?? 'alguien'} · '
+                '${formatoFechaHora(cierre!.cierre.fecha)}'
+                : 'Al terminar, anota lo que se vendió y el inventario se '
+                'actualiza solo.',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+          ),
+          if (cerrada) ...[
+            const SizedBox(height: 18),
+            Row(
               children: [
-                for (final entrada in entradas.take(5))
-                  FilaBitacora(entrada: entrada),
+                if (esAdmin)
+                  Expanded(
+                    flex: 3,
+                    child: _DatoBlanco(
+                      titulo: 'Vendiste',
+                      hijo: _Pesos(
+                        cierre!.cierre.ventasEsperadas,
+                        estilo: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (esAdmin) const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: _DatoBlanco(
+                    titulo: 'Unidades',
+                    hijo: Text(
+                      separarMiles(cierre!.cierre.unidadesVendidas),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
+          ],
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                context.go(
+                  cerrada ? '/cierre/${cierre!.cierre.id}' : '/cierre/nuevo',
+                );
+              },
+              icon: Icon(
+                cerrada ? Icons.receipt_long_outlined : Icons.nightlife,
+              ),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Text(
+                  cerrada ? 'Ver lo que se vendió' : 'Cerrar la noche',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DatoBlanco extends StatelessWidget {
+  const _DatoBlanco({required this.titulo, required this.hijo});
+
+  final String titulo;
+  final Widget hijo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 2),
+          hijo,
+        ],
+      ),
+    );
+  }
+}
+
+/// "ABIERTA" en verde (con un punto que late) o "CERRADA" en rojo.
+class _Estado extends StatefulWidget {
+  const _Estado({required this.abierta});
+
+  final bool abierta;
+
+  @override
+  State<_Estado> createState() => _EstadoState();
+}
+
+class _EstadoState extends State<_Estado> with SingleTickerProviderStateMixin {
+  late final AnimationController _latido = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _latido.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.abierta ? _verde : _rojo;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FadeTransition(
+            opacity: Tween<double>(begin: 0.35, end: 1).animate(_latido),
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 8),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            widget.abierta ? 'ABIERTA' : 'CERRADA',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Atajos (solo administrador)
+// ---------------------------------------------------------------------------
+
+class _Atajos extends StatelessWidget {
+  const _Atajos();
+
+  @override
+  Widget build(BuildContext context) {
+    const atajos = [
+      (
+      Icons.add_shopping_cart,
+      'Llegó\nmercancía',
+      '/inventario/compras/nueva',
+      _verde,
+      ),
+      (
+      Icons.receipt_long_outlined,
+      'Compras\nrealizadas',
+      '/inventario/compras',
+      _azul,
+      ),
+      (
+      Icons.insights_rounded,
+      'Ver\nreportes',
+      '/mas/reportes',
+      Colores70zo.acento,
+      ),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < atajos.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: _Atajo(
+              icono: atajos[i].$1,
+              texto: atajos[i].$2,
+              ruta: atajos[i].$3,
+              color: atajos[i].$4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Atajo extends StatefulWidget {
+  const _Atajo({
+    required this.icono,
+    required this.texto,
+    required this.ruta,
+    required this.color,
+  });
+
+  final IconData icono;
+  final String texto;
+  final String ruta;
+  final Color color;
+
+  @override
+  State<_Atajo> createState() => _AtajoState();
+}
+
+class _AtajoState extends State<_Atajo> {
+  bool _abajo = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _abajo = true),
+      onTapCancel: () => setState(() => _abajo = false),
+      onTapUp: (_) => setState(() => _abajo = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        context.go(widget.ruta);
+      },
+      child: AnimatedScale(
+        scale: _abajo ? 0.94 : 1,
+        duration: const Duration(milliseconds: 120),
+        child: Container(
+          height: 104,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: widget.color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: widget.color.withValues(alpha: 0.35)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(widget.icono, color: widget.color),
+              const Spacer(),
+              Text(
+                widget.texto,
+                maxLines: 2,
+                style: tema.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Necesita atención
+// ---------------------------------------------------------------------------
+
+class _Aviso {
+  const _Aviso(this.icono, this.color, this.titulo, this.detalle, this.ruta);
+
+  final IconData icono;
+  final Color color;
+  final String titulo;
+  final String detalle;
+  final String ruta;
+}
+
+/// Solo lo que hay que resolver: noches sin cerrar, deudas con
+/// proveedores y cambios sin guardar en Drive. Si no hay nada, un
+/// mensaje corto de "todo en orden".
+class _Atencion extends ConsumerWidget {
+  const _Atencion({
+    required this.esAdmin,
+    required this.noche,
+    required this.actual,
+    required this.cerradas,
+    required this.ahora,
+  });
+
+  final bool esAdmin;
+  final DateTime noche;
+  final DateTime actual;
+  final Set<DateTime> cerradas;
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final nube = ref.watch(nubeProvider);
+    final compras = esAdmin
+        ? (ref.watch(comprasProvider).value ?? const <CompraResumen>[])
+        : const <CompraResumen>[];
+    final porPagar = compras.where((r) => r.debe > 0).toList();
+    final deuda = porPagar.fold<int>(0, (s, r) => s + r.debe);
+
+    // La noche anterior quedó sin cerrar. Solo si ese día abre la
+    // discoteca (Ajustes > Avisos), si no se está mostrando ya arriba y si
+    // ya hubo noches cerradas antes (para no avisar en una app nueva).
+    final dias = ref.watch(preferenciasAvisosProvider).value?.dias ??
+        PreferenciasAvisos.porDefecto.dias;
+    final anterior = jornadaAnterior(actual);
+    final anteriorPendiente = noche != anterior &&
+        dias.contains(anterior.weekday) &&
+        !cerradas.contains(anterior) &&
+        cerradas.any((j) => j.isBefore(anterior));
+
+    final avisos = <_Aviso>[
+      if (anteriorPendiente)
+        _Aviso(
+          Icons.nightlight_round,
+          _morado,
+          'Falta cerrar la ${nombreJornada(anterior).toLowerCase()}',
+          'Ciérrala para que el inventario quede al día.',
+          '/cierre/nuevo',
+        ),
+      if (deuda > 0)
+        _Aviso(
+          Icons.schedule_rounded,
+          _naranja,
+          'Les debes ${formatoPesos(deuda)} a proveedores',
+          '${porPagar.length} '
+              '${porPagar.length == 1 ? 'factura' : 'facturas'} por pagar',
+          '/inventario/compras',
+        ),
+      if (nube.error != null)
+        const _Aviso(
+          Icons.cloud_off_rounded,
+          _naranja,
+          'Tus últimos cambios no están en Drive',
+          'Toca para revisar y guardar.',
+          '/mas',
+        ),
+    ];
+
+    if (avisos.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: _verde.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: _verde),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Todo al día. No hay nada pendiente.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Titulo('Necesita tu atención'),
+        for (final a in avisos)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: a.color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  context.go(a.ruta);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: a.color.withValues(alpha: 0.22),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(a.icono, color: a.color, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              a.titulo,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              a.detalle,
+                              style: tema.textTheme.bodySmall?.copyWith(
+                                color: tema.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: a.color),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// La semana (solo administrador)
+// ---------------------------------------------------------------------------
+
+/// Lo vendido de lunes a domingo, comparado con la semana pasada.
+class _Semana extends StatelessWidget {
+  const _Semana({required this.jornadaActual, required this.cierres});
+
+  final DateTime jornadaActual;
+  final List<CierreResumen> cierres;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final lunes = DateTime(
+      jornadaActual.year,
+      jornadaActual.month,
+      jornadaActual.day - (jornadaActual.weekday - 1),
+    );
+    final lunesPasado = DateTime(lunes.year, lunes.month, lunes.day - 7);
+
+    final porDia = <DateTime, Cierre>{
+      for (final r in cierres) r.cierre.jornada: r.cierre,
+    };
+    final dias = [
+      for (var i = 0; i < 7; i++)
+        DateTime(lunes.year, lunes.month, lunes.day + i),
+    ];
+    final estaSemana = [
+      for (final d in dias)
+        if (porDia[d] != null) porDia[d]!,
+    ];
+    final venta = estaSemana.fold<int>(0, (s, c) => s + c.ventasEsperadas);
+    final ganancia = estaSemana.fold<int>(
+      0,
+          (s, c) => s + c.ventasEsperadas - c.costoVendido,
+    );
+    var ventaPasada = 0;
+    for (var i = 0; i < 7; i++) {
+      final d = DateTime(
+        lunesPasado.year,
+        lunesPasado.month,
+        lunesPasado.day + i,
+      );
+      ventaPasada += porDia[d]?.ventasEsperadas ?? 0;
+    }
+    final cambio =
+    ventaPasada == 0 ? null : (venta - ventaPasada) / ventaPasada;
+    final maximo = estaSemana.fold<int>(
+      0,
+          (m, c) => c.ventasEsperadas > m ? c.ventasEsperadas : m,
+    );
+    const letras = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Titulo(
+          'Esta semana',
+          accion: 'Reportes',
+          onAccion: () => context.go('/mas/reportes'),
+        ),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: tema.colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Vendido',
+                          style: tema.textTheme.labelLarge?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        _Pesos(
+                          venta,
+                          estilo: tema.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (cambio != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (cambio >= 0 ? _verde : _naranja)
+                            .withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            cambio >= 0
+                                ? Icons.trending_up_rounded
+                                : Icons.trending_down_rounded,
+                            size: 16,
+                            color: cambio >= 0 ? _verde : _naranja,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${cambio >= 0 ? '+' : ''}'
+                                '${(cambio * 100).round()} %',
+                            style: TextStyle(
+                              color: cambio >= 0 ? _verde : _naranja,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              Text(
+                estaSemana.isEmpty
+                    ? 'Todavía no hay noches cerradas esta semana.'
+                    : 'Ganancia ${formatoPesos(ganancia)} · '
+                    '${estaSemana.length} '
+                    '${estaSemana.length == 1 ? 'noche' : 'noches'}'
+                    '${cambio != null ? ' · vs. semana pasada' : ''}',
+                style: tema.textTheme.bodySmall
+                    ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 120,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: _BarraDia(
+                          letra: letras[i],
+                          cierre: porDia[dias[i]],
+                          maximo: maximo,
+                          hoy: dias[i] == jornadaActual,
+                          retraso: i,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarraDia extends StatelessWidget {
+  const _BarraDia({
+    required this.letra,
+    required this.cierre,
+    required this.maximo,
+    required this.hoy,
+    required this.retraso,
+  });
+
+  final String letra;
+  final Cierre? cierre;
+  final int maximo;
+  final bool hoy;
+  final int retraso;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final valor = cierre?.ventasEsperadas ?? 0;
+    final fraccion = maximo == 0 ? 0.0 : valor / maximo;
+    const alto = 84.0;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: cierre == null ? null : () => context.go('/cierre/${cierre!.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            SizedBox(
+              height: alto,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: fraccion),
+                  duration: Duration(milliseconds: 600 + retraso * 70),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, f, _) => Container(
+                    height: cierre == null ? 6 : (alto * f).clamp(8.0, alto),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: cierre == null
+                          ? tema.colorScheme.surfaceContainerHighest
+                          : null,
+                      gradient: cierre == null
+                          ? null
+                          : LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          _morado.withValues(alpha: 0.55),
+                          _morado,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: hoy ? tema.colorScheme.primary : Colors.transparent,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                letra,
+                style: tema.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: hoy
+                      ? tema.colorScheme.onPrimary
+                      : tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Última noche (empleado)
+// ---------------------------------------------------------------------------
+
+/// Para el empleado: unidades de la última noche cerrada (sin dinero).
+class _UltimaNoche extends StatelessWidget {
+  const _UltimaNoche({required this.cierres, required this.excepto});
+
+  final List<CierreResumen> cierres;
+  final CierreResumen? excepto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final otras = cierres.where((r) => r != excepto).toList()
+      ..sort((a, b) => b.cierre.jornada.compareTo(a.cierre.jornada));
+    if (otras.isEmpty) return const SizedBox.shrink();
+    final ultima = otras.first.cierre;
+
+    return Material(
+      color: tema.colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => context.go('/cierre/${ultima.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(Icons.history_rounded, color: _morado),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Última noche cerrada',
+                      style: tema.textTheme.labelLarge?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${formatoFechaCorta(ultima.jornada)} · '
+                          '${ultima.unidadesVendidas} unidades vendidas',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

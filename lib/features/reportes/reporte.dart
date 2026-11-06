@@ -37,24 +37,24 @@ Periodo calcularPeriodo(TipoPeriodo tipo, DateTime jornadaActual) {
     case TipoPeriodo.estaSemana:
     case TipoPeriodo.personalizado:
       return (
-        desde: lunes,
-        hasta: DateTime(lunes.year, lunes.month, lunes.day + 6),
+      desde: lunes,
+      hasta: DateTime(lunes.year, lunes.month, lunes.day + 6),
       );
     case TipoPeriodo.semanaPasada:
       final lunesPasado = DateTime(lunes.year, lunes.month, lunes.day - 7);
       return (
-        desde: lunesPasado,
-        hasta: DateTime(lunesPasado.year, lunesPasado.month, lunesPasado.day + 6),
+      desde: lunesPasado,
+      hasta: DateTime(lunesPasado.year, lunesPasado.month, lunesPasado.day + 6),
       );
     case TipoPeriodo.esteMes:
       return (
-        desde: DateTime(hoy.year, hoy.month, 1),
-        hasta: DateTime(hoy.year, hoy.month + 1, 0),
+      desde: DateTime(hoy.year, hoy.month, 1),
+      hasta: DateTime(hoy.year, hoy.month + 1, 0),
       );
     case TipoPeriodo.mesPasado:
       return (
-        desde: DateTime(hoy.year, hoy.month - 1, 1),
-        hasta: DateTime(hoy.year, hoy.month, 0),
+      desde: DateTime(hoy.year, hoy.month - 1, 1),
+      hasta: DateTime(hoy.year, hoy.month, 0),
       );
   }
 }
@@ -93,11 +93,15 @@ class CompraCruda {
     required this.proveedor,
     required this.esDevolucion,
     required this.total,
+    this.pagado = 0,
   });
 
   final String proveedor;
   final bool esDevolucion;
   final int total;
+
+  /// Lo que se le ha pagado a esta factura (contado + abonos).
+  final int pagado;
 }
 
 class SalidaCruda {
@@ -154,6 +158,9 @@ class CompraProveedor {
   int devoluciones = 0;
   int cantidad = 0;
 
+  /// Lo que todavía se le debe por las compras del periodo.
+  int debe = 0;
+
   int get neto => compras - devoluciones;
 }
 
@@ -209,6 +216,9 @@ class Reporte {
   final DiferenciasInventario diferencias;
 
   int get totalCompras => proveedores.fold(0, (s, p) => s + p.neto);
+
+  /// Lo que se debe de las compras del periodo.
+  int get deudaCompras => proveedores.fold(0, (s, p) => s + p.debe);
   int get costoPerdidas => perdidas.fold(0, (s, p) => s + p.costo);
   int get unidadesPerdidas => perdidas.fold(0, (s, p) => s + p.unidades);
 
@@ -238,7 +248,7 @@ Reporte construirReporte({
     if (l.unidades <= 0) continue;
     final p = porProducto.putIfAbsent(
       l.productoId,
-      () => VentaProducto(l.producto, l.categoria),
+          () => VentaProducto(l.producto, l.categoria),
     );
     p.unidades += l.unidades;
     p.ventas += l.unidades * l.precioVenta;
@@ -246,7 +256,7 @@ Reporte construirReporte({
 
     final c = porCategoria.putIfAbsent(
       l.categoria,
-      () => VentaCategoria(l.categoria),
+          () => VentaCategoria(l.categoria),
     );
     c.unidades += l.unidades;
     c.ventas += l.unidades * l.precioVenta;
@@ -261,13 +271,14 @@ Reporte construirReporte({
   for (final c in compras) {
     final p = porProveedor.putIfAbsent(
       c.proveedor,
-      () => CompraProveedor(c.proveedor),
+          () => CompraProveedor(c.proveedor),
     );
     if (c.esDevolucion) {
       p.devoluciones += c.total;
     } else {
       p.compras += c.total;
       p.cantidad++;
+      if (c.total > c.pagado) p.debe += c.total - c.pagado;
     }
   }
 

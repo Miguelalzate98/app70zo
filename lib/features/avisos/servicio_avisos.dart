@@ -1,0 +1,389 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:timezone/data/latest_all.dart' as tz_datos;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../core/providers.dart';
+import '../../core/utils/jornada.dart';
+import '../ajustes/ajustes_providers.dart';
+import '../cierre/cierre_providers.dart';
+
+/// Hora del aviso: cuando la discoteca cierra (4:00 a. m.).
+const _horaAviso = horaCierreLocal;
+
+/// Segundo aviso, si la noche sigue sin cerrar (10:00 a. m.).
+const _horaSegundoAviso = 10;
+
+/// Noches hacia adelante que quedan programadas. Si la app no se abre en
+/// todo ese tiempo, los avisos se acaban hasta que se vuelva a abrir.
+const _nochesProgramadas = 14;
+
+/// Preferencias de los avisos de este celular.
+class PreferenciasAvisos {
+  const PreferenciasAvisos({required this.activos, required this.dias});
+
+  /// Por defecto: activos todos los días.
+  static const porDefecto = PreferenciasAvisos(
+    activos: true,
+    dias: {1, 2, 3, 4, 5, 6, 7},
+  );
+
+  final bool activos;
+
+  /// Días que abre la discoteca (1 = lunes ... 7 = domingo). Solo se
+  /// avisa de las noches de esos días.
+  final Set<int> dias;
+
+  PreferenciasAvisos copiar({bool? activos, Set<int>? dias}) =>
+      PreferenciasAvisos(
+        activos: activos ?? this.activos,
+        dias: dias ?? this.dias,
+      );
+
+  Map<String, Object> aJson() => {
+    'activos': activos,
+    'dias': (dias.toList()..sort()),
+  };
+
+  static PreferenciasAvisos desdeJson(Map<String, dynamic> json) {
+    final dias = json['dias'];
+    return PreferenciasAvisos(
+      activos: json['activos'] != false,
+      dias: dias is List
+          ? {for (final d in dias) if (d is int && d >= 1 && d <= 7) d}
+          : porDefecto.dias,
+    );
+  }
+}
+
+/// Noches que todavía no se han cerrado y de las que hay que avisar, con
+/// la hora de cada aviso. Sin base de datos (fácil de probar).
+List<({DateTime noche, DateTime hora, bool segundo})> avisosPendientes({
+  required DateTime ahora,
+  required DateTime nocheActual,
+  required Set<DateTime> cerradas,
+  required Set<int> dias,
+  int noches = _nochesProgramadas,
+}) {
+  final resultado = <({DateTime noche, DateTime hora, bool segundo})>[];
+  // Desde la noche anterior (por si quedó sin cerrar) hacia adelante.
+  for (var i = -1; i < noches; i++) {
+    final noche = DateTime(
+      nocheActual.year,
+      nocheActual.month,
+      nocheActual.day + i,
+    );
+    if (cerradas.contains(noche) || !dias.contains(noche.weekday)) continue;
+    for (final (hora, segundo) in [
+      (_horaAviso, false),
+      (_horaSegundoAviso, true),
+    ]) {
+      final momento = DateTime(noche.year, noche.month, noche.day + 1, hora);
+      if (momento.isAfter(ahora)) {
+        resultado.add((noche: noche, hora: momento, segundo: segundo));
+      }
+    }
+  }
+  return resultado;
+}
+
+/// Avisos en el celular: "No se ha cerrado la noche".
+class ServicioAvisos {
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _iniciado = false;
+
+  /// Solo funciona en Android y iPhone.
+  bool get disponible =>
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS);
+
+  Future<File> _archivo() async {
+    final carpeta = await getApplicationDocumentsDirectory();
+    return File('${carpeta.path}/avisos.json');
+  }
+
+  Future<PreferenciasAvisos> leerPreferencias() async {
+    try {
+      final archivo = await _archivo();
+      if (!await archivo.exists()) return PreferenciasAvisos.porDefecto;
+      final datos = jsonDecode(await archivo.readAsString());
+      if (datos is Map<String, dynamic>) {
+        return PreferenciasAvisos.desdeJson(datos);
+      }
+    } catch (_) {}
+    return PreferenciasAvisos.porDefecto;
+  }
+
+  Future<void> guardarPreferencias(PreferenciasAvisos preferencias) async {
+    final archivo = await _archivo();
+    await archivo.writeAsString(jsonEncode(preferencias.aJson()));
+  }
+
+  Future<void> _iniciar() async {
+    if (_iniciado) return;
+    tz_datos.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('America/Bogota'));
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@drawable/ic_notificacion'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+    _iniciado = true;
+  }
+
+  /// Pide permiso para mostrar avisos (Android 13+ y iPhone lo piden una
+  /// sola vez). Devuelve false si la persona no lo dio.
+  Future<bool> pedirPermiso() async {
+    if (!disponible) return false;
+    await _iniciar();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      return await android.requestNotificationsPermission() ?? false;
+    }
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) {
+      return await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      ) ??
+          false;
+    }
+    return false;
+  }
+
+  /// Borra los avisos programados y vuelve a programar los de las noches
+  /// que siguen sin cerrar.
+  Future<int> reprogramar({
+    required DateTime nocheActual,
+    required Set<DateTime> cerradas,
+  }) async {
+    if (!disponible) return 0;
+    await _iniciar();
+    await _plugin.cancelAll();
+
+    final preferencias = await leerPreferencias();
+    if (!preferencias.activos) return 0;
+
+    final pendientes = avisosPendientes(
+      ahora: DateTime.now(),
+      nocheActual: nocheActual,
+      cerradas: cerradas,
+      dias: preferencias.dias,
+    );
+
+    const detalles = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'cierre_noche',
+        'Cierre de la noche',
+        channelDescription:
+        'Avisa cuando la noche no se ha cerrado y el inventario no se '
+            'ha actualizado.',
+        importance: Importance.high,
+        priority: Priority.high,
+        color: Color(0xFFFFB020),
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+      ),
+    );
+
+    for (var i = 0; i < pendientes.length; i++) {
+      final aviso = pendientes[i];
+      final nombre = nombreJornada(aviso.noche).toLowerCase();
+      await _plugin.zonedSchedule(
+        id: i + 1,
+        title: aviso.segundo
+            ? 'Todavía no has cerrado la noche'
+            : 'La noche no se ha cerrado',
+        body: 'Cierra la $nombre para actualizar el inventario y ver lo '
+            'que se vendió.',
+        scheduledDate: tz.TZDateTime.from(aviso.hora, tz.local),
+        notificationDetails: detalles,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: '/cierre/nuevo',
+      );
+    }
+    return pendientes.length;
+  }
+}
+
+final servicioAvisosProvider = Provider<ServicioAvisos>((ref) {
+  return ServicioAvisos();
+});
+
+final preferenciasAvisosProvider = FutureProvider<PreferenciasAvisos>((ref) {
+  return ref.watch(servicioAvisosProvider).leerPreferencias();
+});
+
+/// Mantiene los avisos al día: cada vez que se cierra (o se corrige) una
+/// noche, o cambian las preferencias, vuelve a programarlos. Se activa
+/// desde App70zo.
+final programadorAvisosProvider = Provider<void>((ref) {
+  final servicio = ref.watch(servicioAvisosProvider);
+  if (!servicio.disponible) return;
+  final configuracion = ref.watch(configuracionProvider).value;
+  final cierres = ref.watch(cierresProvider).value;
+  ref.watch(preferenciasAvisosProvider);
+  if (configuracion == null || cierres == null) return;
+
+  final nocheActual = fechaDeJornada(
+    DateTime.now(),
+    horaCorte: configuracion.horaCorteJornada,
+  );
+  final cerradas = {
+    for (final r in cierres)
+      if (!r.cierre.anulado) r.cierre.jornada,
+  };
+  Future(() async {
+    try {
+      await servicio.reprogramar(nocheActual: nocheActual, cerradas: cerradas);
+    } catch (error) {
+      debugPrint('No se pudieron programar los avisos: $error');
+    }
+  });
+});
+
+/// Sección de Ajustes: activar los avisos y elegir los días que abre.
+class SeccionAvisos extends ConsumerWidget {
+  const SeccionAvisos({super.key});
+
+  static const _letras = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  static const _nombres = [
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+    'domingo',
+  ];
+
+  Future<void> _guardar(
+      BuildContext context,
+      WidgetRef ref,
+      PreferenciasAvisos nuevas,
+      ) async {
+    HapticFeedback.selectionClick();
+    final servicio = ref.read(servicioAvisosProvider);
+    final mensajero = ScaffoldMessenger.of(context);
+    if (nuevas.activos) {
+      final permiso = await servicio.pedirPermiso();
+      if (!permiso) {
+        mensajero.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El celular no deja mostrar avisos. Actívalos en Ajustes del '
+                  'celular > Aplicaciones > 70zo > Notificaciones.',
+            ),
+          ),
+        );
+      }
+    }
+    await servicio.guardarPreferencias(nuevas);
+    ref.invalidate(preferenciasAvisosProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final servicio = ref.watch(servicioAvisosProvider);
+    final preferencias = ref.watch(preferenciasAvisosProvider).value;
+
+    if (!servicio.disponible) {
+      return const ListTile(
+        leading: Icon(Icons.notifications_off_outlined),
+        title: Text('Avisos'),
+        subtitle: Text('Solo funcionan en el celular.'),
+      );
+    }
+    if (preferencias == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          secondary: Icon(
+            preferencias.activos
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            color: preferencias.activos ? tema.colorScheme.primary : null,
+          ),
+          title: const Text('Avisar si no se cerró la noche'),
+          subtitle: const Text(
+            'A las 4:00 a. m. llega un aviso al celular si la noche no se '
+                'ha cerrado. Si a las 10:00 a. m. sigue sin cerrar, llega otro.',
+          ),
+          value: preferencias.activos,
+          onChanged: (activos) =>
+              _guardar(context, ref, preferencias.copiar(activos: activos)),
+        ),
+        if (preferencias.activos) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              'Noches que abre la discoteca',
+              style: tema.textTheme.labelLarge,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var d = 1; d <= 7; d++)
+                  Tooltip(
+                    message: _nombres[d - 1],
+                    child: ChoiceChip(
+                      label: Text(_letras[d - 1]),
+                      showCheckmark: false,
+                      selected: preferencias.dias.contains(d),
+                      onSelected: (marcado) {
+                        final dias = {...preferencias.dias};
+                        marcado ? dias.add(d) : dias.remove(d);
+                        _guardar(
+                          context,
+                          ref,
+                          preferencias.copiar(dias: dias),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              'Solo se avisa de las noches de los días marcados.',
+              style: tema.textTheme.bodySmall
+                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

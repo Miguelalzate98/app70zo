@@ -1,0 +1,102 @@
+/// Formato del archivo de respaldo (sin base de datos, fácil de probar).
+///
+/// Es un JSON comprimido con gzip:
+/// { "app": "70zo", "formato": 1, "esquema": 7, "creado": "...",
+///   "discoteca": "...", "tablas": { "productos": [ {...}, ... ], ... } }
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import '../../core/errores.dart';
+
+const formatoRespaldo = 1;
+const extensionRespaldo = '70zo';
+
+class Respaldo {
+  const Respaldo({
+    required this.creado,
+    required this.esquema,
+    required this.discoteca,
+    required this.tablas,
+  });
+
+  final DateTime creado;
+
+  /// Versión de la base de datos con la que se hizo.
+  final int esquema;
+  final String discoteca;
+
+  /// Tabla -> filas tal como están en la base de datos del celular.
+  final Map<String, List<Map<String, dynamic>>> tablas;
+
+  int filas(String tabla) => tablas[tabla]?.length ?? 0;
+
+  int get registros => tablas.values.fold(0, (s, filas) => s + filas.length);
+}
+
+List<int> codificarRespaldo(Respaldo respaldo) {
+  final json = jsonEncode({
+    'app': '70zo',
+    'formato': formatoRespaldo,
+    'esquema': respaldo.esquema,
+    'creado': respaldo.creado.toIso8601String(),
+    'discoteca': respaldo.discoteca,
+    'tablas': respaldo.tablas,
+  });
+  return gzip.encode(utf8.encode(json));
+}
+
+/// Lee un archivo de respaldo. Acepta el archivo comprimido o el JSON sin
+/// comprimir. Lanza [ErrorValidacion] si no es un respaldo de 70zo o si
+/// es de una versión más nueva que la app.
+Respaldo decodificarRespaldo(List<int> bytes, {required int esquemaApp}) {
+  final Object? datos;
+  try {
+    final comprimido = bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
+    final texto = utf8.decode(comprimido ? gzip.decode(bytes) : bytes);
+    datos = jsonDecode(texto);
+  } catch (_) {
+    throw const ErrorValidacion('El archivo no es un respaldo de 70zo.');
+  }
+
+  if (datos is! Map<String, dynamic> || datos['app'] != '70zo') {
+    throw const ErrorValidacion('El archivo no es un respaldo de 70zo.');
+  }
+  final formato = datos['formato'];
+  final esquema = datos['esquema'];
+  final tablas = datos['tablas'];
+  if (formato is! int || esquema is! int || tablas is! Map<String, dynamic>) {
+    throw const ErrorValidacion('El respaldo está incompleto o dañado.');
+  }
+  if (formato > formatoRespaldo || esquema > esquemaApp) {
+    throw const ErrorValidacion(
+      'Este respaldo es de una versión más nueva de 70zo. Actualiza la app '
+      'antes de restaurarlo.',
+    );
+  }
+
+  return Respaldo(
+    creado: DateTime.tryParse('${datos['creado']}') ?? DateTime(2000),
+    esquema: esquema,
+    discoteca: '${datos['discoteca'] ?? ''}',
+    tablas: {
+      for (final entrada in tablas.entries)
+        entrada.key: [
+          for (final fila in entrada.value as List<dynamic>)
+            Map<String, dynamic>.from(fila as Map),
+        ],
+    },
+  );
+}
+
+/// "respaldo_2026-10-26_2350.70zo" o "..._auto.70zo" si es automático.
+String nombreArchivoRespaldo(DateTime fecha, {required bool automatico}) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  final base = 'respaldo_${fecha.year}-${dos(fecha.month)}-${dos(fecha.day)}_'
+      '${dos(fecha.hour)}${dos(fecha.minute)}';
+  return '$base${automatico ? '_auto' : ''}.$extensionRespaldo';
+}
+
+bool esRespaldoAutomatico(String nombre) =>
+    nombre.endsWith('_auto.$extensionRespaldo');

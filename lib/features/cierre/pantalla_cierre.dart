@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
+import '../avisos/servicio_avisos.dart';
 import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'cierres_repository.dart';
 import 'widgets_cierre.dart';
 
-/// Pestaña "Cierre": la noche en curso y el historial de cierres.
+const _verde = Colores70zo.verde;
+const _rojo = Colores70zo.rojo;
+
+/// Pestaña "Cierre": horario, la noche en curso y los cierres anteriores.
 class PantallaCierre extends ConsumerWidget {
   const PantallaCierre({super.key});
 
@@ -23,6 +29,7 @@ class PantallaCierre extends ConsumerWidget {
     final configuracion = ref.watch(configuracionProvider).value;
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final cierres = ref.watch(cierresProvider);
+    final dias = ref.watch(preferenciasAvisosProvider).value?.dias;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cierre de la noche')),
@@ -38,61 +45,292 @@ class PantallaCierre extends ConsumerWidget {
           final pendientes = actual == null
               ? <DateTime>[]
               : [actual, jornadaAnterior(actual)]
-                  .where((j) => !cerradas.contains(j))
-                  .toList();
+              .where((j) => !cerradas.contains(j))
+              .toList();
+          final porCerrar = actual == null
+              ? null
+              : nocheParaCerrar(
+            ahora: ahora,
+            actual: actual,
+            cerradas: cerradas,
+            dias: dias,
+          );
+
+          // Ventas de este mes (cierres vigentes).
+          final delMes = vigentes.where(
+                (r) =>
+            r.cierre.jornada.year == ahora.year &&
+                r.cierre.jornada.month == ahora.month,
+          );
+          final ventaMes =
+          delMes.fold<int>(0, (s, r) => s + r.cierre.ventasEsperadas);
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
+              IndicadorHorario(ahora: ahora),
+              const SizedBox(height: 16),
               if (actual != null)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          nombreJornada(actual),
-                          style: tema.textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          cerradas.contains(actual)
-                              ? 'Esta noche ya está cerrada.'
-                              : 'Al terminar la noche, cuenta lo que quedó y '
-                                  'registra el dinero recaudado. La app '
-                                  'calcula lo vendido y la diferencia.',
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: pendientes.isEmpty
-                                ? null
-                                : () => context.go('/cierre/nuevo'),
-                            icon: const Icon(Icons.nightlife_outlined),
-                            label: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Text('Cerrar la noche'),
-                            ),
-                          ),
-                        ),
-                      ],
+                _TarjetaHoy(
+                  jornada: porCerrar ?? actual,
+                  cerrada: porCerrar == null,
+                  puedeCerrar: pendientes.isNotEmpty,
+                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Cifra(
+                      titulo: 'Venta del mes',
+                      valor: formatoPesos(ventaMes),
+                      icono: Icons.payments_outlined,
                     ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _Cifra(
+                      titulo: 'Noches cerradas',
+                      valor: '${delMes.length}',
+                      icono: Icons.nightlife_outlined,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 24),
-              Text('Cierres anteriores', style: tema.textTheme.titleMedium),
+              Text(
+                'Cierres anteriores',
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 8),
               if (lista.isEmpty)
-                const Text('Todavía no hay cierres.')
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text('Todavía no hay cierres.'),
+                )
               else
                 for (final resumen in lista)
                   _FilaCierre(resumen: resumen, esAdmin: esAdmin),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Verde si la discoteca está abierta (4 p. m. a 4 a. m.), rojo si no.
+class IndicadorHorario extends StatefulWidget {
+  const IndicadorHorario({super.key, required this.ahora});
+
+  final DateTime ahora;
+
+  @override
+  State<IndicadorHorario> createState() => _IndicadorHorarioState();
+}
+
+class _IndicadorHorarioState extends State<IndicadorHorario>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _latido = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _latido.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final abierta = discotecaAbierta(widget.ahora);
+    final color = abierta ? _verde : _rojo;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          FadeTransition(
+            opacity: Tween<double>(begin: 0.35, end: 1).animate(_latido),
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 10),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  abierta ? 'ABIERTA' : 'CERRADA',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  'Horario: 4:00 p. m. a 4:00 a. m. · '
+                      '${textoProximoCambio(widget.ahora)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaHoy extends StatelessWidget {
+  const _TarjetaHoy({
+    required this.jornada,
+    required this.cerrada,
+    required this.puedeCerrar,
+  });
+
+  final DateTime jornada;
+  final bool cerrada;
+  final bool puedeCerrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colores = cerrada
+        ? Colores70zo.nocheCerrada
+        : Colores70zo.nocheAbierta;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radios70zo.grande),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colores,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                cerrada ? Icons.check_circle_outline : Icons.nightlife,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  nombreJornada(jornada),
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            cerrada
+                ? 'Esta noche ya está cerrada.'
+                : 'Al terminar la noche, anota cuánto se vendió de cada '
+                'artículo. La app calcula el total y descuenta el '
+                'inventario.',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: puedeCerrar
+                  ? () {
+                HapticFeedback.mediumImpact();
+                context.go('/cierre/nuevo');
+              }
+                  : null,
+              icon: const Icon(Icons.nightlife),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Cerrar la noche'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cifra extends StatelessWidget {
+  const _Cifra({
+    required this.titulo,
+    required this.valor,
+    required this.icono,
+  });
+
+  final String titulo;
+  final String valor;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 18, color: tema.colorScheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  titulo,
+                  style: tema.textTheme.labelLarge?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              valor,
+              style: tema.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -109,34 +347,80 @@ class _FilaCierre extends StatelessWidget {
     final tema = Theme.of(context);
     final cierre = resumen.cierre;
     final detalle = [
-      '${cierre.unidadesVendidas} und vendidas',
-      if (esAdmin) formatoPesos(cierre.ventasEsperadas),
+      '${cierre.unidadesVendidas} vendidas',
       if (resumen.usuario != null) resumen.usuario!,
       if (cierre.anulado) 'ANULADO',
     ];
 
-    return Card(
-      child: ListTile(
-        onTap: () => context.go('/cierre/${cierre.id}'),
-        leading: Icon(
-          Icons.nightlife_outlined,
-          color: cierre.anulado ? tema.disabledColor : tema.colorScheme.primary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radios70zo.tarjeta),
+          onTap: () => context.go('/cierre/${cierre.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: (cierre.anulado ? tema.disabledColor : _verde)
+                        .withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+                  ),
+                  child: Icon(
+                    Icons.nightlife_outlined,
+                    color: cierre.anulado ? tema.disabledColor : _verde,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatoFechaCorta(cierre.jornada),
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: cierre.anulado ? tema.disabledColor : null,
+                          decoration: cierre.anulado
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      Text(
+                        detalle.join(' · '),
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (esAdmin &&
+                          !cierre.anulado &&
+                          cierre.recaudado > 0) ...[
+                        const SizedBox(height: 4),
+                        InsigniaCaja(diferencia: cierre.diferencia),
+                      ],
+                    ],
+                  ),
+                ),
+                Text(
+                  formatoPesos(cierre.ventasEsperadas),
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: cierre.anulado ? tema.disabledColor : _verde,
+                    decoration:
+                    cierre.anulado ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        title: Text(
-          formatoFechaCorta(cierre.jornada),
-          style: cierre.anulado
-              ? TextStyle(
-                  color: tema.disabledColor,
-                  decoration: TextDecoration.lineThrough,
-                )
-              : null,
-        ),
-        subtitle: Text(detalle.join(' · ')),
-        trailing: esAdmin && !cierre.anulado
-            ? InsigniaCaja(diferencia: cierre.diferencia)
-            : const Icon(Icons.chevron_right),
       ),
     );
   }
 }
-

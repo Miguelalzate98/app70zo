@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,15 +10,22 @@ import '../../core/utils/jornada.dart';
 import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
-import '../inventario/calculos.dart';
+import '../avisos/servicio_avisos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
-import '../inventario/widgets_inventario.dart';
 import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'widgets_cierre.dart';
 
-/// Cierre de la noche: conteo final y dinero recaudado.
+const _verde = Color(0xFF4ADE80);
+const _rojo = Color(0xFFFF5C5C);
+
+String _nombreProducto(ProductoConStock item) =>
+    item.producto.presentacion.isEmpty
+        ? item.producto.nombre
+        : '${item.producto.nombre} · ${item.producto.presentacion}';
+
+/// Cierre de la noche: se anota lo que se vendió de cada artículo.
 class PantallaNuevoCierre extends ConsumerStatefulWidget {
   const PantallaNuevoCierre({super.key});
 
@@ -27,71 +35,121 @@ class PantallaNuevoCierre extends ConsumerStatefulWidget {
 }
 
 class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
-  final _cajas = <String, TextEditingController>{};
-  final _sueltas = <String, TextEditingController>{};
+  /// id del producto -> unidades vendidas.
+  final _vendidas = <String, int>{};
   final _recaudos = <String, TextEditingController>{};
   final _nota = TextEditingController();
+  final _buscador = TextEditingController();
+  String _busqueda = '';
   DateTime? _jornada;
-  bool _verSistema = false;
+  bool _verDinero = false;
   bool _guardando = false;
 
   @override
   void dispose() {
-    for (final control in [
-      ..._cajas.values,
-      ..._sueltas.values,
-      ..._recaudos.values,
-    ]) {
+    for (final control in _recaudos.values) {
       control.dispose();
     }
     _nota.dispose();
+    _buscador.dispose();
     super.dispose();
   }
 
-  TextEditingController _control(
-    Map<String, TextEditingController> mapa,
-    String id,
-  ) =>
-      mapa.putIfAbsent(id, TextEditingController.new);
-
-  int? _contado(ProductoConStock item) {
-    final id = item.producto.id;
-    final textoCajas = _cajas[id]?.text ?? '';
-    final textoSueltas = _sueltas[id]?.text ?? '';
-    if (textoCajas.isEmpty && textoSueltas.isEmpty) return null;
-    return totalContado(
-      cajas: leerEntero(textoCajas) ?? 0,
-      sueltas: leerEntero(textoSueltas) ?? 0,
-      unidadesPorCaja: item.producto.unidadesPorCaja,
-    );
-  }
+  TextEditingController _controlRecaudo(String id) =>
+      _recaudos.putIfAbsent(id, TextEditingController.new);
 
   Map<String, int> _valoresRecaudo() => {
-        for (final entrada in _recaudos.entries)
-          if (entrada.value.text.isNotEmpty)
-            entrada.key: leerEntero(entrada.value.text) ?? 0,
-      };
+    for (final entrada in _recaudos.entries)
+      if (entrada.value.text.isNotEmpty)
+        entrada.key: leerEntero(entrada.value.text) ?? 0,
+  };
 
-  Future<void> _revisar(List<ProductoConStock> requeridos) async {
+  void _cambiar(ProductoConStock item, int delta) {
+    final id = item.producto.id;
+    final maximo = item.stock < 0 ? 0 : item.stock;
+    final actual = _vendidas[id] ?? 0;
+    final nuevo = (actual + delta).clamp(0, maximo);
+    if (nuevo == actual) {
+      HapticFeedback.heavyImpact();
+      if (delta > 0) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Solo hay $maximo de ${item.producto.nombre} en el inventario.',
+              ),
+            ),
+          );
+      }
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (nuevo == 0) {
+        _vendidas.remove(id);
+      } else {
+        _vendidas[id] = nuevo;
+      }
+    });
+  }
+
+  Future<void> _escribir(ProductoConStock item) async {
+    final maximo = item.stock < 0 ? 0 : item.stock;
+    final control = TextEditingController(
+      text: '${_vendidas[item.producto.id] ?? ''}',
+    );
+    final valor = await showDialog<int>(
+      context: context,
+      builder: (contexto) => AlertDialog(
+        title: Text(_nombreProducto(item)),
+        content: CampoEntero(
+          controlador: control,
+          etiqueta: 'Unidades vendidas',
+          ayuda: 'Hay $maximo en el inventario',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(contexto).pop(leerEntero(control.text) ?? 0),
+            child: const Text('Listo'),
+          ),
+        ],
+      ),
+    );
+    if (valor == null) return;
+    setState(() {
+      final limitado = valor.clamp(0, maximo);
+      if (limitado == 0) {
+        _vendidas.remove(item.producto.id);
+      } else {
+        _vendidas[item.producto.id] = limitado;
+      }
+    });
+  }
+
+  Future<void> _confirmar(List<ProductoConStock> requeridos) async {
     final esAdmin = ref.read(esAdminProvider);
+    final jornada = _jornada!;
+    final vendidos = requeridos
+        .where((i) => (_vendidas[i.producto.id] ?? 0) > 0)
+        .toList();
     var unidades = 0;
-    var ventas = 0;
+    var venta = 0;
     var costo = 0;
-    var conSobrante = 0;
-    final contados = <String, int>{};
-    for (final item in requeridos) {
-      final contado = _contado(item)!;
-      contados[item.producto.id] = contado;
-      final r = calcularVendido(stockSistema: item.stock, contado: contado);
-      unidades += r.vendido;
-      ventas += r.vendido * item.producto.precioVenta;
-      costo += r.vendido * item.producto.costoUnitario;
-      if (r.sobrante > 0) conSobrante++;
+    for (final item in vendidos) {
+      final n = _vendidas[item.producto.id]!;
+      unidades += n;
+      venta += n * item.producto.precioVenta;
+      costo += n * item.producto.costoUnitario;
     }
     final recaudos = _valoresRecaudo();
     final recaudado = recaudos.values.fold<int>(0, (s, v) => s + v);
-    final diferencia = diferenciaCaja(recaudado: recaudado, esperado: ventas);
-    final jornada = _jornada!;
+    final diferencia = diferenciaCaja(recaudado: recaudado, esperado: venta);
 
     final confirmar = await showModalBottomSheet<bool>(
       context: context,
@@ -100,53 +158,95 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
       builder: (contexto) {
         final tema = Theme.of(contexto);
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Cierre de la ${nombreJornada(jornada).toLowerCase()}',
-                  style: tema.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                FilaValor('Unidades vendidas', '$unidades'),
-                if (conSobrante > 0)
-                  FilaValor(
-                    'Productos con más de lo esperado',
-                    '$conSobrante',
-                    color: colorCaja(contexto, EstadoCaja.sobrante),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(contexto).height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '¿Cerramos la ${nombreJornada(jornada).toLowerCase()}?',
+                    style: tema.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                FilaValor('Dinero recaudado', formatoPesos(recaudado)),
-                if (esAdmin) ...[
-                  FilaValor('Ventas según el conteo', formatoPesos(ventas)),
+                  const SizedBox(height: 16),
+                  if (vendidos.isEmpty)
+                    const Text('No anotaste ninguna venta esta noche.')
+                  else
+                    for (final item in vendidos)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 36,
+                              child: Text(
+                                '${_vendidas[item.producto.id]}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: tema.colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Text(_nombreProducto(item))),
+                            Text(
+                              formatoPesos(
+                                _vendidas[item.producto.id]! *
+                                    item.producto.precioVenta,
+                              ),
+                              style:
+                              const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                  const Divider(height: 24),
+                  FilaValor('Unidades vendidas', '$unidades'),
                   FilaValor(
-                    'Diferencia',
-                    textoDiferencia(diferencia),
-                    color: colorCaja(contexto, estadoCaja(diferencia)),
+                    'Total de venta',
+                    formatoPesos(venta),
                     destacado: true,
+                    color: _verde,
                   ),
-                  FilaValor('Ganancia bruta', formatoPesos(ventas - costo)),
+                  if (recaudado > 0) ...[
+                    FilaValor('Dinero recibido', formatoPesos(recaudado)),
+                    FilaValor(
+                      'Diferencia',
+                      textoDiferencia(diferencia),
+                      color: colorCaja(contexto, estadoCaja(diferencia)),
+                    ),
+                  ],
+                  if (esAdmin)
+                    FilaValor('Ganancia', formatoPesos(venta - costo)),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Al confirmar, estas unidades se descuentan solas del '
+                        'inventario.',
+                    style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _verde,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: () => Navigator.of(contexto).pop(true),
+                    icon: const Icon(Icons.check),
+                    label: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Text('Confirmar cierre'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(contexto).pop(false),
+                    child: const Text('Revisar de nuevo'),
+                  ),
                 ],
-                const SizedBox(height: 8),
-                const Text(
-                  'Al confirmar se descuenta lo vendido del inventario. Si '
-                  'hay un error, el administrador puede corregir el cierre.',
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.of(contexto).pop(true),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14),
-                    child: Text('Confirmar cierre'),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(contexto).pop(false),
-                  child: const Text('Revisar de nuevo'),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -154,17 +254,28 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     );
     if (confirmar != true || !mounted) return;
 
+    // Lo que queda = lo que había - lo vendido. Así el inventario se
+    // actualiza solo con el cierre.
+    final contados = {
+      for (final item in requeridos)
+        item.producto.id: (item.stock < 0 ? 0 : item.stock) -
+            (_vendidas[item.producto.id] ?? 0),
+    };
+
     setState(() => _guardando = true);
     final mensajero = ScaffoldMessenger.of(context);
     try {
       final cierre = await ref.read(cierresRepositoryProvider).registrar(
-            jornada: jornada,
-            contados: contados,
-            recaudos: recaudos,
-            nota: _nota.text,
-          );
+        jornada: jornada,
+        contados: contados,
+        recaudos: recaudos,
+        nota: _nota.text,
+      );
+      HapticFeedback.mediumImpact();
       mensajero.showSnackBar(
-        const SnackBar(content: Text('Noche cerrada.')),
+        SnackBar(
+          content: Text('Noche cerrada. Venta total: ${formatoPesos(venta)}'),
+        ),
       );
       if (mounted) context.go('/cierre/${cierre.id}');
     } on ErrorValidacion catch (error) {
@@ -178,10 +289,21 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     }
   }
 
+  bool _coincide(ProductoConStock item) {
+    if (_busqueda.isEmpty) return true;
+    final texto = '${item.producto.nombre} ${item.producto.presentacion} '
+        '${item.categoria.nombre}'
+        .toLowerCase();
+    return _busqueda
+        .toLowerCase()
+        .split(' ')
+        .where((p) => p.isNotEmpty)
+        .every(texto.contains);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final esAdmin = ref.watch(esAdminProvider);
     final configuracion = ref.watch(configuracionProvider).value;
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final cierres = ref.watch(cierresProvider).value;
@@ -199,29 +321,40 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     }
 
     final actual =
-        fechaDeJornada(ahora, horaCorte: configuracion.horaCorteJornada);
+    fechaDeJornada(ahora, horaCorte: configuracion.horaCorteJornada);
     final cerradas = {
       for (final r in cierres)
         if (!r.cierre.anulado) r.cierre.jornada,
     };
-    final pendientes = [actual, jornadaAnterior(actual)]
+    final anterior = jornadaAnterior(actual);
+    final pendientes = [actual, anterior]
         .where((j) => !cerradas.contains(j))
         .toList();
     if (_jornada == null || !pendientes.contains(_jornada)) {
-      _jornada = pendientes.isEmpty ? null : pendientes.first;
+      _jornada = nocheParaCerrar(
+        ahora: ahora,
+        actual: actual,
+        cerradas: cerradas,
+        dias: ref.read(preferenciasAvisosProvider).value?.dias,
+      ) ??
+          (pendientes.isEmpty ? null : pendientes.first);
     }
 
     if (_jornada == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Cerrar la noche')),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(32),
-            child: Text(
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _EstadoHorario(ahora: ahora),
+            const SizedBox(height: 32),
+            const Icon(Icons.check_circle_outline, size: 56, color: _verde),
+            const SizedBox(height: 12),
+            const Text(
               'Esta noche y la anterior ya están cerradas.',
               textAlign: TextAlign.center,
             ),
-          ),
+          ],
         ),
       );
     }
@@ -230,220 +363,487 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         .where((item) => item.producto.activo && !item.sinConteoInicial)
         .toList();
     final metodosActivos = metodos.where((m) => m.activo).toList();
-    final contados =
-        requeridos.where((item) => _contado(item) != null).length;
-    final completo = requeridos.isNotEmpty && contados == requeridos.length;
+
+    var unidades = 0;
+    var venta = 0;
+    for (final item in requeridos) {
+      final n = _vendidas[item.producto.id] ?? 0;
+      unidades += n;
+      venta += n * item.producto.precioVenta;
+    }
+    final sinPrecio =
+        requeridos.where((i) => i.producto.precioVenta == 0).length;
+
+    // Lista por categoría, filtrada por la búsqueda.
+    final visibles = requeridos.where(_coincide).toList();
+    final filas = <Widget>[];
+    String? categoriaActual;
+    for (final item in visibles) {
+      if (item.categoria.id != categoriaActual) {
+        categoriaActual = item.categoria.id;
+        filas.add(_EncabezadoCategoria(nombre: item.categoria.nombre));
+      }
+      filas.add(
+        _FilaVenta(
+          item: item,
+          vendidas: _vendidas[item.producto.id] ?? 0,
+          onMenos: () => _cambiar(item, -1),
+          onMas: () => _cambiar(item, 1),
+          onEscribir: () => _escribir(item),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cerrar la noche')),
+      bottomNavigationBar: requeridos.isEmpty
+          ? null
+          : _BarraVenta(
+        unidades: unidades,
+        venta: venta,
+        guardando: _guardando,
+        onCerrar: () => _confirmar(requeridos),
+      ),
       body: requeridos.isEmpty
           ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'No hay productos con conteo inicial. Primero crea los '
-                  'productos y haz el conteo de inventario.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : Column(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Text(
+            'Todavía no hay productos con unidades en el inventario. '
+                'Crea los productos y registra cuántas hay.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      )
+          : ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _EstadoHorario(ahora: ahora),
+          const SizedBox(height: 16),
+          if (pendientes.length > 1) ...[
+            Wrap(
+              spacing: 8,
               children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    children: [
-                      if (pendientes.length > 1)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: Wrap(
-                            spacing: 8,
-                            children: [
-                              for (final j in pendientes)
-                                ChoiceChip(
-                                  label: Text(formatoFechaCorta(j)),
-                                  selected: j == _jornada,
-                                  onSelected: (_) =>
-                                      setState(() => _jornada = j),
-                                ),
-                            ],
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Text(
-                          nombreJornada(_jornada!),
-                          style: tema.textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-                        child: Text(
-                          '1. Cuenta lo que quedó de cada producto. '
-                          '2. Escribe el dinero recaudado por cada medio de '
-                          'pago. La app calcula lo vendido.',
-                        ),
-                      ),
-                      if (esAdmin)
-                        SwitchListTile(
-                          title: const Text('Mostrar lo que dice la app'),
-                          subtitle: const Text(
-                            'Apágalo para contar a ciegas. Los empleados '
-                            'siempre cuentan a ciegas.',
-                          ),
-                          value: _verSistema,
-                          onChanged: (v) => setState(() => _verSistema = v),
-                        ),
-                      ..._filasConteo(requeridos, esAdmin && _verSistema),
-                      const EncabezadoGrupo('Dinero recaudado'),
-                      for (final metodo in metodosActivos)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: CampoPesos(
-                            controlador: _control(_recaudos, metodo.id),
-                            etiqueta: metodo.nombre,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                        child: TextField(
-                          controller: _nota,
-                          decoration: const InputDecoration(
-                            labelText: 'Nota del cierre (opcional)',
-                            hintText: 'Algo que deba saber el administrador',
-                          ),
-                          maxLength: 200,
-                          maxLines: 2,
-                        ),
-                      ),
-                    ],
+                for (final j in pendientes)
+                  ChoiceChip(
+                    label: Text(formatoFechaCorta(j)),
+                    selected: j == _jornada,
+                    onSelected: (_) => setState(() => _jornada = j),
                   ),
-                ),
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LinearProgressIndicator(
-                          value: contados / requeridos.length,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Contados $contados de ${requeridos.length}',
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: completo && !_guardando
-                                ? () => _revisar(requeridos)
-                                : null,
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
-                              child: Text(
-                                completo
-                                    ? 'Revisar y cerrar'
-                                    : 'Faltan ${requeridos.length - contados} '
-                                        'por contar',
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
-    );
-  }
-
-  List<Widget> _filasConteo(List<ProductoConStock> items, bool verSistema) {
-    final filas = <Widget>[];
-    String? categoriaActual;
-    for (final item in items) {
-      if (item.categoria.id != categoriaActual) {
-        categoriaActual = item.categoria.id;
-        filas.add(EncabezadoGrupo(item.categoria.nombre));
-      }
-      filas.add(_filaProducto(item, verSistema));
-    }
-    return filas;
-  }
-
-  Widget _filaProducto(ProductoConStock item, bool verSistema) {
-    final tema = Theme.of(context);
-    final producto = item.producto;
-    final porCaja = producto.unidadesPorCaja;
-    final contado = _contado(item);
-    void alCambiar(String _) => setState(() {});
-
-    String? estado;
-    Color? color;
-    if (contado != null) {
-      if (verSistema) {
-        final r = calcularVendido(stockSistema: item.stock, contado: contado);
-        estado = r.sobrante > 0
-            ? 'Contado $contado · hay ${r.sobrante} más de lo esperado'
-            : 'Contado $contado · vendido ${r.vendido}';
-        color = r.sobrante > 0
-            ? colorCaja(context, EstadoCaja.sobrante)
-            : tema.colorScheme.primary;
-      } else {
-        estado = 'Contado: ${describirUnidades(contado, porCaja)}';
-        color = tema.colorScheme.primary;
-      }
-    } else if (verSistema) {
-      estado = 'En la app: ${item.stock}';
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            producto.presentacion.isEmpty
-                ? producto.nombre
-                : '${producto.nombre} · ${producto.presentacion}',
-            style: tema.textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              if (porCaja > 1) ...[
-                Expanded(
-                  child: CampoEntero(
-                    controlador: _control(_cajas, producto.id),
-                    etiqueta: 'Cajas de $porCaja',
-                    onChanged: alCambiar,
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: CampoEntero(
-                  controlador: _control(_sueltas, producto.id),
-                  etiqueta: porCaja > 1 ? 'Unidades sueltas' : 'Unidades',
-                  onChanged: alCambiar,
-                  textInputAction: TextInputAction.next,
-                ),
-              ),
-            ],
-          ),
-          if (estado != null) ...[
-            const SizedBox(height: 4),
-            Text(estado, style: TextStyle(color: color)),
+            const SizedBox(height: 8),
           ],
+          Text(
+            nombreJornada(_jornada!),
+            style: tema.textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            'Toca + en cada artículo que se vendió esta noche.',
+            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+          ),
+          if (sinPrecio > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tema.colorScheme.error.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                '$sinPrecio ${sinPrecio == 1 ? 'producto no tiene' : 'productos no tienen'} '
+                    'precio de venta: no suman al total. Ponles precio en '
+                    'Inventario → Editar producto.',
+                style: TextStyle(color: tema.colorScheme.error),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _buscador,
+            decoration: InputDecoration(
+              hintText: 'Buscar artículo',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              suffixIcon: _busqueda.isEmpty
+                  ? null
+                  : IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _buscador.clear();
+                  setState(() => _busqueda = '');
+                },
+              ),
+            ),
+            onChanged: (texto) => setState(() => _busqueda = texto),
+          ),
+          if (visibles.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('No hay artículos con ese nombre.')),
+            ),
+          ...filas,
+          const SizedBox(height: 20),
+
+          // Dinero recibido (opcional)
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.payments_outlined),
+                  title: const Text('Anotar el dinero recibido'),
+                  subtitle: const Text(
+                    'Opcional: para saber si la caja cuadra.',
+                  ),
+                  value: _verDinero,
+                  onChanged: (v) => setState(() => _verDinero = v),
+                ),
+                if (_verDinero)
+                  for (final metodo in metodosActivos)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: CampoPesos(
+                        controlador: _controlRecaudo(metodo.id),
+                        etiqueta: metodo.nombre,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _nota,
+            decoration: const InputDecoration(
+              labelText: 'Nota del cierre (opcional)',
+              prefixIcon: Icon(Icons.notes),
+            ),
+            maxLength: 200,
+            maxLines: 2,
+          ),
         ],
       ),
     );
   }
 }
 
+// ---------------------------------------------------------------------------
+// Piezas
+// ---------------------------------------------------------------------------
+
+/// Verde si la discoteca está abierta (4 p. m. a 4 a. m.), rojo si no.
+class _EstadoHorario extends StatelessWidget {
+  const _EstadoHorario({required this.ahora});
+
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context) {
+    final abierta = discotecaAbierta(ahora);
+    final color = abierta ? _verde : _rojo;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          _Punto(color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  abierta ? 'ABIERTA' : 'CERRADA',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  'Horario: 4:00 p. m. a 4:00 a. m. · '
+                      '${textoProximoCambio(ahora)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Punto que late.
+class _Punto extends StatefulWidget {
+  const _Punto({required this.color});
+
+  final Color color;
+
+  @override
+  State<_Punto> createState() => _PuntoState();
+}
+
+class _PuntoState extends State<_Punto> with SingleTickerProviderStateMixin {
+  late final AnimationController _animacion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _animacion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.35, end: 1).animate(_animacion),
+      child: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: widget.color,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: widget.color.withValues(alpha: 0.6),
+              blurRadius: 10,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EncabezadoCategoria extends StatelessWidget {
+  const _EncabezadoCategoria({required this.nombre});
+
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+      child: Text(
+        nombre.toUpperCase(),
+        style: tema.textTheme.labelLarge?.copyWith(
+          color: tema.colorScheme.primary,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _FilaVenta extends StatelessWidget {
+  const _FilaVenta({
+    required this.item,
+    required this.vendidas,
+    required this.onMenos,
+    required this.onMas,
+    required this.onEscribir,
+  });
+
+  final ProductoConStock item;
+  final int vendidas;
+  final VoidCallback onMenos;
+  final VoidCallback onMas;
+  final VoidCallback onEscribir;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final producto = item.producto;
+    final elegido = vendidas > 0;
+    final sinPrecio = producto.precioVenta == 0;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: elegido
+            ? _verde.withValues(alpha: 0.10)
+            : tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: elegido ? _verde.withValues(alpha: 0.6) : Colors.transparent,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _nombreProducto(item),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    sinPrecio
+                        ? 'Sin precio'
+                        : '${formatoPesos(producto.precioVenta)} c/u',
+                    'hay ${item.stock}',
+                  ].join(' · '),
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: sinPrecio
+                        ? tema.colorScheme.error
+                        : tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (elegido && !sinPrecio)
+                  Text(
+                    formatoPesos(vendidas * producto.precioVenta),
+                    style: const TextStyle(
+                      color: _verde,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: elegido ? onMenos : null,
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+          GestureDetector(
+            onTap: onEscribir,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              transitionBuilder: (hijo, animacion) =>
+                  ScaleTransition(scale: animacion, child: hijo),
+              child: SizedBox(
+                key: ValueKey(vendidas),
+                width: 40,
+                child: Text(
+                  '$vendidas',
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: elegido ? _verde : tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton.filledTonal(
+            onPressed: onMas,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barra fija abajo: total de venta de la noche y botón para cerrar.
+class _BarraVenta extends StatelessWidget {
+  const _BarraVenta({
+    required this.unidades,
+    required this.venta,
+    required this.guardando,
+    required this.onCerrar,
+  });
+
+  final int unidades;
+  final int venta;
+  final bool guardando;
+  final VoidCallback onCerrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Material(
+      color: tema.colorScheme.surfaceContainer,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total de venta',
+                          style: tema.textTheme.labelLarge?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '$unidades '
+                              '${unidades == 1 ? 'artículo vendido' : 'artículos vendidos'}',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      formatoPesos(venta),
+                      key: ValueKey(venta),
+                      style: tema.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        color: _verde,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tema.colorScheme.primary,
+                  ),
+                  onPressed: guardando ? null : onCerrar,
+                  icon: guardando
+                      ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                      : const Icon(Icons.nightlife),
+                  label: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Text('Cerrar la noche'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

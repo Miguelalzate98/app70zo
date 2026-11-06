@@ -16,13 +16,14 @@ Android y iPhone · Flutter · Funciona sin internet.
 | 8 · Reportes | Ventas, ganancia, faltantes, recaudo, más vendidos, compras y pérdidas por semana, mes o fechas; exportar PDF y Excel |
 | 9 · Pedido sugerido | Qué comprar y cuánto según el consumo semanal, agrupado por proveedor, enviado por WhatsApp o registrado como compra |
 | 10 · Sincronización | Mismos datos en 2 o 3 celulares con Supabase, funcionando sin internet |
+| 11 · Respaldo | Respaldo automático diario, copias para guardar en Drive o WhatsApp y restauración |
 
 ## Instalar una actualización
 
 Descomprime el zip y, en la terminal de Android Studio:
 
 ```
-cd $HOME\Downloads\70zo-modulo-10
+cd $HOME\Downloads\70zo-modulo-11
 powershell -ExecutionPolicy Bypass -File .\actualizar.ps1
 ```
 
@@ -144,6 +145,22 @@ Primero configura Supabase siguiendo **SINCRONIZACION.md** (una sola vez, unos 1
 - [ ] Un empleado creado en un celular puede entrar con su PIN en el otro.
 - [ ] **Desvincular** deja de sincronizar y conserva los datos.
 
+## Cómo saber que el Módulo 11 está terminado
+
+- [ ] **Más → Respaldo** (solo administrador).
+- [ ] **Crear respaldo y guardarlo** abre el menú de compartir: guárdalo en Google Drive o envíatelo por WhatsApp.
+- [ ] Al abrir la app aparece solo un respaldo **automático** por día; se guardan los últimos 7.
+- [ ] **Restaurar desde un archivo**: eliges el archivo `.70zo` (por ejemplo, desde Drive) y la app muestra de qué fecha es y cuántos productos, movimientos, cierres y usuarios trae.
+- [ ] Al confirmar, los datos del celular quedan iguales a los del respaldo y pide el PIN otra vez. Antes guarda una copia de lo que había.
+- [ ] Un archivo que no es de 70zo muestra un aviso y no cambia nada.
+- [ ] Si el celular está **sincronizado**, no deja restaurar hasta desvincularlo.
+
+### Cómo recuperar todo si se pierde el celular
+
+- **Con sincronización:** instala 70zo en otro celular y vincúlalo (SINCRONIZACION.md, paso 6). Los datos bajan de la nube.
+- **Sin sincronización:** instala 70zo, crea un administrador temporal y en **Más → Respaldo → Restaurar desde un archivo** elige el último respaldo que guardaste en Drive o WhatsApp.
+- **Si se borró el proyecto de Supabase:** restaura un respaldo en un celular desvinculado, crea un proyecto nuevo (SINCRONIZACION.md) y vincula ese celular primero; sube todo.
+
 ## Permisos
 
 | Acción | Administrador | Empleado |
@@ -161,6 +178,7 @@ Primero configura Supabase siguiendo **SINCRONIZACION.md** (una sola vez, unos 1
 | Reportes y exportación | Sí | No |
 | Pedido sugerido | Sí | No |
 | Vincular y ver la sincronización | Sí | No |
+| Respaldos y restauración | Sí | No |
 | Ajustes, usuarios y bitácora | Sí | No |
 
 ## Cómo funciona el stock
@@ -205,9 +223,10 @@ lib/
     reportes/               Reportes por periodo, PDF y Excel (Módulo 8)
     pedido/                 Pedido sugerido por proveedor (Módulo 9)
     sincronizacion/         Sincronización con Supabase (Módulo 10)
+    respaldo/               Respaldos y restauración (Módulo 11)
 supabase/esquema.sql        Tablas para crear en Supabase
     ajustes/  bitacora/  inicio/  mas/
-test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches, reportes, pedido sugerido y sincronización
+test/                       Pruebas de jornadas, pesos, PIN, inventario, costo promedio, salidas, cierre, resumen de noches, reportes, pedido sugerido, sincronización y respaldos
 ```
 
 ## Notas técnicas

@@ -6300,6 +6300,621 @@ class LineasCompraCompanion extends UpdateCompanion<LineaCompra> {
   }
 }
 
+class $PagosCompraTable extends PagosCompra
+    with TableInfo<$PagosCompraTable, PagoCompra> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PagosCompraTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: nuevoId,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        clientDefault: DateTime.now,
+      );
+  static const VerificationMeta _eliminadoEnMeta = const VerificationMeta(
+    'eliminadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eliminadoEn = GeneratedColumn<DateTime>(
+    'eliminado_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendienteSyncMeta = const VerificationMeta(
+    'pendienteSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendienteSync = GeneratedColumn<bool>(
+    'pendiente_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pendiente_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _compraIdMeta = const VerificationMeta(
+    'compraId',
+  );
+  @override
+  late final GeneratedColumn<String> compraId = GeneratedColumn<String>(
+    'compra_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES compras (id)',
+    ),
+  );
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<int> valor = GeneratedColumn<int>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<DateTime> fecha = GeneratedColumn<DateTime>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _usuarioIdMeta = const VerificationMeta(
+    'usuarioId',
+  );
+  @override
+  late final GeneratedColumn<String> usuarioId = GeneratedColumn<String>(
+    'usuario_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notaMeta = const VerificationMeta('nota');
+  @override
+  late final GeneratedColumn<String> nota = GeneratedColumn<String>(
+    'nota',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    compraId,
+    valor,
+    fecha,
+    usuarioId,
+    nota,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pagos_compra';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PagoCompra> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado_en')) {
+      context.handle(
+        _eliminadoEnMeta,
+        eliminadoEn.isAcceptableOrUnknown(
+          data['eliminado_en']!,
+          _eliminadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pendiente_sync')) {
+      context.handle(
+        _pendienteSyncMeta,
+        pendienteSync.isAcceptableOrUnknown(
+          data['pendiente_sync']!,
+          _pendienteSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('compra_id')) {
+      context.handle(
+        _compraIdMeta,
+        compraId.isAcceptableOrUnknown(data['compra_id']!, _compraIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_compraIdMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    }
+    if (data.containsKey('usuario_id')) {
+      context.handle(
+        _usuarioIdMeta,
+        usuarioId.isAcceptableOrUnknown(data['usuario_id']!, _usuarioIdMeta),
+      );
+    }
+    if (data.containsKey('nota')) {
+      context.handle(
+        _notaMeta,
+        nota.isAcceptableOrUnknown(data['nota']!, _notaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PagoCompra map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PagoCompra(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eliminado_en'],
+      ),
+      pendienteSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pendiente_sync'],
+      )!,
+      compraId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}compra_id'],
+      )!,
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor'],
+      )!,
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fecha'],
+      )!,
+      usuarioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}usuario_id'],
+      ),
+      nota: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nota'],
+      ),
+    );
+  }
+
+  @override
+  $PagosCompraTable createAlias(String alias) {
+    return $PagosCompraTable(attachedDatabase, alias);
+  }
+}
+
+class PagoCompra extends DataClass implements Insertable<PagoCompra> {
+  final String id;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final DateTime? eliminadoEn;
+  final bool pendienteSync;
+  final String compraId;
+  final int valor;
+  final DateTime fecha;
+  final String? usuarioId;
+  final String? nota;
+  const PagoCompra({
+    required this.id,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    this.eliminadoEn,
+    required this.pendienteSync,
+    required this.compraId,
+    required this.valor,
+    required this.fecha,
+    this.usuarioId,
+    this.nota,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    if (!nullToAbsent || eliminadoEn != null) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn);
+    }
+    map['pendiente_sync'] = Variable<bool>(pendienteSync);
+    map['compra_id'] = Variable<String>(compraId);
+    map['valor'] = Variable<int>(valor);
+    map['fecha'] = Variable<DateTime>(fecha);
+    if (!nullToAbsent || usuarioId != null) {
+      map['usuario_id'] = Variable<String>(usuarioId);
+    }
+    if (!nullToAbsent || nota != null) {
+      map['nota'] = Variable<String>(nota);
+    }
+    return map;
+  }
+
+  PagosCompraCompanion toCompanion(bool nullToAbsent) {
+    return PagosCompraCompanion(
+      id: Value(id),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminadoEn: eliminadoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eliminadoEn),
+      pendienteSync: Value(pendienteSync),
+      compraId: Value(compraId),
+      valor: Value(valor),
+      fecha: Value(fecha),
+      usuarioId: usuarioId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usuarioId),
+      nota: nota == null && nullToAbsent ? const Value.absent() : Value(nota),
+    );
+  }
+
+  factory PagoCompra.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PagoCompra(
+      id: serializer.fromJson<String>(json['id']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminadoEn: serializer.fromJson<DateTime?>(json['eliminadoEn']),
+      pendienteSync: serializer.fromJson<bool>(json['pendienteSync']),
+      compraId: serializer.fromJson<String>(json['compraId']),
+      valor: serializer.fromJson<int>(json['valor']),
+      fecha: serializer.fromJson<DateTime>(json['fecha']),
+      usuarioId: serializer.fromJson<String?>(json['usuarioId']),
+      nota: serializer.fromJson<String?>(json['nota']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminadoEn': serializer.toJson<DateTime?>(eliminadoEn),
+      'pendienteSync': serializer.toJson<bool>(pendienteSync),
+      'compraId': serializer.toJson<String>(compraId),
+      'valor': serializer.toJson<int>(valor),
+      'fecha': serializer.toJson<DateTime>(fecha),
+      'usuarioId': serializer.toJson<String?>(usuarioId),
+      'nota': serializer.toJson<String?>(nota),
+    };
+  }
+
+  PagoCompra copyWith({
+    String? id,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    Value<DateTime?> eliminadoEn = const Value.absent(),
+    bool? pendienteSync,
+    String? compraId,
+    int? valor,
+    DateTime? fecha,
+    Value<String?> usuarioId = const Value.absent(),
+    Value<String?> nota = const Value.absent(),
+  }) => PagoCompra(
+    id: id ?? this.id,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminadoEn: eliminadoEn.present ? eliminadoEn.value : this.eliminadoEn,
+    pendienteSync: pendienteSync ?? this.pendienteSync,
+    compraId: compraId ?? this.compraId,
+    valor: valor ?? this.valor,
+    fecha: fecha ?? this.fecha,
+    usuarioId: usuarioId.present ? usuarioId.value : this.usuarioId,
+    nota: nota.present ? nota.value : this.nota,
+  );
+  PagoCompra copyWithCompanion(PagosCompraCompanion data) {
+    return PagoCompra(
+      id: data.id.present ? data.id.value : this.id,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminadoEn: data.eliminadoEn.present
+          ? data.eliminadoEn.value
+          : this.eliminadoEn,
+      pendienteSync: data.pendienteSync.present
+          ? data.pendienteSync.value
+          : this.pendienteSync,
+      compraId: data.compraId.present ? data.compraId.value : this.compraId,
+      valor: data.valor.present ? data.valor.value : this.valor,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+      usuarioId: data.usuarioId.present ? data.usuarioId.value : this.usuarioId,
+      nota: data.nota.present ? data.nota.value : this.nota,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PagoCompra(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('compraId: $compraId, ')
+          ..write('valor: $valor, ')
+          ..write('fecha: $fecha, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('nota: $nota')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    creadoEn,
+    actualizadoEn,
+    eliminadoEn,
+    pendienteSync,
+    compraId,
+    valor,
+    fecha,
+    usuarioId,
+    nota,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PagoCompra &&
+          other.id == this.id &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminadoEn == this.eliminadoEn &&
+          other.pendienteSync == this.pendienteSync &&
+          other.compraId == this.compraId &&
+          other.valor == this.valor &&
+          other.fecha == this.fecha &&
+          other.usuarioId == this.usuarioId &&
+          other.nota == this.nota);
+}
+
+class PagosCompraCompanion extends UpdateCompanion<PagoCompra> {
+  final Value<String> id;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<DateTime?> eliminadoEn;
+  final Value<bool> pendienteSync;
+  final Value<String> compraId;
+  final Value<int> valor;
+  final Value<DateTime> fecha;
+  final Value<String?> usuarioId;
+  final Value<String?> nota;
+  final Value<int> rowid;
+  const PagosCompraCompanion({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    this.compraId = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.fecha = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PagosCompraCompanion.insert({
+    this.id = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminadoEn = const Value.absent(),
+    this.pendienteSync = const Value.absent(),
+    required String compraId,
+    required int valor,
+    this.fecha = const Value.absent(),
+    this.usuarioId = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : compraId = Value(compraId),
+       valor = Value(valor);
+  static Insertable<PagoCompra> custom({
+    Expression<String>? id,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<DateTime>? eliminadoEn,
+    Expression<bool>? pendienteSync,
+    Expression<String>? compraId,
+    Expression<int>? valor,
+    Expression<DateTime>? fecha,
+    Expression<String>? usuarioId,
+    Expression<String>? nota,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminadoEn != null) 'eliminado_en': eliminadoEn,
+      if (pendienteSync != null) 'pendiente_sync': pendienteSync,
+      if (compraId != null) 'compra_id': compraId,
+      if (valor != null) 'valor': valor,
+      if (fecha != null) 'fecha': fecha,
+      if (usuarioId != null) 'usuario_id': usuarioId,
+      if (nota != null) 'nota': nota,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PagosCompraCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<DateTime?>? eliminadoEn,
+    Value<bool>? pendienteSync,
+    Value<String>? compraId,
+    Value<int>? valor,
+    Value<DateTime>? fecha,
+    Value<String?>? usuarioId,
+    Value<String?>? nota,
+    Value<int>? rowid,
+  }) {
+    return PagosCompraCompanion(
+      id: id ?? this.id,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminadoEn: eliminadoEn ?? this.eliminadoEn,
+      pendienteSync: pendienteSync ?? this.pendienteSync,
+      compraId: compraId ?? this.compraId,
+      valor: valor ?? this.valor,
+      fecha: fecha ?? this.fecha,
+      usuarioId: usuarioId ?? this.usuarioId,
+      nota: nota ?? this.nota,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminadoEn.present) {
+      map['eliminado_en'] = Variable<DateTime>(eliminadoEn.value);
+    }
+    if (pendienteSync.present) {
+      map['pendiente_sync'] = Variable<bool>(pendienteSync.value);
+    }
+    if (compraId.present) {
+      map['compra_id'] = Variable<String>(compraId.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<int>(valor.value);
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<DateTime>(fecha.value);
+    }
+    if (usuarioId.present) {
+      map['usuario_id'] = Variable<String>(usuarioId.value);
+    }
+    if (nota.present) {
+      map['nota'] = Variable<String>(nota.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PagosCompraCompanion(')
+          ..write('id: $id, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminadoEn: $eliminadoEn, ')
+          ..write('pendienteSync: $pendienteSync, ')
+          ..write('compraId: $compraId, ')
+          ..write('valor: $valor, ')
+          ..write('fecha: $fecha, ')
+          ..write('usuarioId: $usuarioId, ')
+          ..write('nota: $nota, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SalidasTable extends Salidas with TableInfo<$SalidasTable, Salida> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -11174,6 +11789,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProveedoresTable proveedores = $ProveedoresTable(this);
   late final $ComprasTable compras = $ComprasTable(this);
   late final $LineasCompraTable lineasCompra = $LineasCompraTable(this);
+  late final $PagosCompraTable pagosCompra = $PagosCompraTable(this);
   late final $SalidasTable salidas = $SalidasTable(this);
   late final $CierresTable cierres = $CierresTable(this);
   late final $LineasCierreTable lineasCierre = $LineasCierreTable(this);
@@ -11195,6 +11811,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     proveedores,
     compras,
     lineasCompra,
+    pagosCompra,
     salidas,
     cierres,
     lineasCierre,
@@ -14283,6 +14900,24 @@ final class $$ComprasTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PagosCompraTable, List<PagoCompra>>
+  _pagosCompraRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pagosCompra,
+    aliasName: 'compras__id__pagos_compra__compra_id',
+  );
+
+  $$PagosCompraTableProcessedTableManager get pagosCompraRefs {
+    final manager = $$PagosCompraTableTableManager(
+      $_db,
+      $_db.pagosCompra,
+    ).filter((f) => f.compraId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pagosCompraRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ComprasTableFilterComposer
@@ -14413,6 +15048,31 @@ class $$ComprasTableFilterComposer
           }) => $$LineasCompraTableFilterComposer(
             $db: $db,
             $table: $db.lineasCompra,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pagosCompraRefs(
+    Expression<bool> Function($$PagosCompraTableFilterComposer f) f,
+  ) {
+    final $$PagosCompraTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pagosCompra,
+      getReferencedColumn: (t) => t.compraId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagosCompraTableFilterComposer(
+            $db: $db,
+            $table: $db.pagosCompra,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14652,6 +15312,31 @@ class $$ComprasTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pagosCompraRefs<T extends Object>(
+    Expression<T> Function($$PagosCompraTableAnnotationComposer a) f,
+  ) {
+    final $$PagosCompraTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pagosCompra,
+      getReferencedColumn: (t) => t.compraId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagosCompraTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pagosCompra,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ComprasTableTableManager
@@ -14667,7 +15352,11 @@ class $$ComprasTableTableManager
           $$ComprasTableUpdateCompanionBuilder,
           (Compra, $$ComprasTableReferences),
           Compra,
-          PrefetchHooks Function({bool proveedorId, bool lineasCompraRefs})
+          PrefetchHooks Function({
+            bool proveedorId,
+            bool lineasCompraRefs,
+            bool pagosCompraRefs,
+          })
         > {
   $$ComprasTableTableManager(_$AppDatabase db, $ComprasTable table)
     : super(
@@ -14769,11 +15458,16 @@ class $$ComprasTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({proveedorId = false, lineasCompraRefs = false}) {
+              ({
+                proveedorId = false,
+                lineasCompraRefs = false,
+                pagosCompraRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (lineasCompraRefs) db.lineasCompra,
+                    if (pagosCompraRefs) db.pagosCompra,
                   ],
                   addJoins:
                       <
@@ -14827,6 +15521,26 @@ class $$ComprasTableTableManager
                           referencedColumn: 'compra_id',
                           typedResults: items,
                         ),
+                      if (pagosCompraRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Compra,
+                          $ComprasTable,
+                          PagoCompra,
+                          $PagosCompraTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComprasTableReferences
+                              ._pagosCompraRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComprasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pagosCompraRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'compra_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -14847,7 +15561,11 @@ typedef $$ComprasTableProcessedTableManager =
       $$ComprasTableUpdateCompanionBuilder,
       (Compra, $$ComprasTableReferences),
       Compra,
-      PrefetchHooks Function({bool proveedorId, bool lineasCompraRefs})
+      PrefetchHooks Function({
+        bool proveedorId,
+        bool lineasCompraRefs,
+        bool pagosCompraRefs,
+      })
     >;
 typedef $$LineasCompraTableCreateCompanionBuilder =
     LineasCompraCompanion Function({
@@ -15430,6 +16148,422 @@ typedef $$LineasCompraTableProcessedTableManager =
       (LineaCompra, $$LineasCompraTableReferences),
       LineaCompra,
       PrefetchHooks Function({bool compraId, bool productoId})
+    >;
+typedef $$PagosCompraTableCreateCompanionBuilder =
+    PagosCompraCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      required String compraId,
+      required int valor,
+      Value<DateTime> fecha,
+      Value<String?> usuarioId,
+      Value<String?> nota,
+      Value<int> rowid,
+    });
+typedef $$PagosCompraTableUpdateCompanionBuilder =
+    PagosCompraCompanion Function({
+      Value<String> id,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<DateTime?> eliminadoEn,
+      Value<bool> pendienteSync,
+      Value<String> compraId,
+      Value<int> valor,
+      Value<DateTime> fecha,
+      Value<String?> usuarioId,
+      Value<String?> nota,
+      Value<int> rowid,
+    });
+
+final class $$PagosCompraTableReferences
+    extends BaseReferences<_$AppDatabase, $PagosCompraTable, PagoCompra> {
+  $$PagosCompraTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ComprasTable _compraIdTable(_$AppDatabase db) =>
+      db.compras.createAlias('pagos_compra__compra_id__compras__id');
+
+  $$ComprasTableProcessedTableManager get compraId {
+    final $_column = $_itemColumn<String>('compra_id')!;
+
+    final manager = $$ComprasTableTableManager(
+      $_db,
+      $_db.compras,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_compraIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PagosCompraTableFilterComposer
+    extends Composer<_$AppDatabase, $PagosCompraTable> {
+  $$PagosCompraTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ComprasTableFilterComposer get compraId {
+    final $$ComprasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.compraId,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableFilterComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagosCompraTableOrderingComposer
+    extends Composer<_$AppDatabase, $PagosCompraTable> {
+  $$PagosCompraTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usuarioId => $composableBuilder(
+    column: $table.usuarioId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ComprasTableOrderingComposer get compraId {
+    final $$ComprasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.compraId,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableOrderingComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagosCompraTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PagosCompraTable> {
+  $$PagosCompraTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get eliminadoEn => $composableBuilder(
+    column: $table.eliminadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendienteSync => $composableBuilder(
+    column: $table.pendienteSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  GeneratedColumn<String> get usuarioId =>
+      $composableBuilder(column: $table.usuarioId, builder: (column) => column);
+
+  GeneratedColumn<String> get nota =>
+      $composableBuilder(column: $table.nota, builder: (column) => column);
+
+  $$ComprasTableAnnotationComposer get compraId {
+    final $$ComprasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.compraId,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagosCompraTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PagosCompraTable,
+          PagoCompra,
+          $$PagosCompraTableFilterComposer,
+          $$PagosCompraTableOrderingComposer,
+          $$PagosCompraTableAnnotationComposer,
+          $$PagosCompraTableCreateCompanionBuilder,
+          $$PagosCompraTableUpdateCompanionBuilder,
+          (PagoCompra, $$PagosCompraTableReferences),
+          PagoCompra,
+          PrefetchHooks Function({bool compraId})
+        > {
+  $$PagosCompraTableTableManager(_$AppDatabase db, $PagosCompraTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PagosCompraTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PagosCompraTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PagosCompraTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                Value<String> compraId = const Value.absent(),
+                Value<int> valor = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+                Value<String?> usuarioId = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PagosCompraCompanion(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                compraId: compraId,
+                valor: valor,
+                fecha: fecha,
+                usuarioId: usuarioId,
+                nota: nota,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<DateTime?> eliminadoEn = const Value.absent(),
+                Value<bool> pendienteSync = const Value.absent(),
+                required String compraId,
+                required int valor,
+                Value<DateTime> fecha = const Value.absent(),
+                Value<String?> usuarioId = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PagosCompraCompanion.insert(
+                id: id,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminadoEn: eliminadoEn,
+                pendienteSync: pendienteSync,
+                compraId: compraId,
+                valor: valor,
+                fecha: fecha,
+                usuarioId: usuarioId,
+                nota: nota,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PagosCompraTable, PagoCompra>(table),
+                  $$PagosCompraTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({compraId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (compraId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.compraId,
+                        referencedTable: $$PagosCompraTableReferences
+                            ._compraIdTable(db),
+                        referencedColumn: $$PagosCompraTableReferences
+                            ._compraIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PagosCompraTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PagosCompraTable,
+      PagoCompra,
+      $$PagosCompraTableFilterComposer,
+      $$PagosCompraTableOrderingComposer,
+      $$PagosCompraTableAnnotationComposer,
+      $$PagosCompraTableCreateCompanionBuilder,
+      $$PagosCompraTableUpdateCompanionBuilder,
+      (PagoCompra, $$PagosCompraTableReferences),
+      PagoCompra,
+      PrefetchHooks Function({bool compraId})
     >;
 typedef $$SalidasTableCreateCompanionBuilder = SalidasCompanion Function({
   Value<String> id,
@@ -18324,6 +19458,8 @@ class $AppDatabaseManager {
       $$ComprasTableTableManager(_db, _db.compras);
   $$LineasCompraTableTableManager get lineasCompra =>
       $$LineasCompraTableTableManager(_db, _db.lineasCompra);
+  $$PagosCompraTableTableManager get pagosCompra =>
+      $$PagosCompraTableTableManager(_db, _db.pagosCompra);
   $$SalidasTableTableManager get salidas =>
       $$SalidasTableTableManager(_db, _db.salidas);
   $$CierresTableTableManager get cierres =>

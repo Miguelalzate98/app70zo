@@ -67,13 +67,13 @@ class CierresRepository {
 
     return consulta.watch().map(
           (filas) => [
-            for (final fila in filas)
-              CierreResumen(
-                fila.readTable(cierres),
-                fila.readTableOrNull(usuarios)?.nombre,
-              ),
-          ],
-        );
+        for (final fila in filas)
+          CierreResumen(
+            fila.readTable(cierres),
+            fila.readTableOrNull(usuarios)?.nombre,
+          ),
+      ],
+    );
   }
 
   Stream<DetalleCierre?> observarDetalle(String cierreId) {
@@ -88,16 +88,16 @@ class CierresRepository {
       final filas = await (_db.select(lineas).join([
         innerJoin(productos, productos.id.equalsExp(lineas.productoId)),
       ])
-            ..where(lineas.cierreId.equals(cierre.id))
-            ..orderBy([
-              OrderingTerm.desc(lineas.vendido),
-              OrderingTerm.asc(productos.nombre),
-            ]))
+        ..where(lineas.cierreId.equals(cierre.id))
+        ..orderBy([
+          OrderingTerm.desc(lineas.vendido),
+          OrderingTerm.asc(productos.nombre),
+        ]))
           .get();
 
       final recaudos = await (_db.select(_db.recaudosCierre)
-            ..where((t) => t.cierreId.equals(cierre.id))
-            ..orderBy([(t) => OrderingTerm.desc(t.valor)]))
+        ..where((t) => t.cierreId.equals(cierre.id))
+        ..orderBy([(t) => OrderingTerm.desc(t.valor)]))
           .get();
 
       return DetalleCierre(
@@ -119,7 +119,7 @@ class CierresRepository {
   Future<String?> _nombreUsuario(String? id) async {
     if (id == null) return null;
     final usuario = await (_db.select(_db.usuarios)
-          ..where((t) => t.id.equals(id)))
+      ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
     return usuario?.nombre;
   }
@@ -144,12 +144,12 @@ class CierresRepository {
 
     return _db.transaction(() async {
       final yaCerrada = await (_db.select(_db.cierres)
-            ..where(
+        ..where(
               (t) =>
-                  t.jornada.equals(jornada) &
-                  t.anulado.equals(false) &
-                  t.eliminadoEn.isNull(),
-            ))
+          t.jornada.equals(jornada) &
+          t.anulado.equals(false) &
+          t.eliminadoEn.isNull(),
+        ))
           .get();
       if (yaCerrada.isNotEmpty) {
         throw ErrorValidacion(
@@ -159,27 +159,27 @@ class CierresRepository {
 
       // Productos que deben contarse: activos y con conteo inicial.
       final activos = await (_db.select(_db.productos)
-            ..where((t) => t.activo.equals(true) & t.eliminadoEn.isNull()))
+        ..where((t) => t.activo.equals(true) & t.eliminadoEn.isNull()))
           .get();
       final stocks = await consultarStock(
         _db,
         activos.map((p) => p.id).toList(),
       );
       final requeridos =
-          activos.where((p) => stocks.containsKey(p.id)).toList();
+      activos.where((p) => stocks.containsKey(p.id)).toList();
       if (requeridos.isEmpty) {
         throw const ErrorValidacion(
           'No hay productos con conteo inicial. Haz el conteo de inventario '
-          'antes del primer cierre.',
+              'antes del primer cierre.',
         );
       }
       final faltan =
-          requeridos.where((p) => !contados.containsKey(p.id)).toList();
+      requeridos.where((p) => !contados.containsKey(p.id)).toList();
       if (faltan.isNotEmpty) {
         final nombres = faltan.take(5).map((p) => p.nombre).join(', ');
         throw ErrorValidacion(
           'Faltan por contar ${faltan.length} productos: $nombres'
-          '${faltan.length > 5 ? '...' : ''}',
+              '${faltan.length > 5 ? '...' : ''}',
         );
       }
 
@@ -187,7 +187,7 @@ class CierresRepository {
 
       final metodos = {
         for (final m in await (_db.select(_db.metodosPago)
-              ..where((t) => t.id.isIn(recaudos.keys.toList())))
+          ..where((t) => t.id.isIn(recaudos.keys.toList())))
             .get())
           m.id: m,
       };
@@ -213,7 +213,7 @@ class CierresRepository {
           TipoMovimiento.ajuste,
         ]);
         final resultado =
-            calcularVendido(stockSistema: sistema, contado: contado);
+        calcularVendido(stockSistema: sistema, contado: contado);
 
         unidadesVendidas += resultado.vendido;
         ventas += resultado.vendido * producto.precioVenta;
@@ -243,22 +243,24 @@ class CierresRepository {
       }
 
       final recaudado = recaudos.values.fold<int>(0, (s, v) => s + v);
-      final diferencia =
-          diferenciaCaja(recaudado: recaudado, esperado: ventas);
+      // Si no se anotó el dinero recibido, no hay cuadre de caja.
+      final diferencia = recaudado == 0
+          ? 0
+          : diferenciaCaja(recaudado: recaudado, esperado: ventas);
 
       final cierre = await _db.into(_db.cierres).insertReturning(
-            CierresCompanion.insert(
-              jornada: jornada,
-              fecha: Value(ahora),
-              usuarioId: Value(usuarioId),
-              unidadesVendidas: unidadesVendidas,
-              ventasEsperadas: ventas,
-              costoVendido: costo,
-              recaudado: recaudado,
-              diferencia: diferencia,
-              nota: Value(nota.trim().isEmpty ? null : nota.trim()),
-            ),
-          );
+        CierresCompanion.insert(
+          jornada: jornada,
+          fecha: Value(ahora),
+          usuarioId: Value(usuarioId),
+          unidadesVendidas: unidadesVendidas,
+          ventasEsperadas: ventas,
+          costoVendido: costo,
+          recaudado: recaudado,
+          diferencia: diferencia,
+          nota: Value(nota.trim().isEmpty ? null : nota.trim()),
+        ),
+      );
 
       for (final linea in lineas) {
         await _db
@@ -300,13 +302,13 @@ class CierresRepository {
         final metodo = metodos[entrada.key];
         if (metodo == null) continue;
         await _db.into(_db.recaudosCierre).insert(
-              RecaudosCierreCompanion.insert(
-                cierreId: cierre.id,
-                metodoPagoId: metodo.id,
-                nombreMetodo: metodo.nombre,
-                valor: entrada.value,
-              ),
-            );
+          RecaudosCierreCompanion.insert(
+            cierreId: cierre.id,
+            metodoPagoId: metodo.id,
+            nombreMetodo: metodo.nombre,
+            valor: entrada.value,
+          ),
+        );
       }
 
       final estado = estadoCaja(diferencia);
@@ -331,14 +333,14 @@ class CierresRepository {
 
   /// Suma de movimientos de la noche por producto y por tipo.
   Future<Map<String, Map<String, int>>> _movimientosDeLaNoche(
-    DateTime jornada,
-  ) async {
+      DateTime jornada,
+      ) async {
     final m = _db.movimientos;
     final suma = m.cantidad.sum();
     final filas = await (_db.selectOnly(m)
-          ..addColumns([m.productoId, m.tipo, suma])
-          ..where(m.jornada.equals(jornada) & m.eliminadoEn.isNull())
-          ..groupBy([m.productoId, m.tipo]))
+      ..addColumns([m.productoId, m.tipo, suma])
+      ..where(m.jornada.equals(jornada) & m.eliminadoEn.isNull())
+      ..groupBy([m.productoId, m.tipo]))
         .get();
 
     final resultado = <String, Map<String, int>>{};
@@ -370,18 +372,18 @@ class CierresRepository {
     required String? nota,
   }) {
     return _db.into(_db.movimientos).insert(
-          MovimientosCompanion.insert(
-            productoId: productoId,
-            tipo: tipo.codigo,
-            cantidad: cantidad,
-            fecha: Value(fecha),
-            jornada: jornada,
-            usuarioId: Value(usuarioId),
-            costoUnitario: Value(costo),
-            nota: Value(nota),
-            referenciaId: Value(cierreId),
-          ),
-        );
+      MovimientosCompanion.insert(
+        productoId: productoId,
+        tipo: tipo.codigo,
+        cantidad: cantidad,
+        fecha: Value(fecha),
+        jornada: jornada,
+        usuarioId: Value(usuarioId),
+        costoUnitario: Value(costo),
+        nota: Value(nota),
+        referenciaId: Value(cierreId),
+      ),
+    );
   }
 
   /// Anula un cierre para poder hacerlo de nuevo (corrección).
@@ -396,23 +398,23 @@ class CierresRepository {
 
     await _db.transaction(() async {
       final ultimo = await (_db.select(_db.cierres)
-            ..where((t) => t.anulado.equals(false) & t.eliminadoEn.isNull())
-            ..orderBy([
+        ..where((t) => t.anulado.equals(false) & t.eliminadoEn.isNull())
+        ..orderBy([
               (t) => OrderingTerm.desc(t.jornada),
               (t) => OrderingTerm.desc(t.fecha),
-            ])
-            ..limit(1))
+        ])
+        ..limit(1))
           .getSingleOrNull();
       if (ultimo == null || ultimo.id != cierre.id) {
         throw const ErrorValidacion(
           'Solo se puede corregir el último cierre. Ya hay noches cerradas '
-          'después de esta.',
+              'después de esta.',
         );
       }
 
       final ahora = DateTime.now();
       await (_db.update(_db.movimientos)
-            ..where((t) => t.referenciaId.equals(cierre.id)))
+        ..where((t) => t.referenciaId.equals(cierre.id)))
           .write(
         MovimientosCompanion(
           eliminadoEn: Value(ahora),
