@@ -699,7 +699,8 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
               'Cada cambio se guarda solo en tu Drive unos segundos después. '
               'Si usas 70zo en otro dispositivo con esta misma cuenta (por '
               'ejemplo, un iPad), los datos se juntan solos y no se pierde '
-              'nada.',
+              'nada. Además queda una copia de cada noche (las últimas '
+              '$nochesGuardadasEnDrive).',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),
@@ -721,6 +722,19 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
                     )
                   : const Icon(Icons.cloud_download_rounded),
               label: Text(_trayendo ? 'Trayendo...' : 'Traer datos del Drive'),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: nube.subiendo || _trayendo
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      final router = GoRouter.of(context);
+                      Navigator.of(context).pop();
+                      router.go('/mas/respaldo');
+                    },
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('Volver a una noche anterior'),
             ),
           ],
         ),
@@ -977,7 +991,7 @@ class _Version extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Versión 1.1',
+            'Versión 1.2',
             style: GoogleFonts.montserrat(
               fontSize: 11,
               fontWeight: FontWeight.w500,

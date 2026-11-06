@@ -52,6 +52,63 @@ class ArchivoEnDrive {
 
 const _camposArchivo = 'id,modifiedTime,version';
 
+// ---------------------------------------------------------------------------
+// Copias de cada noche
+// ---------------------------------------------------------------------------
+
+/// Cuántas noches se guardan en el Drive (las más viejas van a la papelera
+/// del Drive, donde Google las deja 30 días más).
+const nochesGuardadasEnDrive = 30;
+
+const _prefijoNoche = '70zo-noche-';
+final _nombreNoche = RegExp(r'^70zo-noche-(\d{4})-(\d{2})-(\d{2})\.70zo$');
+
+/// "70zo-noche-2026-11-06.70zo": cómo quedaron los datos esa noche.
+String nombreCopiaNoche(DateTime noche) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '$_prefijoNoche${noche.year}-${dos(noche.month)}-${dos(noche.day)}'
+      '.70zo';
+}
+
+/// La noche de una copia a partir de su nombre, o null si no es una copia.
+DateTime? nocheDeCopia(String nombre) {
+  final m = _nombreNoche.firstMatch(nombre);
+  if (m == null) return null;
+  return DateTime(
+    int.parse(m.group(1)!),
+    int.parse(m.group(2)!),
+    int.parse(m.group(3)!),
+  );
+}
+
+/// Las copias que sobran: todas menos las [conservar] noches más nuevas.
+List<CopiaNoche> copiasQueSobran(
+  List<CopiaNoche> copias, {
+  int conservar = nochesGuardadasEnDrive,
+}) {
+  final ordenadas = [...copias]..sort((a, b) => b.noche.compareTo(a.noche));
+  return ordenadas.length <= conservar
+      ? const []
+      : ordenadas.sublist(conservar);
+}
+
+/// Copia de cómo quedaron todos los datos al final de una noche.
+class CopiaNoche {
+  const CopiaNoche({
+    required this.id,
+    required this.noche,
+    this.modificado,
+    this.bytes,
+  });
+
+  final String id;
+  final DateTime noche;
+
+  /// Última vez que se guardó (la hora en que terminó la noche).
+  final DateTime? modificado;
+  final int? bytes;
+}
+
 /// Cómo conseguir el permiso de Google (lo da la cuenta con la que se
 /// entró). [pedir] = true solo cuando la persona tocó un botón.
 typedef PedirEncabezados = Future<Map<String, String>?> Function({
@@ -114,12 +171,11 @@ class ServicioDrive {
     return ArchivoEnDrive.desdeJson(archivos.first);
   }
 
-  Future<List<int>> bajar(ArchivoEnDrive archivo, {bool pedir = false}) async {
-    final uri = Uri.https(
-      _host,
-      '/drive/v3/files/${archivo.id}',
-      {'alt': 'media'},
-    );
+  Future<List<int>> bajar(ArchivoEnDrive archivo, {bool pedir = false}) =>
+      bajarPorId(archivo.id, pedir: pedir);
+
+  Future<List<int>> bajarPorId(String id, {bool pedir = false}) async {
+    final uri = Uri.https(_host, '/drive/v3/files/$id', {'alt': 'media'});
     final r = await _llamar((h) => http.get(uri, headers: h), pedir: pedir);
     return r.bodyBytes;
   }
@@ -130,26 +186,43 @@ class ServicioDrive {
   Future<ArchivoEnDrive?> subir(List<int> bytes, {bool pedir = false}) async {
     final existente = await buscar(pedir: pedir);
     if (existente != null) {
-      final uri = Uri.https(
-        _host,
-        '/upload/drive/v3/files/${existente.id}',
-        {'uploadType': 'media', 'fields': _camposArchivo},
-      );
-      final r = await _llamar(
-        (h) => http.patch(
-          uri,
-          headers: {...h, 'Content-Type': 'application/octet-stream'},
-          body: bytes,
-        ),
-        pedir: pedir,
-      );
+      final r = await _reemplazar(existente.id, bytes, pedir: pedir);
       return _leer(r) ?? existente;
     }
+    return _leer(await _crear(archivoDrive, bytes, pedir: pedir));
+  }
 
+  /// Reemplaza el contenido de un archivo que ya existe.
+  Future<http.Response> _reemplazar(
+    String id,
+    List<int> bytes, {
+    required bool pedir,
+  }) {
+    final uri = Uri.https(
+      _host,
+      '/upload/drive/v3/files/$id',
+      {'uploadType': 'media', 'fields': _camposArchivo},
+    );
+    return _llamar(
+      (h) => http.patch(
+        uri,
+        headers: {...h, 'Content-Type': 'application/octet-stream'},
+        body: bytes,
+      ),
+      pedir: pedir,
+    );
+  }
+
+  /// Crea un archivo nuevo dentro de la carpeta 70zo.
+  Future<http.Response> _crear(
+    String nombre,
+    List<int> bytes, {
+    required bool pedir,
+  }) async {
     final carpeta = await _carpeta(pedir: pedir);
     final limite = '70zo${DateTime.now().microsecondsSinceEpoch}';
     final datos = jsonEncode({
-      'name': archivoDrive,
+      'name': nombre,
       'parents': [carpeta],
     });
     final cuerpo = <int>[
@@ -168,7 +241,7 @@ class ServicioDrive {
       '/upload/drive/v3/files',
       {'uploadType': 'multipart', 'fields': _camposArchivo},
     );
-    final r = await _llamar(
+    return _llamar(
       (h) => http.post(
         uri,
         headers: {
@@ -179,7 +252,90 @@ class ServicioDrive {
       ),
       pedir: pedir,
     );
-    return _leer(r);
+  }
+
+  // -------------------------------------------------------------------------
+  // Copias de cada noche
+  // -------------------------------------------------------------------------
+
+  /// Copias de las noches guardadas en el Drive, la más nueva primero.
+  Future<List<CopiaNoche>> copiasDeNoches({bool pedir = false}) async {
+    final uri = Uri.https(_host, '/drive/v3/files', {
+      'q': "name contains '70zo-noche' and trashed = false",
+      'fields': 'files(id,name,modifiedTime,size)',
+      'pageSize': '200',
+      'spaces': 'drive',
+    });
+    final r = await _llamar((h) => http.get(uri, headers: h), pedir: pedir);
+    final archivos = (jsonDecode(r.body)['files'] as List?) ?? const [];
+    final copias = <CopiaNoche>[];
+    for (final a in archivos) {
+      if (a is! Map<String, dynamic> || a['id'] is! String) continue;
+      final noche = nocheDeCopia('${a['name']}');
+      if (noche == null) continue;
+      copias.add(
+        CopiaNoche(
+          id: a['id'] as String,
+          noche: noche,
+          modificado: DateTime.tryParse('${a['modifiedTime']}')?.toLocal(),
+          bytes: int.tryParse('${a['size']}'),
+        ),
+      );
+    }
+    copias.sort((a, b) => b.noche.compareTo(a.noche));
+    return copias;
+  }
+
+  /// Guarda la copia de [noche] (la crea o la reemplaza). [id] es la copia
+  /// de esa noche si ya se conoce. Devuelve su id.
+  Future<String?> guardarCopiaNoche(
+    List<int> bytes,
+    DateTime noche, {
+    String? id,
+    bool pedir = false,
+  }) async {
+    if (id != null) {
+      try {
+        await _reemplazar(id, bytes, pedir: pedir);
+        return id;
+      } on ErrorDrive {
+        // La copia ya no existe (por ejemplo, la borraron del Drive).
+      }
+    }
+    final nombre = nombreCopiaNoche(noche);
+    final uri = Uri.https(_host, '/drive/v3/files', {
+      'q': "name = '$nombre' and trashed = false",
+      'fields': 'files(id)',
+      'spaces': 'drive',
+    });
+    final r = await _llamar((h) => http.get(uri, headers: h), pedir: pedir);
+    final archivos = (jsonDecode(r.body)['files'] as List?) ?? const [];
+    if (archivos.isNotEmpty) {
+      final existente =
+          (archivos.first as Map<String, dynamic>)['id'] as String;
+      await _reemplazar(existente, bytes, pedir: pedir);
+      return existente;
+    }
+    return _leer(await _crear(nombre, bytes, pedir: pedir))?.id;
+  }
+
+  /// Deja solo las [conservar] noches más nuevas. Las demás van a la
+  /// papelera del Drive (no se borran de una vez).
+  Future<void> limpiarCopiasDeNoches({
+    int conservar = nochesGuardadasEnDrive,
+  }) async {
+    final copias = await copiasDeNoches();
+    for (final copia in copiasQueSobran(copias, conservar: conservar)) {
+      final uri = Uri.https(_host, '/drive/v3/files/${copia.id}');
+      await _llamar(
+        (h) => http.patch(
+          uri,
+          headers: {...h, 'Content-Type': 'application/json; charset=UTF-8'},
+          body: jsonEncode({'trashed': true}),
+        ),
+        pedir: false,
+      );
+    }
   }
 
   ArchivoEnDrive? _leer(http.Response r) {

@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
+import '../../core/utils/jornada.dart';
 import '../cuenta/cuenta_providers.dart';
+import '../cuenta/servicio_drive.dart';
 import 'formato_respaldo.dart';
 import 'respaldo_providers.dart';
 import 'servicio_respaldo.dart';
@@ -54,6 +56,34 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
     final mensajero = ScaffoldMessenger.of(context);
     final bytes = await archivo.archivo.readAsBytes();
     await _restaurar(bytes, mensajero);
+  }
+
+  /// Trae del Drive la copia de una noche y la restaura (con la misma
+  /// pregunta y la misma copia de seguridad que cualquier respaldo).
+  Future<void> _restaurarNoche(CopiaNoche copia) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _trabajando = true);
+    List<int>? bytes;
+    try {
+      bytes = await ref
+          .read(servicioDriveProvider)
+          .bajarPorId(copia.id, pedir: true);
+    } on SinPermisoDrive {
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text('Google pidió permiso. Toca otra vez y dale Permitir.'),
+        ),
+      );
+    } catch (error) {
+      mensajero.showSnackBar(
+        SnackBar(content: Text('No se pudo traer la copia: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _trabajando = false);
+    }
+    if (bytes == null || !mounted) return;
+    await _restaurar(bytes, mensajero);
+    ref.invalidate(copiasNochesProvider);
   }
 
   Future<void> _restaurar(
@@ -194,6 +224,11 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             ),
           ),
           const SizedBox(height: 24),
+          _CopiasDrive(
+            habilitado: !_trabajando,
+            onRestaurar: _restaurarNoche,
+          ),
+          const SizedBox(height: 24),
           Text(
             'Guardados en este dispositivo',
             style: tema.textTheme.titleMedium,
@@ -280,6 +315,100 @@ class _FilaRespaldo extends StatelessWidget {
           PopupMenuItem(value: 'borrar', child: Text('Borrar')),
         ],
       ),
+    );
+  }
+}
+
+/// Copias de las últimas noches guardadas en Google Drive: sirven para
+/// volver a cómo estaba todo al final de una noche.
+class _CopiasDrive extends ConsumerWidget {
+  const _CopiasDrive({required this.habilitado, required this.onRestaurar});
+
+  final bool habilitado;
+  final void Function(CopiaNoche copia) onRestaurar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final copias = ref.watch(copiasNochesProvider);
+    final gris = tema.colorScheme.onSurfaceVariant;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'En tu Google Drive, por noche',
+                style: tema.textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: () => ref.invalidate(copiasNochesProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        Text(
+          'Cómo quedó todo al final de cada noche. Se guardan las últimas '
+          '$nochesGuardadasEnDrive. Si algo se borró o se cambió por error, '
+          'vuelve a una noche anterior.',
+          style: tema.textTheme.bodySmall?.copyWith(color: gris),
+        ),
+        const SizedBox(height: 8),
+        copias.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (error, _) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.cloud_off_rounded),
+            title: Text(
+              error is SinPermisoDrive
+                  ? 'Google pide permiso para ver tus copias.'
+                  : 'No se pudieron ver las copias (¿hay internet?).',
+            ),
+            subtitle: const Text('Toca para intentar otra vez.'),
+            onTap: () async {
+              try {
+                await ref
+                    .read(servicioDriveProvider)
+                    .copiasDeNoches(pedir: true);
+              } catch (_) {}
+              ref.invalidate(copiasNochesProvider);
+            },
+          ),
+          data: (lista) => lista.isEmpty
+              ? Text(
+                  'Todavía no hay copias por noche. La primera se guarda sola '
+                  'con el próximo cambio que hagas.',
+                  style: TextStyle(color: gris),
+                )
+              : Column(
+                  children: [
+                    for (final copia in lista)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.nightlife_rounded),
+                        title: Text(nombreJornada(copia.noche)),
+                        subtitle: Text(
+                          [
+                            if (copia.modificado != null)
+                              'Guardada ${formatoFechaHora(copia.modificado!)}',
+                            if (copia.bytes != null)
+                              '${(copia.bytes! / 1024).ceil()} KB',
+                          ].join(' · '),
+                        ),
+                        trailing: TextButton(
+                          onPressed:
+                              habilitado ? () => onRestaurar(copia) : null,
+                          child: const Text('Volver'),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }

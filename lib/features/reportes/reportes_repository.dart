@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 
 import '../../core/database/database.dart';
 import '../compras/compras_repository.dart';
+import '../inventario/productos_repository.dart';
 import '../inventario/tipo_movimiento.dart';
+import 'quietos.dart';
 import 'reporte.dart';
 
 /// Lee de la base de datos todo lo que necesita un reporte.
@@ -138,6 +140,115 @@ class ReportesRepository {
       ajustes: [
         for (final a in ajustes) AjusteCrudo(a.cantidad, a.costoUnitario ?? 0),
       ],
+    );
+  }
+
+  /// Productos que casi no se venden en los últimos [dias] días (hasta la
+  /// noche [hoy]).
+  Future<ReporteQuietos> quietos({
+    required int dias,
+    required DateTime hoy,
+  }) async {
+    final cierres = _db.cierres;
+    final lineas = _db.lineasCierre;
+
+    // Si los cierres empezaron hace poco, se revisan solo esos días.
+    final filaPrimera = await _db.customSelect(
+      'SELECT MIN(jornada) AS primera FROM cierres '
+      'WHERE anulado = 0 AND eliminado_en IS NULL',
+      readsFrom: {cierres},
+    ).getSingleOrNull();
+    final revisados = diasRevisables(
+      pedidos: dias,
+      hoy: hoy,
+      primeraNoche: DateTime.tryParse('${filaPrimera?.data['primera']}'),
+    );
+    final desde = DateTime(hoy.year, hoy.month, hoy.day - (revisados - 1));
+    final hasta = DateTime(hoy.year, hoy.month, hoy.day);
+
+    final idsCierres = [
+      for (final c in await (_db.select(cierres)
+            ..where(
+              (t) =>
+                  t.jornada.isBetweenValues(desde, hasta) &
+                  t.anulado.equals(false) &
+                  t.eliminadoEn.isNull(),
+            ))
+          .get())
+        c.id,
+    ];
+
+    // Unidades vendidas de cada producto en esos días.
+    final sumaVendido = lineas.vendido.sum();
+    final vendido = idsCierres.isEmpty
+        ? <String, int>{}
+        : {
+            for (final fila in await (_db.selectOnly(lineas)
+                  ..addColumns([lineas.productoId, sumaVendido])
+                  ..where(
+                    lineas.cierreId.isIn(idsCierres) &
+                        lineas.eliminadoEn.isNull(),
+                  )
+                  ..groupBy([lineas.productoId]))
+                .get())
+              fila.read(lineas.productoId)!: fila.read(sumaVendido) ?? 0,
+          };
+
+    // Última noche en que se vendió cada producto (toda la historia).
+    final ultimaVenta = <String, DateTime>{};
+    final filasUltima = await _db.customSelect(
+      'SELECT l.producto_id AS producto, MAX(c.jornada) AS ultima '
+      'FROM lineas_cierre l JOIN cierres c ON c.id = l.cierre_id '
+      'WHERE l.vendido > 0 AND l.eliminado_en IS NULL '
+      'AND c.anulado = 0 AND c.eliminado_en IS NULL '
+      'GROUP BY l.producto_id',
+      readsFrom: {lineas, cierres},
+    ).get();
+    for (final fila in filasUltima) {
+      final fecha = DateTime.tryParse('${fila.data['ultima']}');
+      if (fecha != null) {
+        ultimaVenta['${fila.data['producto']}'] =
+            DateTime(fecha.year, fecha.month, fecha.day);
+      }
+    }
+
+    // Productos activos con su categoría y su stock.
+    final productos = _db.productos;
+    final categorias = _db.categorias;
+    final filas = await (_db.select(productos).join([
+      innerJoin(categorias, categorias.id.equalsExp(productos.categoriaId)),
+    ])
+          ..where(
+            productos.activo.equals(true) & productos.eliminadoEn.isNull(),
+          ))
+        .get();
+    final stock = await consultarStock(_db, [
+      for (final f in filas) f.readTable(productos).id,
+    ]);
+
+    final datos = <DatoQuieto>[];
+    for (final f in filas) {
+      final p = f.readTable(productos);
+      datos.add(
+        DatoQuieto(
+          productoId: p.id,
+          nombre: p.presentacion.isEmpty
+              ? p.nombre
+              : '${p.nombre} ${p.presentacion}',
+          categoria: f.readTable(categorias).nombre,
+          stock: stock[p.id] ?? 0,
+          costoUnitario: p.costoUnitario,
+          vendido: vendido[p.id] ?? 0,
+          creado: p.creadoEn,
+          ultimaVenta: ultimaVenta[p.id],
+        ),
+      );
+    }
+    return calcularQuietos(
+      datos: datos,
+      dias: revisados,
+      noches: idsCierres.length,
+      desde: desde,
     );
   }
 

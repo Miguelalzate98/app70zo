@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
 import '../../core/providers.dart';
+import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
 import '../acceso/rol.dart';
 import '../respaldo/formato_respaldo.dart';
@@ -567,6 +568,12 @@ class NubeNotifier extends Notifier<EstadoNube> {
   bool _otraVez = false;
   bool _revisando = false;
 
+  /// Copia de la noche en curso en el Drive (para no buscarla cada vez).
+  String? _idCopiaNoche;
+  DateTime? _nocheDeLaCopia;
+  bool _copiasLimpias = false;
+  Future<void> _colaCopias = Future.value();
+
   @override
   EstadoNube build() {
     final db = ref.read(baseDatosProvider);
@@ -723,6 +730,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
       );
       state = EstadoNube(ultimaSubida: ahora, pendiente: otraVez);
       if (otraVez) _programar();
+      _guardarCopiaDeLaNoche(bytes);
     } on SinPermisoDrive {
       state = state.copiar(
         subiendo: false,
@@ -738,6 +746,38 @@ class NubeNotifier extends Notifier<EstadoNube> {
         error: '$error',
       );
     }
+  }
+
+  /// Además del archivo principal, guarda en el Drive cómo van quedando
+  /// los datos de esta noche ("70zo-noche-2026-11-06.70zo"). Así se puede
+  /// volver a cualquiera de las últimas 30 noches. Si falla, no pasa nada:
+  /// se intenta en la próxima subida.
+  void _guardarCopiaDeLaNoche(List<int> bytes) {
+    _colaCopias = _colaCopias.then((_) async {
+      try {
+        final db = ref.read(baseDatosProvider);
+        final configuracion = await (db.select(db.configuraciones)
+              ..where((t) => t.id.equals(idConfiguracion)))
+            .getSingleOrNull();
+        final noche = fechaDeJornada(
+          DateTime.now(),
+          horaCorte: configuracion?.horaCorteJornada ?? 16,
+        );
+        if (_nocheDeLaCopia != noche) {
+          _nocheDeLaCopia = noche;
+          _idCopiaNoche = null;
+        }
+        final drive = ref.read(servicioDriveProvider);
+        _idCopiaNoche =
+            await drive.guardarCopiaNoche(bytes, noche, id: _idCopiaNoche);
+        if (!_copiasLimpias) {
+          _copiasLimpias = true;
+          await drive.limpiarCopiasDeNoches();
+        }
+      } catch (_) {
+        _idCopiaNoche = null;
+      }
+    });
   }
 
   /// Reemplaza los datos de este dispositivo por los que hay en el Drive.
@@ -805,3 +845,13 @@ class NubeNotifier extends Notifier<EstadoNube> {
 final nubeProvider = NotifierProvider<NubeNotifier, EstadoNube>(
   NubeNotifier.new,
 );
+
+/// Copias de las últimas noches guardadas en el Drive, la más nueva
+/// primero. Vacía si no se ha entrado con Google. Se recarga con
+/// ref.invalidate.
+final copiasNochesProvider =
+    FutureProvider.autoDispose<List<CopiaNoche>>((ref) async {
+  final cuenta = await ref.watch(cuentaProvider.future);
+  if (cuenta == null) return const [];
+  return ref.read(servicioDriveProvider).copiasDeNoches();
+});

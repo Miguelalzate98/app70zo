@@ -21,6 +21,7 @@ import '../../features/inventario/pantalla_formulario_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
 import '../../features/mas/pantalla_mas.dart';
 import '../../features/pedido/pantalla_pedido.dart';
+import '../../features/reportes/pantalla_quietos.dart';
 import '../../features/reportes/pantalla_reportes.dart';
 import '../../features/respaldo/pantalla_respaldo.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
@@ -197,6 +198,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'reportes',
                     builder: (context, state) => const PantallaReportes(),
+                    routes: [
+                      GoRoute(
+                        path: 'quietos',
+                        builder: (context, state) => const PantallaQuietos(),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'ajustes',

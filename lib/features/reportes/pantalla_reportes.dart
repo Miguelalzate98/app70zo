@@ -142,6 +142,7 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 40),
           children: [
+            const _EntradaQuietos(),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -203,6 +204,57 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Acceso a "Casi no se venden" (no depende de las fechas de arriba).
+class _EntradaQuietos extends StatelessWidget {
+  const _EntradaQuietos();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Material(
+        color: _naranja.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            context.go('/mas/reportes/quietos');
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.hourglass_bottom_rounded, color: _naranja),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Productos que casi no se venden',
+                        style: tema.textTheme.titleSmall,
+                      ),
+                      Text(
+                        'Lo que tienes en bodega y no rota',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: _naranja),
+              ],
+            ),
+          ),
         ),
       ),
     );
