@@ -10,7 +10,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz_datos;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../core/providers.dart';
 import '../../core/utils/jornada.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../cierre/cierre_providers.dart';
@@ -48,9 +47,9 @@ class PreferenciasAvisos {
       );
 
   Map<String, Object> aJson() => {
-    'activos': activos,
-    'dias': (dias.toList()..sort()),
-  };
+        'activos': activos,
+        'dias': (dias.toList()..sort()),
+      };
 
   static PreferenciasAvisos desdeJson(Map<String, dynamic> json) {
     final dias = json['dias'];
@@ -102,8 +101,8 @@ class ServicioAvisos {
   /// Solo funciona en Android y iPhone.
   bool get disponible =>
       !kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS);
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<File> _archivo() async {
     final carpeta = await getApplicationDocumentsDirectory();
@@ -158,10 +157,10 @@ class ServicioAvisos {
         IOSFlutterLocalNotificationsPlugin>();
     if (ios != null) {
       return await ios.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      ) ??
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
           false;
     }
     return false;
@@ -192,7 +191,7 @@ class ServicioAvisos {
         'cierre_noche',
         'Cierre de la noche',
         channelDescription:
-        'Avisa cuando la noche no se ha cerrado y el inventario no se '
+            'Avisa cuando la noche no se ha cerrado y el inventario no se '
             'ha actualizado.',
         importance: Importance.high,
         priority: Priority.high,
@@ -276,10 +275,10 @@ class SeccionAvisos extends ConsumerWidget {
   ];
 
   Future<void> _guardar(
-      BuildContext context,
-      WidgetRef ref,
-      PreferenciasAvisos nuevas,
-      ) async {
+    BuildContext context,
+    WidgetRef ref,
+    PreferenciasAvisos nuevas,
+  ) async {
     HapticFeedback.selectionClick();
     final servicio = ref.read(servicioAvisosProvider);
     final mensajero = ScaffoldMessenger.of(context);
@@ -289,8 +288,8 @@ class SeccionAvisos extends ConsumerWidget {
         mensajero.showSnackBar(
           const SnackBar(
             content: Text(
-              'El celular no deja mostrar avisos. Actívalos en Ajustes del '
-                  'celular > Aplicaciones > 70zo > Notificaciones.',
+              'El dispositivo no deja mostrar avisos. Actívalos en los '
+              'ajustes del dispositivo, en Notificaciones de 70zo.',
             ),
           ),
         );
@@ -310,7 +309,7 @@ class SeccionAvisos extends ConsumerWidget {
       return const ListTile(
         leading: Icon(Icons.notifications_off_outlined),
         title: Text('Avisos'),
-        subtitle: Text('Solo funcionan en el celular.'),
+        subtitle: Text('Solo funcionan en celulares y tabletas.'),
       );
     }
     if (preferencias == null) {
@@ -332,8 +331,8 @@ class SeccionAvisos extends ConsumerWidget {
           ),
           title: const Text('Avisar si no se cerró la noche'),
           subtitle: const Text(
-            'A las 4:00 a. m. llega un aviso al celular si la noche no se '
-                'ha cerrado. Si a las 10:00 a. m. sigue sin cerrar, llega otro.',
+            'A las 4:00 a. m. llega un aviso si la noche no se '
+            'ha cerrado. Si a las 10:00 a. m. sigue sin cerrar, llega otro.',
           ),
           value: preferencias.activos,
           onChanged: (activos) =>

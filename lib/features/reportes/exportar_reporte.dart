@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/logo.dart';
 import '../inventario/calculos.dart';
@@ -17,16 +18,16 @@ String textoPeriodo(Periodo p) =>
 String _nombreArchivo(Periodo p, String extension) {
   String f(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-          '${d.day.toString().padLeft(2, '0')}';
+      '${d.day.toString().padLeft(2, '0')}';
   return 'reporte_${f(p.desde)}_a_${f(p.hasta)}.$extension';
 }
 
 Future<void> _compartirArchivo(
-    List<int> bytes,
-    String nombre,
-    String tipo,
-    String asunto,
-    ) async {
+  List<int> bytes,
+  String nombre,
+  String tipo,
+  String asunto,
+) async {
   final carpeta = await getTemporaryDirectory();
   final archivo = File('${carpeta.path}/$nombre');
   await archivo.writeAsBytes(bytes, flush: true);
@@ -34,6 +35,7 @@ Future<void> _compartirArchivo(
     ShareParams(
       files: [XFile(archivo.path, mimeType: tipo)],
       subject: asunto,
+      sharePositionOrigin: origenCompartir(),
     ),
   );
 }
@@ -166,14 +168,14 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
 
 /// Las fuentes básicas del PDF solo tienen caracteres latinos (Latin-1).
 String _latino(String texto) => texto
-    .replaceAll(' ', ' ')
-    .replaceAll(' ', ' ')
-    .replaceAll(RegExp(r'[^\u0000-ÿ]'), '');
+    .replaceAll('\u202F', ' ')
+    .replaceAll('\u00A0', ' ')
+    .replaceAll(RegExp(r'[^\u0000-\u00FF]'), '');
 
 Future<void> compartirPdfReporte(
-    Reporte reporte, {
-      required String discoteca,
-    }) async {
+  Reporte reporte, {
+  required String discoteca,
+}) async {
   final bytes = await pdfReporte(reporte, discoteca: discoteca);
   await _compartirArchivo(
     bytes,
@@ -184,21 +186,21 @@ Future<void> compartirPdfReporte(
 }
 
 Future<List<int>> pdfReporte(
-    Reporte reporte, {
-      required String discoteca,
-    }) async {
+  Reporte reporte, {
+  required String discoteca,
+}) async {
   final documento = pw.Document(title: 'Reporte $discoteca');
   final r = reporte.resumen;
   final gris = PdfColor.fromInt(0xFF666666);
   final negrita = pw.TextStyle(fontWeight: pw.FontWeight.bold);
 
   pw.Widget titulo(String texto) => pw.Padding(
-    padding: const pw.EdgeInsets.only(top: 16, bottom: 6),
-    child: pw.Text(
-      _latino(texto),
-      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
-    ),
-  );
+        padding: const pw.EdgeInsets.only(top: 16, bottom: 6),
+        child: pw.Text(
+          _latino(texto),
+          style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+        ),
+      );
 
   pw.Widget fila(String etiqueta, String valor, {bool fuerte = false}) =>
       pw.Padding(

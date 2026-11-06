@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/database/database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
+import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/campos.dart';
@@ -267,6 +268,7 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
                 SharePlus.instance.share(
                   ShareParams(
                     text: _textoPedido(discoteca, proveedores[clave], lista),
+                    sharePositionOrigin: origenCompartir(),
                   ),
                 );
               },

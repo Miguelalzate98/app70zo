@@ -68,5 +68,24 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSFaceIDUsageDescription</key>
+		<string>70zo usa Face ID para proteger la entrada a la app.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>70zo solo abre los archivos que elijas, por ejemplo un respaldo.</string>
+		<key>NSAppleMusicUsageDescription</key>
+		<string>70zo no usa tu biblioteca; solo abre los archivos que elijas.</string>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>GIDClientID</key>
+		<string>1089785951568-s2bhtiiv87252ij2ftb070395opjpkqr.apps.googleusercontent.com</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.1089785951568-s2bhtiiv87252ij2ftb070395opjpkqr</string>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </plist>

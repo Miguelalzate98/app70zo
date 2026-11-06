@@ -19,6 +19,7 @@ class Respaldo {
     required this.esquema,
     required this.discoteca,
     required this.tablas,
+    this.generacion,
   });
 
   final DateTime creado;
@@ -27,8 +28,13 @@ class Respaldo {
   final int esquema;
   final String discoteca;
 
-  /// Tabla -> filas tal como están en la base de datos del celular.
+  /// Tabla -> filas tal como están en la base de datos del dispositivo.
   final Map<String, List<Map<String, dynamic>>> tablas;
+
+  /// Marca de "esta línea de datos". Cambia cuando se restaura un
+  /// respaldo: así los otros dispositivos saben que deben reemplazar sus
+  /// datos en vez de juntarlos. Los respaldos viejos no la tienen.
+  final String? generacion;
 
   int filas(String tabla) => tablas[tabla]?.length ?? 0;
 
@@ -43,6 +49,7 @@ List<int> codificarRespaldo(Respaldo respaldo) {
     'creado': respaldo.creado.toIso8601String(),
     'discoteca': respaldo.discoteca,
     'tablas': respaldo.tablas,
+    if (respaldo.generacion != null) 'generacion': respaldo.generacion,
   });
   return gzip.encode(utf8.encode(json));
 }
@@ -80,6 +87,9 @@ Respaldo decodificarRespaldo(List<int> bytes, {required int esquemaApp}) {
     creado: DateTime.tryParse('${datos['creado']}') ?? DateTime(2000),
     esquema: esquema,
     discoteca: '${datos['discoteca'] ?? ''}',
+    generacion: datos['generacion'] is String
+        ? datos['generacion'] as String
+        : null,
     tablas: {
       for (final entrada in tablas.entries)
         entrada.key: [

@@ -140,7 +140,7 @@ void main() {
     expect(texto, contains('Unidades vendidas: 18'));
     expect(texto, contains(r'Efectivo: $170.000'));
     expect(texto, contains(r'Faltante $10.000'));
-    expect(texto, contains(r'Ganancia bruta: $90.000'));
-    expect(texto, contains('18 · Cerveza Lata 330 ml'));
+    expect(texto, contains(r'Total de venta: $180.000'));
+    expect(texto, contains(r'18 x Cerveza Lata 330 ml ($10.000) = $180.000'));
   });
 }

@@ -217,7 +217,7 @@ class _PantallaBloqueoState extends ConsumerState<_PantallaBloqueo> {
     // Pide la huella sola apenas aparece (y cuando termina de cargar).
     ref.listenManual(
       bloqueoProvider,
-          (anterior, siguiente) {
+      (anterior, siguiente) {
         final listo =
             siguiente.cargado && siguiente.activo && siguiente.bloqueado;
         final antes = anterior != null &&
@@ -246,7 +246,7 @@ class _PantallaBloqueoState extends ConsumerState<_PantallaBloqueo> {
     final cuenta = ref.watch(cuentaProvider).value;
     final nombre = (cuenta?.nombre ?? '').trim();
     final inicial =
-    nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
+        nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
 
     final primerNombre = nombre.split(' ').first;
 
@@ -256,79 +256,79 @@ class _PantallaBloqueoState extends ConsumerState<_PantallaBloqueo> {
         child: !bloqueo.cargado
             ? const SizedBox.expand()
             : Padding(
-          padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              const Logo70zo(tamano: 150, brillo: true),
-              const SizedBox(height: 32),
-              Text(
-                primerNombre.isEmpty ? 'Hola' : 'Hola, $primerNombre',
-                style: tema.textTheme.headlineSmall,
-              ),
-              if (cuenta != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                  decoration: BoxDecoration(
-                    color: Colores70zo.superficieMedia,
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colores70zo.borde),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _Avatar(url: cuenta.foto, inicial: inicial),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          cuenta.correo,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tema.textTheme.bodyMedium?.copyWith(
-                            color: Colores70zo.textoSecundario,
-                          ),
+                padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
+                child: Column(
+                  children: [
+                    const Spacer(flex: 2),
+                    const Logo70zo(tamano: 150, brillo: true),
+                    const SizedBox(height: 32),
+                    Text(
+                      primerNombre.isEmpty ? 'Hola' : 'Hola, $primerNombre',
+                      style: tema.textTheme.headlineSmall,
+                    ),
+                    if (cuenta != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+                        decoration: BoxDecoration(
+                          color: Colores70zo.superficieMedia,
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: Colores70zo.borde),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Avatar(url: cuenta.foto, inicial: inicial),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                cuenta.correo,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tema.textTheme.bodyMedium?.copyWith(
+                                  color: Colores70zo.textoSecundario,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-              const Spacer(flex: 3),
-              Material(
-                color: Colores70zo.acento.withValues(alpha: 0.12),
-                shape: const CircleBorder(
-                  side: BorderSide(color: Colores70zo.acento, width: 2),
-                ),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _intentar,
-                  child: const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Icon(
-                      Icons.fingerprint_rounded,
-                      size: 56,
-                      color: Colores70zo.acento,
+                    const Spacer(flex: 3),
+                    Material(
+                      color: Colores70zo.acento.withValues(alpha: 0.12),
+                      shape: const CircleBorder(
+                        side: BorderSide(color: Colores70zo.acento, width: 2),
+                      ),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _intentar,
+                        child: const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Icon(
+                            Icons.fingerprint_rounded,
+                            size: 56,
+                            color: Colores70zo.acento,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _fallo
+                          ? 'No se pudo verificar. Toca para intentar de nuevo.'
+                          : 'Toca para desbloquear',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: _fallo
+                            ? Colores70zo.naranja
+                            : Colores70zo.textoSecundario,
+                      ),
+                    ),
+                    const Spacer(),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                _fallo
-                    ? 'No se pudo verificar. Toca para intentar de nuevo.'
-                    : 'Toca para desbloquear',
-                textAlign: TextAlign.center,
-                style: tema.textTheme.bodyMedium?.copyWith(
-                  color: _fallo
-                      ? Colores70zo.naranja
-                      : Colores70zo.textoSecundario,
-                ),
-              ),
-              const Spacer(),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -384,10 +384,10 @@ class TarjetaBiometria extends ConsumerWidget {
   const TarjetaBiometria({super.key});
 
   Future<void> _cambiar(
-      BuildContext context,
-      WidgetRef ref,
-      bool activo,
-      ) async {
+    BuildContext context,
+    WidgetRef ref,
+    bool activo,
+  ) async {
     HapticFeedback.selectionClick();
     final mensajero = ScaffoldMessenger.of(context);
     final ok = await ref.read(bloqueoProvider.notifier).cambiar(activo);
@@ -397,8 +397,8 @@ class TarjetaBiometria extends ConsumerWidget {
           !ok
               ? 'No se activó: no se pudo verificar tu huella o rostro.'
               : activo
-              ? 'Listo: 70zo pedirá tu huella o rostro al entrar.'
-              : 'Listo: 70zo ya no pedirá huella ni rostro.',
+                  ? 'Listo: 70zo pedirá tu huella o rostro al entrar.'
+                  : 'Listo: 70zo ya no pedirá huella ni rostro.',
         ),
       ),
     );
@@ -442,12 +442,12 @@ class TarjetaBiometria extends ConsumerWidget {
                     ),
                     Text(
                       !bloqueo.disponible
-                          ? 'Tu celular no tiene huella, rostro ni bloqueo '
-                          'de pantalla configurado.'
+                          ? 'Tu dispositivo no tiene huella, rostro ni bloqueo '
+                              'de pantalla configurado.'
                           : bloqueo.activo
-                          ? 'Se pide al abrir la app y al volver después '
-                          'de 1 minuto.'
-                          : 'Apagado: la app abre directo.',
+                              ? 'Se pide al abrir la app y al volver después '
+                                  'de 1 minuto.'
+                              : 'Apagado: la app abre directo.',
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: tema.colorScheme.onSurfaceVariant,
                       ),

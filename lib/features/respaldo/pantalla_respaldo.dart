@@ -57,9 +57,9 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
   }
 
   Future<void> _restaurar(
-      List<int> bytes,
-      ScaffoldMessengerState mensajero,
-      ) async {
+    List<int> bytes,
+    ScaffoldMessengerState mensajero,
+  ) async {
     final Respaldo respaldo;
     try {
       respaldo = await _servicio.leer(bytes);
@@ -75,13 +75,14 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
         title: const Text('¿Restaurar este respaldo?'),
         content: Text(
           '${respaldo.discoteca.isEmpty ? 'Respaldo' : respaldo.discoteca}\n'
-              'Creado el ${formatoFechaHora(respaldo.creado)}\n\n'
-              '${respaldo.filas('productos')} productos · '
-              '${respaldo.filas('movimientos')} movimientos · '
-              '${respaldo.filas('cierres')} cierres · '
-              '${respaldo.filas('compras')} compras\n\n'
-              'TODOS los datos actuales del celular se reemplazarán por los del '
-              'respaldo. Antes se guardará una copia de lo que hay ahora.',
+          'Creado el ${formatoFechaHora(respaldo.creado)}\n\n'
+          '${respaldo.filas('productos')} productos · '
+          '${respaldo.filas('movimientos')} movimientos · '
+          '${respaldo.filas('cierres')} cierres · '
+          '${respaldo.filas('compras')} compras\n\n'
+          'TODOS los datos actuales se reemplazarán por los del respaldo, '
+          'también en tu Google Drive y en tus otros dispositivos. Antes se '
+          'guardará una copia de lo que hay ahora.',
         ),
         actions: [
           TextButton(
@@ -101,12 +102,15 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
     try {
       await _servicio.restaurar(respaldo);
       await ref.read(cuentaProvider.notifier).reabrirSesion();
+      // Estos datos reemplazan lo del Drive y llegan igual a tus otros
+      // dispositivos.
+      await ref.read(nubeProvider.notifier).despuesDeRestaurar();
       ref.invalidate(respaldosLocalesProvider);
       mensajero.showSnackBar(
         const SnackBar(
           content: Text(
             'Respaldo restaurado. En unos segundos queda guardado también '
-                'en tu Google Drive.',
+            'en tu Google Drive.',
           ),
         ),
       );
@@ -127,7 +131,7 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
         title: const Text('¿Borrar esta copia?'),
         content: Text(
           'Copia del ${formatoFechaHora(archivo.fecha)}. Esta copia no se '
-              'puede recuperar después.',
+          'puede recuperar después.',
         ),
         actions: [
           TextButton(
@@ -161,8 +165,8 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
         children: [
           Text(
             'Tus datos ya se guardan solos en tu Google Drive. Aquí están, '
-                'además, las copias guardadas en este celular. También puedes '
-                'crear una y enviarla por WhatsApp o correo.',
+            'además, las copias guardadas en este dispositivo. También puedes '
+            'crear una y enviarla por WhatsApp o correo.',
             style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
@@ -170,10 +174,10 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             onPressed: _trabajando ? null : _crearYCompartir,
             icon: _trabajando
                 ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.backup_outlined),
             label: const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
@@ -190,10 +194,13 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Guardados en este celular', style: tema.textTheme.titleMedium),
+          Text(
+            'Guardados en este dispositivo',
+            style: tema.textTheme.titleMedium,
+          ),
           Text(
             'Cada día la app guarda un respaldo automático y conserva los '
-                'últimos $respaldosAutomaticosGuardados.',
+            'últimos $respaldosAutomaticosGuardados.',
             style: tema.textTheme.bodySmall
                 ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
           ),
@@ -204,17 +211,17 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             data: (lista) => lista.isEmpty
                 ? const Text('Todavía no hay respaldos.')
                 : Column(
-              children: [
-                for (final archivo in lista)
-                  _FilaRespaldo(
-                    archivo: archivo,
-                    habilitado: !_trabajando,
-                    onCompartir: () => _servicio.compartir(archivo),
-                    onRestaurar: () => _restaurarLocal(archivo),
-                    onBorrar: () => _borrar(archivo),
+                    children: [
+                      for (final archivo in lista)
+                        _FilaRespaldo(
+                          archivo: archivo,
+                          habilitado: !_trabajando,
+                          onCompartir: () => _servicio.compartir(archivo),
+                          onRestaurar: () => _restaurarLocal(archivo),
+                          onBorrar: () => _borrar(archivo),
+                        ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ],
       ),
@@ -244,8 +251,8 @@ class _FilaRespaldo extends StatelessWidget {
     final tipo = deCuenta
         ? 'Al cambiar de cuenta'
         : archivo.automatico
-        ? 'Automático'
-        : 'Manual';
+            ? 'Automático'
+            : 'Manual';
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(

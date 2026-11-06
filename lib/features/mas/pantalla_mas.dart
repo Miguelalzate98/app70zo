@@ -142,7 +142,7 @@ class _TarjetaPerfil extends ConsumerWidget {
     final discoteca = ref.watch(configuracionProvider).value?.nombreDiscoteca;
     final nombre = (cuenta?.nombre ?? usuario?.nombre ?? '').trim();
     final inicial =
-    nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
+        nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
     final abierta = discotecaAbierta(ahora);
 
     return Container(
@@ -384,10 +384,10 @@ class _Chequeo {
   final void Function(BuildContext context) alTocar;
 
   Color get color => switch (nivel) {
-    _Nivel.bien => Colores70zo.verde,
-    _Nivel.atencion => Colores70zo.naranja,
-    _Nivel.neutro => Colores70zo.textoSecundario,
-  };
+        _Nivel.bien => Colores70zo.verde,
+        _Nivel.atencion => Colores70zo.naranja,
+        _Nivel.neutro => Colores70zo.textoSecundario,
+      };
 }
 
 class _EstadoDatos extends ConsumerWidget {
@@ -406,25 +406,25 @@ class _EstadoDatos extends ConsumerWidget {
       icono: nube.subiendo
           ? Icons.cloud_upload_rounded
           : nube.error != null
-          ? Icons.cloud_off_rounded
-          : Icons.cloud_done_rounded,
+              ? Icons.cloud_off_rounded
+              : Icons.cloud_done_rounded,
       titulo: 'Drive',
       detalle: nube.subiendo
           ? 'Guardando...'
           : nube.sinPermiso
-          ? 'Dar permiso'
-          : nube.error != null
-          ? 'Revisar'
-          : nube.pendiente
-          ? 'Por guardar'
-          : nube.ultimaSubida == null
-          ? 'Sin copia'
-          : _hace(nube.ultimaSubida!, ahora),
+              ? 'Dar permiso'
+              : nube.error != null
+                  ? 'Revisar'
+                  : nube.pendiente
+                      ? 'Por guardar'
+                      : nube.ultimaSubida == null
+                          ? 'Sin copia'
+                          : _hace(nube.ultimaSubida!, ahora),
       nivel: nube.subiendo || (nube.pendiente && nube.error == null)
           ? _Nivel.neutro
           : nube.error != null || nube.ultimaSubida == null
-          ? _Nivel.atencion
-          : _Nivel.bien,
+              ? _Nivel.atencion
+              : _Nivel.bien,
       alTocar: (context) {
         HapticFeedback.selectionClick();
         showModalBottomSheet<void>(
@@ -435,17 +435,17 @@ class _EstadoDatos extends ConsumerWidget {
       },
     );
 
-    // Copias en el celular.
+    // Copias guardadas en este dispositivo.
     final lista = respaldos.value ?? const [];
     final ultimo = lista.isEmpty ? null : lista.first.fecha;
     final celular = _Chequeo(
-      icono: Icons.phone_android_rounded,
-      titulo: 'Celular',
+      icono: Icons.devices_rounded,
+      titulo: 'Copias',
       detalle: respaldos.isLoading && !respaldos.hasValue
           ? 'Revisando...'
           : ultimo == null
-          ? 'Sin copias'
-          : _hace(ultimo, ahora),
+              ? 'Sin copias'
+              : _hace(ultimo, ahora),
       nivel: ultimo != null && ahora.difference(ultimo).inHours < 48
           ? _Nivel.bien
           : _Nivel.atencion,
@@ -499,8 +499,8 @@ class _EstadoDatos extends ConsumerWidget {
                   todoBien
                       ? 'Tus datos están protegidos'
                       : porRevisar == 1
-                      ? '1 cosa por revisar'
-                      : '$porRevisar cosas por revisar',
+                          ? '1 cosa por revisar'
+                          : '$porRevisar cosas por revisar',
                   style: tema.textTheme.titleMedium?.copyWith(
                     color: colorTitulo,
                   ),
@@ -599,9 +599,9 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
         icon: const Icon(Icons.cloud_download_rounded),
         title: const Text('¿Traer los datos del Drive?'),
         content: const Text(
-          'Lo que hay en este celular se reemplaza por la última copia de '
-              'tu Google Drive. Antes se guarda una copia en el celular, por si '
-              'acaso.',
+          'Lo que hay en este dispositivo se reemplaza por la última copia '
+          'de tu Google Drive. Antes se guarda una copia aquí, por si '
+          'acaso.',
         ),
         actions: [
           TextButton(
@@ -645,24 +645,24 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
     final (icono, color, estado) = nube.subiendo
         ? (Icons.cloud_upload_rounded, Colores70zo.azul, 'Guardando...')
         : nube.error != null
-        ? (Icons.cloud_off_rounded, Colores70zo.naranja, nube.error!)
-        : nube.pendiente
-        ? (
-    Icons.schedule_rounded,
-    Colores70zo.textoSecundario,
-    'Hay cambios recientes: se guardan en unos segundos.',
-    )
-        : nube.ultimaSubida == null
-        ? (
-    Icons.cloud_queue_rounded,
-    Colores70zo.naranja,
-    'Todavía no hay copia en tu Drive.',
-    )
-        : (
-    Icons.cloud_done_rounded,
-    Colores70zo.verde,
-    'Todo guardado ${_hace(nube.ultimaSubida!, ahora)}.',
-    );
+            ? (Icons.cloud_off_rounded, Colores70zo.naranja, nube.error!)
+            : nube.pendiente
+                ? (
+                    Icons.schedule_rounded,
+                    Colores70zo.textoSecundario,
+                    'Hay cambios recientes: se guardan en unos segundos.',
+                  )
+                : nube.ultimaSubida == null
+                    ? (
+                        Icons.cloud_queue_rounded,
+                        Colores70zo.naranja,
+                        'Todavía no hay copia en tu Drive.',
+                      )
+                    : (
+                        Icons.cloud_done_rounded,
+                        Colores70zo.verde,
+                        'Todo guardado ${_hace(nube.ultimaSubida!, ahora)}.',
+                      );
 
     return SafeArea(
       child: Padding(
@@ -696,8 +696,10 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Cada cambio que haces se guarda solo en tu Drive unos segundos '
-                  'después, y también al salir de la app.',
+              'Cada cambio se guarda solo en tu Drive unos segundos después. '
+              'Si usas 70zo en otro dispositivo con esta misma cuenta (por '
+              'ejemplo, un iPad), los datos se juntan solos y no se pierde '
+              'nada.',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),
@@ -713,10 +715,10 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
               onPressed: nube.subiendo || _trayendo ? null : _traer,
               icon: _trayendo
                   ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.cloud_download_rounded),
               label: Text(_trayendo ? 'Trayendo...' : 'Traer datos del Drive'),
             ),
@@ -752,8 +754,8 @@ class _FilaAdministrar extends ConsumerWidget {
     final textoProveedores = activosProveedores == null
         ? 'Cargando...'
         : activosProveedores == 1
-        ? '1 proveedor'
-        : '$activosProveedores proveedores';
+            ? '1 proveedor'
+            : '$activosProveedores proveedores';
 
     return IntrinsicHeight(
       child: Row(
@@ -880,8 +882,8 @@ class _BotonSalirState extends ConsumerState<_BotonSalir> {
         title: const Text('¿Cerrar sesión?'),
         content: const Text(
           'Sales de tu cuenta de Google. Tus datos quedan guardados en tu '
-              'Drive y en este celular: al volver a entrar con la misma cuenta, '
-              'todo sigue igual.',
+          'Drive y en este dispositivo: al volver a entrar con la misma '
+          'cuenta, todo sigue igual.',
         ),
         actions: [
           TextButton(
@@ -920,20 +922,20 @@ class _BotonSalirState extends ConsumerState<_BotonSalir> {
         onPressed: _saliendo ? null : _confirmar,
         icon: _saliendo
             ? const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Colores70zo.rojo,
-          ),
-        )
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colores70zo.rojo,
+                ),
+              )
             : const Icon(Icons.logout_rounded),
         label: Text(
           !_saliendo
               ? 'Cerrar sesión'
               : pendiente
-              ? 'Guardando en Drive y saliendo...'
-              : 'Cerrando sesión...',
+                  ? 'Guardando en Drive y saliendo...'
+                  : 'Cerrando sesión...',
         ),
       ),
     );

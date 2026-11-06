@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
@@ -43,8 +45,8 @@ String _marcaCorreo(String correo) =>
 Future<bool> hayDatos(AppDatabase db) async {
   final fila = await db.customSelect(
     'SELECT (SELECT COUNT(*) FROM productos) + '
-        '(SELECT COUNT(*) FROM cierres) + '
-        '(SELECT COUNT(*) FROM compras) AS total',
+    '(SELECT COUNT(*) FROM cierres) + '
+    '(SELECT COUNT(*) FROM compras) AS total',
   ).getSingle();
   return fila.read<int>('total') > 0;
 }
@@ -70,9 +72,12 @@ class _Recuerdo {
     this.sesionAbierta = false,
     this.ultimaSubida,
     this.cambiosSinSubir = false,
+    this.versionDrive,
+    this.generacion,
+    this.forzarSubida = false,
   });
 
-  /// Dueño de los datos que hay en el celular.
+  /// Dueño de los datos que hay en el dispositivo.
   final String? correo;
   final String? nombre;
   final String? foto;
@@ -82,6 +87,17 @@ class _Recuerdo {
   final DateTime? ultimaSubida;
   final bool cambiosSinSubir;
 
+  /// Versión del archivo del Drive que este dispositivo ya tiene. Si en el
+  /// Drive hay otra, es porque otro dispositivo guardó algo.
+  final String? versionDrive;
+
+  /// Marca de la línea de datos (ver [Respaldo.generacion]).
+  final String? generacion;
+
+  /// Se acaba de restaurar un respaldo: lo de este dispositivo reemplaza
+  /// lo del Drive en la próxima subida (sin juntar).
+  final bool forzarSubida;
+
   _Recuerdo copiar({
     String? correo,
     String? nombre,
@@ -89,6 +105,9 @@ class _Recuerdo {
     bool? sesionAbierta,
     DateTime? ultimaSubida,
     bool? cambiosSinSubir,
+    String? versionDrive,
+    String? generacion,
+    bool? forzarSubida,
   }) =>
       _Recuerdo(
         correo: correo ?? this.correo,
@@ -97,6 +116,9 @@ class _Recuerdo {
         sesionAbierta: sesionAbierta ?? this.sesionAbierta,
         ultimaSubida: ultimaSubida ?? this.ultimaSubida,
         cambiosSinSubir: cambiosSinSubir ?? this.cambiosSinSubir,
+        versionDrive: versionDrive ?? this.versionDrive,
+        generacion: generacion ?? this.generacion,
+        forzarSubida: forzarSubida ?? this.forzarSubida,
       );
 
   static Future<File> _archivo() async {
@@ -116,6 +138,9 @@ class _Recuerdo {
         sesionAbierta: m['sesionAbierta'] == true,
         ultimaSubida: DateTime.tryParse('${m['ultimaSubida']}'),
         cambiosSinSubir: m['cambiosSinSubir'] == true,
+        versionDrive: m['versionDrive'] as String?,
+        generacion: m['generacion'] as String?,
+        forzarSubida: m['forzarSubida'] == true,
       );
     } catch (_) {
       return const _Recuerdo();
@@ -126,8 +151,8 @@ class _Recuerdo {
   static Future<void> _cola = Future.value();
 
   static Future<_Recuerdo> actualizar(
-      _Recuerdo Function(_Recuerdo actual) cambio,
-      ) {
+    _Recuerdo Function(_Recuerdo actual) cambio,
+  ) {
     final resultado = _cola.then((_) async {
       final nuevo = cambio(await leer());
       await nuevo._guardar();
@@ -147,6 +172,9 @@ class _Recuerdo {
         'sesionAbierta': sesionAbierta,
         'ultimaSubida': ultimaSubida?.toIso8601String(),
         'cambiosSinSubir': cambiosSinSubir,
+        'versionDrive': versionDrive,
+        'generacion': generacion,
+        'forzarSubida': forzarSubida,
       }),
       flush: true,
     );
@@ -162,6 +190,9 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
 
   /// Correo con el que se pide el permiso del Drive.
   String? _correo;
+
+  /// En iPhone/iPad ya se recuperó la sesión de Google guardada.
+  bool _recuperada = false;
 
   AppDatabase get _db => ref.read(baseDatosProvider);
 
@@ -191,11 +222,23 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     );
   }
 
+  /// En iPhone/iPad, Google necesita recuperar la sesión guardada antes de
+  /// dar permiso para el Drive. Lo hace en silencio, sin mostrar ventanas.
+  /// En Android no hace falta (y ahí mostraría la ventana de cuentas).
+  Future<void> _recuperarEnApple() async {
+    if (_recuperada || defaultTargetPlatform != TargetPlatform.iOS) return;
+    _recuperada = true;
+    try {
+      await GoogleSignIn.instance.attemptLightweightAuthentication();
+    } catch (_) {}
+  }
+
   /// Permiso de Google para el Drive (lo usa [ServicioDrive]).
   Future<Map<String, String>?> encabezados({required bool pedir}) async {
     await _iniciarGoogle();
+    await _recuperarEnApple();
     final tokens =
-    await GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(
+        await GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(
       ClientAuthorizationTokensForScopesParameters(
         request: AuthorizationRequestDetails(
           scopes: const [alcanceDrive],
@@ -223,6 +266,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     await _iniciarGoogle();
     final google = GoogleSignIn.instance;
     final cuenta = await google.authenticate(scopeHint: const [alcanceDrive]);
+    _recuperada = true;
     try {
       avisar('Pidiendo permiso para tu Google Drive...');
       await cuenta.authorizationClient.authorizeScopes(const [alcanceDrive]);
@@ -231,7 +275,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
       await _prepararDatos(cuenta, avisar, confirmarCambio);
 
       final recuerdo = await _Recuerdo.actualizar(
-            (r) => r.copiar(
+        (r) => r.copiar(
           correo: cuenta.email,
           nombre: cuenta.displayName ?? cuenta.email,
           foto: cuenta.photoUrl,
@@ -260,17 +304,18 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   /// Deja en el celular los datos de esta cuenta, sin perder nunca los
   /// que había:
   /// - Si ya son de esta cuenta, no toca nada.
-  /// - Si el celular nunca usó Google: si tiene datos, se quedan (son tuyos);
-  ///   si está vacío, trae los del Drive.
+  /// - Si el dispositivo nunca usó Google: si tiene datos, se quedan (son
+  ///   tuyos y se juntan con los del Drive); si está vacío, trae los del
+  ///   Drive.
   /// - Si son de otra cuenta: primero pregunta. Guarda una copia de esa
-  ///   cuenta en el celular y trae los datos de la cuenta nueva (de su
-  ///   Drive o de una copia guardada antes en este celular). Si no tiene
+  ///   cuenta en el dispositivo y trae los datos de la cuenta nueva (de su
+  ///   Drive o de una copia guardada antes en este dispositivo). Si no tiene
   ///   nada, la app empieza vacía.
   Future<void> _prepararDatos(
-      GoogleSignInAccount cuenta,
-      void Function(String) avisar,
-      ConfirmarCambio confirmarCambio,
-      ) async {
+    GoogleSignInAccount cuenta,
+    void Function(String) avisar,
+    ConfirmarCambio confirmarCambio,
+  ) async {
     final recuerdo = await _Recuerdo.leer();
     final anterior = recuerdo.correo;
     if (mismoCorreo(anterior, cuenta.email)) return;
@@ -300,11 +345,11 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
 
     final servicio = ref.read(servicioRespaldoProvider);
     if (anterior != null && tieneDatos) {
-      avisar('Guardando una copia de $anterior en el celular...');
+      avisar('Guardando una copia de $anterior en este dispositivo...');
       final copia = await servicio.crear(automatico: false);
       await copia.archivo.rename(
         '${copia.archivo.parent.path}/cuenta_${_marcaCorreo(anterior)}_'
-            '${copia.nombre}',
+        '${copia.nombre}',
       );
     }
 
@@ -316,17 +361,20 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
           .where((r) => r.nombre.startsWith(marca))
           .toList();
       if (copias.isNotEmpty) {
-        avisar('Recuperando tu copia guardada en el celular...');
+        avisar('Recuperando tu copia guardada en este dispositivo...');
         bytes = await copias.first.archivo.readAsBytes();
       }
     }
 
     if (bytes != null) {
-      await servicio.restaurar(await servicio.leer(bytes));
+      final datos = await servicio.leer(bytes);
+      await servicio.restaurar(datos);
       await _Recuerdo.actualizar(
-            (_) => _Recuerdo(
+        (_) => _Recuerdo(
           ultimaSubida: archivo?.modificado,
           cambiosSinSubir: archivo == null,
+          versionDrive: archivo?.version,
+          generacion: datos.generacion,
         ),
       );
       return;
@@ -346,27 +394,27 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
           await _db.customStatement('DELETE FROM $tabla');
         }
         await _db.into(_db.configuraciones).insert(
-          ConfiguracionesCompanion.insert(
-            id: const Value(idConfiguracion),
-            horaCorteJornada: const Value(16),
-          ),
-        );
+              ConfiguracionesCompanion.insert(
+                id: const Value(idConfiguracion),
+                horaCorteJornada: const Value(16),
+              ),
+            );
         const metodos = ['Efectivo', 'Tarjeta', 'Nequi', 'Transferencia'];
         for (var i = 0; i < metodos.length; i++) {
           await _db.into(_db.metodosPago).insert(
-            MetodosPagoCompanion.insert(
-              nombre: metodos[i],
-              orden: Value(i),
-            ),
-          );
+                MetodosPagoCompanion.insert(
+                  nombre: metodos[i],
+                  orden: Value(i),
+                ),
+              );
         }
         for (var i = 0; i < categoriasIniciales.length; i++) {
           await _db.into(_db.categorias).insert(
-            CategoriasCompanion.insert(
-              nombre: categoriasIniciales[i],
-              orden: Value(i),
-            ),
-          );
+                CategoriasCompanion.insert(
+                  nombre: categoriasIniciales[i],
+                  orden: Value(i),
+                ),
+              );
         }
       });
     } finally {
@@ -380,10 +428,10 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   Future<void> _abrirSesion(String? nombre) async {
     final ahora = DateTime.now();
     await (_db.update(_db.usuarios)
-      ..where(
+          ..where(
             (t) =>
-        t.rol.equals(Rol.empleado.codigo) & t.activo.equals(true),
-      ))
+                t.rol.equals(Rol.empleado.codigo) & t.activo.equals(true),
+          ))
         .write(
       UsuariosCompanion(
         activo: const Value(false),
@@ -393,27 +441,27 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     );
 
     final admins = await (_db.select(_db.usuarios)
-      ..where(
+          ..where(
             (t) =>
-        t.rol.equals(Rol.admin.codigo) &
-        t.activo.equals(true) &
-        t.eliminadoEn.isNull(),
-      )
-      ..orderBy([(t) => OrderingTerm.asc(t.creadoEn)]))
+                t.rol.equals(Rol.admin.codigo) &
+                t.activo.equals(true) &
+                t.eliminadoEn.isNull(),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.creadoEn)]))
         .get();
 
     final Usuario dueno;
     if (admins.isEmpty) {
       dueno = await _db.into(_db.usuarios).insertReturning(
-        UsuariosCompanion.insert(
-          nombre: (nombre == null || nombre.trim().isEmpty)
-              ? 'Administrador'
-              : nombre.trim(),
-          rol: Rol.admin.codigo,
-          pinHash: '',
-          pinSal: '',
-        ),
-      );
+            UsuariosCompanion.insert(
+              nombre: (nombre == null || nombre.trim().isEmpty)
+                  ? 'Administrador'
+                  : nombre.trim(),
+              rol: Rol.admin.codigo,
+              pinHash: '',
+              pinSal: '',
+            ),
+          );
     } else {
       dueno = admins.first;
     }
@@ -448,13 +496,14 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
     _correo = null;
+    _recuperada = false;
     state = const AsyncData(null);
     await ref.read(sesionProvider.notifier).cerrar();
   }
 }
 
 final cuentaProvider =
-AsyncNotifierProvider<CuentaNotifier, CuentaGoogle?>(CuentaNotifier.new);
+    AsyncNotifierProvider<CuentaNotifier, CuentaGoogle?>(CuentaNotifier.new);
 
 final servicioDriveProvider = Provider<ServicioDrive>((ref) {
   final cuenta = ref.read(cuentaProvider.notifier);
@@ -508,17 +557,25 @@ class EstadoNube {
 /// subir el archivo en cada toque.
 const _esperaAntesDeSubir = Duration(seconds: 20);
 
+/// Cada cuánto se mira si otro dispositivo (por ejemplo, el iPad) guardó
+/// algo en el Drive mientras la app está abierta.
+const _cadaCuantoRevisar = Duration(minutes: 2);
+
 class NubeNotifier extends Notifier<EstadoNube> {
   Timer? _reloj;
+  Timer? _revision;
   bool _otraVez = false;
+  bool _revisando = false;
 
   @override
   EstadoNube build() {
     final db = ref.read(baseDatosProvider);
     final cambios = db.tableUpdates().listen((_) => _huboCambio());
+    _revision = Timer.periodic(_cadaCuantoRevisar, (_) => sincronizar());
     ref.onDispose(() {
       cambios.cancel();
       _reloj?.cancel();
+      _revision?.cancel();
     });
     Future.microtask(_cargar);
     return const EstadoNube();
@@ -557,7 +614,72 @@ class NubeNotifier extends Notifier<EstadoNube> {
     if (state.pendiente) await subir();
   }
 
-  /// Sube todos los datos al Drive. [pedir] = true cuando la persona tocó
+  /// Al abrir la app, al volver a ella y cada 2 minutos: trae lo que otro
+  /// dispositivo haya guardado en el Drive y sube lo que falte de este.
+  /// Sin internet no hace nada (lo intenta la próxima vez).
+  Future<void> sincronizar() async {
+    final CuentaGoogle? cuenta;
+    try {
+      cuenta = await ref.read(cuentaProvider.future);
+    } catch (_) {
+      return;
+    }
+    if (cuenta == null || state.subiendo || _revisando) return;
+    if (state.pendiente) {
+      await subir();
+      return;
+    }
+    _revisando = true;
+    try {
+      await _juntarConDrive(pedir: false);
+    } catch (_) {
+      // Sin internet o sin permiso: se intenta otra vez más tarde.
+    } finally {
+      _revisando = false;
+    }
+  }
+
+  /// Si otro dispositivo guardó algo en el Drive desde la última vez, lo
+  /// trae y lo junta con lo de este dispositivo, sin borrar nada:
+  /// - Si este dispositivo está vacío, se queda con lo del Drive.
+  /// - Si en el otro dispositivo se restauró un respaldo, se usan esos
+  ///   datos (antes se guarda una copia de lo que había aquí).
+  /// - Si no, se juntan fila por fila y gana el cambio más reciente.
+  Future<void> _juntarConDrive({required bool pedir}) async {
+    final drive = ref.read(servicioDriveProvider);
+    final db = ref.read(baseDatosProvider);
+    final recuerdo = await _Recuerdo.leer();
+    final archivo = await drive.buscar(pedir: pedir);
+    if (archivo == null) return;
+    if (recuerdo.forzarSubida && await hayDatos(db)) return;
+    if (archivo.version != null && archivo.version == recuerdo.versionDrive) {
+      return;
+    }
+
+    final bytes = await drive.bajar(archivo, pedir: pedir);
+    final servicio = ref.read(servicioRespaldoProvider);
+    final remoto = await servicio.leer(bytes);
+    final otraLinea = remoto.generacion != null &&
+        recuerdo.generacion != null &&
+        remoto.generacion != recuerdo.generacion;
+
+    if (!await hayDatos(db) || otraLinea) {
+      await servicio.restaurar(remoto);
+      await ref.read(cuentaProvider.notifier).reabrirSesion();
+    } else {
+      await servicio.combinar(remoto);
+    }
+    await _Recuerdo.actualizar(
+      (r) => r.copiar(
+        versionDrive: archivo.version,
+        generacion: remoto.generacion,
+        forzarSubida: false,
+      ),
+    );
+  }
+
+  /// Sube todos los datos al Drive. Antes junta lo que haya guardado otro
+  /// dispositivo, para no pisarlo. [pedir] = true cuando la persona tocó
   /// el botón (puede aparecer la ventana de permiso de Google).
   Future<void> subir({bool pedir = false}) async {
     _reloj?.cancel();
@@ -567,31 +689,40 @@ class NubeNotifier extends Notifier<EstadoNube> {
       _otraVez = true;
       return;
     }
+    if (_revisando) {
+      _programar();
+      return;
+    }
     state = state.copiar(subiendo: true, borrarError: true);
     _otraVez = false;
     try {
-      // Protección: nunca se sube un celular vacío encima de un Drive que
-      // ya tiene datos (por ejemplo, después de reinstalar la app).
-      final drive = ref.read(servicioDriveProvider);
-      if (!await hayDatos(ref.read(baseDatosProvider)) &&
-          await drive.buscar(pedir: pedir) != null) {
-        state = state.copiar(
-          subiendo: false,
-          pendiente: false,
-          error: 'Tu Drive tiene datos y este celular está vacío. Toca '
-              '"Traer datos del Drive".',
+      await _juntarConDrive(pedir: pedir);
+      // Lo que se acaba de juntar ya va incluido en lo que se sube.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      _otraVez = false;
+
+      var recuerdo = await _Recuerdo.leer();
+      if (recuerdo.generacion == null) {
+        recuerdo = await _Recuerdo.actualizar(
+          (r) => r.copiar(generacion: nuevoId()),
         );
-        return;
       }
-      final bytes = await _armarDatos();
-      await drive.subir(bytes, pedir: pedir);
+      final bytes = await _armarDatos(recuerdo.generacion);
+      final subido = await ref
+          .read(servicioDriveProvider)
+          .subir(bytes, pedir: pedir);
       final ahora = DateTime.now();
       final otraVez = _otraVez;
       await _Recuerdo.actualizar(
-            (r) => r.copiar(ultimaSubida: ahora, cambiosSinSubir: otraVez),
+        (r) => r.copiar(
+          ultimaSubida: ahora,
+          cambiosSinSubir: otraVez,
+          versionDrive: subido?.version,
+          forzarSubida: false,
+        ),
       );
-      state = EstadoNube(ultimaSubida: ahora, pendiente: _otraVez);
-      if (_otraVez) _programar();
+      state = EstadoNube(ultimaSubida: ahora, pendiente: otraVez);
+      if (otraVez) _programar();
     } on SinPermisoDrive {
       state = state.copiar(
         subiendo: false,
@@ -609,26 +740,47 @@ class NubeNotifier extends Notifier<EstadoNube> {
     }
   }
 
-  /// Reemplaza los datos del celular por los que hay en el Drive.
+  /// Reemplaza los datos de este dispositivo por los que hay en el Drive.
   Future<bool> traer() async {
     final drive = ref.read(servicioDriveProvider);
     final archivo = await drive.buscar(pedir: true);
     if (archivo == null) return false;
     final bytes = await drive.bajar(archivo, pedir: true);
     final servicio = ref.read(servicioRespaldoProvider);
-    await servicio.restaurar(await servicio.leer(bytes));
+    final remoto = await servicio.leer(bytes);
+    await servicio.restaurar(remoto);
     await ref.read(cuentaProvider.notifier).reabrirSesion();
-    // Lo que se acaba de traer ya está en el Drive.
+    // Lo que se acaba de traer ya está en el Drive: no hay que subirlo.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     _reloj?.cancel();
     await _Recuerdo.actualizar(
-          (r) => r.copiar(ultimaSubida: archivo.modificado, cambiosSinSubir: false),
+      (r) => r.copiar(
+        ultimaSubida: archivo.modificado,
+        cambiosSinSubir: false,
+        versionDrive: archivo.version,
+        generacion: remoto.generacion,
+        forzarSubida: false,
+      ),
     );
     state = EstadoNube(ultimaSubida: archivo.modificado);
     return true;
   }
 
+  /// Después de restaurar un respaldo en este dispositivo: esos datos
+  /// reemplazan lo del Drive y los otros dispositivos los reciben igual.
+  Future<void> despuesDeRestaurar() async {
+    await _Recuerdo.actualizar(
+      (r) => r.copiar(
+        generacion: nuevoId(),
+        forzarSubida: true,
+        cambiosSinSubir: true,
+      ),
+    );
+    _huboCambio();
+  }
+
   /// Todas las tablas, en el mismo formato de los respaldos.
-  Future<List<int>> _armarDatos() async {
+  Future<List<int>> _armarDatos(String? generacion) async {
     final db = ref.read(baseDatosProvider);
     final tablas = <String, List<Map<String, dynamic>>>{};
     for (final tabla in tablasSincronizadas) {
@@ -636,7 +788,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
       tablas[tabla] = [for (final f in filas) Map<String, dynamic>.from(f.data)];
     }
     final configuracion = await (db.select(db.configuraciones)
-      ..where((t) => t.id.equals(idConfiguracion)))
+          ..where((t) => t.id.equals(idConfiguracion)))
         .getSingleOrNull();
     return codificarRespaldo(
       Respaldo(
@@ -644,6 +796,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
         esquema: db.schemaVersion,
         discoteca: configuracion?.nombreDiscoteca ?? '',
         tablas: tablas,
+        generacion: generacion,
       ),
     );
   }

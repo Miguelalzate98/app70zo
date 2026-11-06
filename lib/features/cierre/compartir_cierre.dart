@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/logo.dart';
@@ -28,9 +29,9 @@ class GrupoVendido {
 ///
 /// [categorias]: id de la categoría -> nombre.
 List<GrupoVendido> vendidoPorCategoria(
-    DetalleCierre detalle,
-    Map<String, String> categorias,
-    ) {
+  DetalleCierre detalle,
+  Map<String, String> categorias,
+) {
   final grupos = <String, GrupoVendido>{};
   for (final l in detalle.lineas.where((l) => l.linea.vendido > 0)) {
     final nombre = categorias[l.producto.categoriaId] ?? 'Otros';
@@ -54,10 +55,10 @@ String nombreProductoCierre(LineaConProductoCierre l) =>
 
 /// Resumen del cierre en texto, listo para WhatsApp.
 String textoCierre(
-    DetalleCierre detalle, {
-      required String discoteca,
-      Map<String, String> categorias = const {},
-    }) {
+  DetalleCierre detalle, {
+  required String discoteca,
+  Map<String, String> categorias = const {},
+}) {
   final cierre = detalle.cierre;
 
   final texto = StringBuffer()
@@ -75,8 +76,8 @@ String textoCierre(
     for (final l in grupo.lineas) {
       texto.writeln(
         '   ${l.linea.vendido} x ${nombreProductoCierre(l)} '
-            '(${formatoPesos(l.linea.precioVenta)}) = '
-            '${formatoPesos(l.linea.vendido * l.linea.precioVenta)}',
+        '(${formatoPesos(l.linea.precioVenta)}) = '
+        '${formatoPesos(l.linea.vendido * l.linea.precioVenta)}',
       );
     }
     texto.writeln();
@@ -102,29 +103,30 @@ String textoCierre(
     ..writeln()
     ..write(
       'Cerró ${detalle.usuario ?? 'sin usuario'} · '
-          '${formatoFechaHora(cierre.fecha)}',
+      '${formatoFechaHora(cierre.fecha)}',
     );
   return texto.toString();
 }
 
 Future<void> compartirTexto(
-    DetalleCierre detalle, {
-      required String discoteca,
-      Map<String, String> categorias = const {},
-    }) {
+  DetalleCierre detalle, {
+  required String discoteca,
+  Map<String, String> categorias = const {},
+}) {
   return SharePlus.instance.share(
     ShareParams(
       text: textoCierre(detalle, discoteca: discoteca, categorias: categorias),
+      sharePositionOrigin: origenCompartir(),
     ),
   );
 }
 
 /// Genera el PDF del cierre y abre el menú para compartirlo.
 Future<void> compartirPdf(
-    DetalleCierre detalle, {
-      required String discoteca,
-      Map<String, String> categorias = const {},
-    }) async {
+  DetalleCierre detalle, {
+  required String discoteca,
+  Map<String, String> categorias = const {},
+}) async {
   final bytes = await pdfCierre(
     detalle,
     discoteca: discoteca,
@@ -139,6 +141,7 @@ Future<void> compartirPdf(
     ShareParams(
       files: [XFile(archivo.path, mimeType: 'application/pdf')],
       subject: 'Cierre ${nombreJornada(j)}',
+      sharePositionOrigin: origenCompartir(),
     ),
   );
 }
@@ -149,23 +152,23 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 /// Cambia los espacios especiales por espacios normales y quita el resto
 /// (por ejemplo, emojis en el nombre de un producto).
 String _latino(String texto) => texto
-    .replaceAll('\u202F', ' ')
-    .replaceAll('\u00A0', ' ')
-    .replaceAll(RegExp(r'[^\u0000-\u00FF]'), '');
+    .replaceAll(' ', ' ')
+    .replaceAll(' ', ' ')
+    .replaceAll(RegExp(r'[^\u0000-ÿ]'), '');
 
 Future<List<int>> pdfCierre(
-    DetalleCierre detalle, {
-      required String discoteca,
-      Map<String, String> categorias = const {},
-    }) async {
+  DetalleCierre detalle, {
+  required String discoteca,
+  Map<String, String> categorias = const {},
+}) async {
   final cierre = detalle.cierre;
   final documento =
-  pw.Document(title: 'Cierre ${nombreJornada(cierre.jornada)}');
+      pw.Document(title: 'Cierre ${nombreJornada(cierre.jornada)}');
   final gris = PdfColor.fromInt(0xFF666666);
 
   pw.Widget fila(String etiqueta, String valor, {bool negrita = false}) {
     final estilo =
-    negrita ? pw.TextStyle(fontWeight: pw.FontWeight.bold) : null;
+        negrita ? pw.TextStyle(fontWeight: pw.FontWeight.bold) : null;
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
       child: pw.Row(
@@ -198,7 +201,7 @@ Future<List<int>> pdfCierre(
         pw.Text(
           _latino(
             'Cerró ${detalle.usuario ?? 'sin usuario'} - '
-                '${formatoFechaHora(cierre.fecha)}',
+            '${formatoFechaHora(cierre.fecha)}',
           ),
           style: pw.TextStyle(color: gris, fontSize: 10),
         ),
@@ -238,7 +241,7 @@ Future<List<int>> pdfCierre(
         pw.SizedBox(height: 6),
         pw.TableHelper.fromTextArray(
           headerStyle:
-          pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+              pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
           cellStyle: const pw.TextStyle(fontSize: 9),
           headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
           cellAlignments: {

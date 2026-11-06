@@ -30,16 +30,32 @@ class ErrorDrive implements Exception {
 }
 
 class ArchivoEnDrive {
-  const ArchivoEnDrive({required this.id, this.modificado});
+  const ArchivoEnDrive({required this.id, this.modificado, this.version});
+
+  /// Lee lo que responde Google Drive sobre el archivo.
+  static ArchivoEnDrive? desdeJson(Object? json) {
+    if (json is! Map<String, dynamic> || json['id'] is! String) return null;
+    return ArchivoEnDrive(
+      id: json['id'] as String,
+      modificado: DateTime.tryParse('${json['modifiedTime']}')?.toLocal(),
+      version: json['version'] == null ? null : '${json['version']}',
+    );
+  }
 
   final String id;
   final DateTime? modificado;
+
+  /// Sube en uno cada vez que alguien guarda el archivo. Si cambió desde
+  /// la última vez que este dispositivo lo vio, otro dispositivo guardó.
+  final String? version;
 }
+
+const _camposArchivo = 'id,modifiedTime,version';
 
 /// Cómo conseguir el permiso de Google (lo da la cuenta con la que se
 /// entró). [pedir] = true solo cuando la persona tocó un botón.
 typedef PedirEncabezados = Future<Map<String, String>?> Function({
-required bool pedir,
+  required bool pedir,
 });
 
 typedef BorrarToken = Future<void> Function(String token);
@@ -56,9 +72,9 @@ class ServicioDrive {
   /// Hace una llamada con el permiso de Google. Si el permiso venció,
   /// lo renueva una vez y repite.
   Future<http.Response> _llamar(
-      Future<http.Response> Function(Map<String, String> h) hacer, {
-        required bool pedir,
-      }) async {
+    Future<http.Response> Function(Map<String, String> h) hacer, {
+    required bool pedir,
+  }) async {
     for (var intento = 0; intento < 2; intento++) {
       final h = await encabezados(pedir: pedir);
       if (h == null) throw const SinPermisoDrive();
@@ -88,18 +104,14 @@ class ServicioDrive {
   Future<ArchivoEnDrive?> buscar({bool pedir = false}) async {
     final uri = Uri.https(_host, '/drive/v3/files', {
       'q': "name = '$archivoDrive' and trashed = false",
-      'fields': 'files(id,modifiedTime)',
+      'fields': 'files($_camposArchivo)',
       'orderBy': 'modifiedTime desc',
       'spaces': 'drive',
     });
     final r = await _llamar((h) => http.get(uri, headers: h), pedir: pedir);
     final archivos = (jsonDecode(r.body)['files'] as List?) ?? const [];
     if (archivos.isEmpty) return null;
-    final a = archivos.first as Map<String, dynamic>;
-    return ArchivoEnDrive(
-      id: a['id'] as String,
-      modificado: DateTime.tryParse('${a['modifiedTime']}')?.toLocal(),
-    );
+    return ArchivoEnDrive.desdeJson(archivos.first);
   }
 
   Future<List<int>> bajar(ArchivoEnDrive archivo, {bool pedir = false}) async {
@@ -113,24 +125,25 @@ class ServicioDrive {
   }
 
   /// Guarda los datos: reemplaza el archivo si ya existe o lo crea dentro
-  /// de la carpeta 70zo. Google guarda las versiones anteriores.
-  Future<void> subir(List<int> bytes, {bool pedir = false}) async {
+  /// de la carpeta 70zo. Google guarda las versiones anteriores. Devuelve
+  /// cómo quedó el archivo (con su versión nueva).
+  Future<ArchivoEnDrive?> subir(List<int> bytes, {bool pedir = false}) async {
     final existente = await buscar(pedir: pedir);
     if (existente != null) {
       final uri = Uri.https(
         _host,
         '/upload/drive/v3/files/${existente.id}',
-        {'uploadType': 'media'},
+        {'uploadType': 'media', 'fields': _camposArchivo},
       );
-      await _llamar(
-            (h) => http.patch(
+      final r = await _llamar(
+        (h) => http.patch(
           uri,
           headers: {...h, 'Content-Type': 'application/octet-stream'},
           body: bytes,
         ),
         pedir: pedir,
       );
-      return;
+      return _leer(r) ?? existente;
     }
 
     final carpeta = await _carpeta(pedir: pedir);
@@ -142,10 +155,10 @@ class ServicioDrive {
     final cuerpo = <int>[
       ...utf8.encode(
         '--$limite\r\n'
-            'Content-Type: application/json; charset=UTF-8\r\n\r\n'
-            '$datos\r\n'
-            '--$limite\r\n'
-            'Content-Type: application/octet-stream\r\n\r\n',
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n'
+        '$datos\r\n'
+        '--$limite\r\n'
+        'Content-Type: application/octet-stream\r\n\r\n',
       ),
       ...bytes,
       ...utf8.encode('\r\n--$limite--'),
@@ -153,10 +166,10 @@ class ServicioDrive {
     final uri = Uri.https(
       _host,
       '/upload/drive/v3/files',
-      {'uploadType': 'multipart'},
+      {'uploadType': 'multipart', 'fields': _camposArchivo},
     );
-    await _llamar(
-          (h) => http.post(
+    final r = await _llamar(
+      (h) => http.post(
         uri,
         headers: {
           ...h,
@@ -166,6 +179,15 @@ class ServicioDrive {
       ),
       pedir: pedir,
     );
+    return _leer(r);
+  }
+
+  ArchivoEnDrive? _leer(http.Response r) {
+    try {
+      return ArchivoEnDrive.desdeJson(jsonDecode(r.body));
+    } catch (_) {
+      return null;
+    }
   }
 
   /// La carpeta "70zo" del Drive (la crea si no existe).
@@ -185,7 +207,7 @@ class ServicioDrive {
 
     final crear = Uri.https(_host, '/drive/v3/files', {'fields': 'id'});
     final nueva = await _llamar(
-          (h) => http.post(
+      (h) => http.post(
         crear,
         headers: {...h, 'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({

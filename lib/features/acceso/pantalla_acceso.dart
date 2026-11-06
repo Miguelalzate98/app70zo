@@ -34,12 +34,12 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
         icon: const Icon(Icons.swap_horiz_rounded),
         title: const Text('¿Cambiar de cuenta?'),
         content: Text(
-          'Este celular tiene los datos de $anterior.\n\n'
-              'Si entras con $nueva verás los datos de esa cuenta, o la app '
-              'empezará vacía si es nueva.\n\n'
-              'Los datos de $anterior no se borran: quedan en su Google Drive '
-              'y en una copia en este celular. Vuelven cuando entres otra vez '
-              'con esa cuenta.',
+          'Este dispositivo tiene los datos de $anterior.\n\n'
+          'Si entras con $nueva verás los datos de esa cuenta, o la app '
+          'empezará vacía si es nueva.\n\n'
+          'Los datos de $anterior no se borran: quedan en su Google Drive '
+          'y en una copia en este dispositivo. Vuelven cuando entres otra vez '
+          'con esa cuenta.',
         ),
         actions: [
           TextButton(
@@ -65,21 +65,21 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
     });
     try {
       await ref.read(cuentaProvider.notifier).entrar(
-        avisar: (texto) {
-          if (mounted) setState(() => _paso = texto);
-        },
-        confirmarCambio: _confirmarCambio,
-      );
+            avisar: (texto) {
+              if (mounted) setState(() => _paso = texto);
+            },
+            confirmarCambio: _confirmarCambio,
+          );
     } on CambioCancelado {
       // Eligió no cambiar de cuenta: no pasa nada.
     } on GoogleSignInException catch (e) {
       if (e.code != GoogleSignInExceptionCode.canceled) {
         _error = e.code == GoogleSignInExceptionCode.clientConfigurationError ||
-            e.code == GoogleSignInExceptionCode.providerConfigurationError
+                e.code == GoogleSignInExceptionCode.providerConfigurationError
             ? 'Google no reconoce esta cuenta para 70zo. Si es un correo '
-            'nuevo, primero hay que autorizarlo.'
+                'nuevo, primero hay que autorizarlo.'
             : 'No se pudo entrar con Google. Revisa tu conexión e intenta '
-            'de nuevo.';
+                'de nuevo.';
       }
     } on SinPermisoDrive {
       _error = '70zo necesita permiso para guardar tus datos en Google '
@@ -146,7 +146,7 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
                         const SizedBox(height: 8),
                         Text(
                           'Inventario, cierres y compras de la discoteca, '
-                              'siempre al día.',
+                          'siempre al día.',
                           textAlign: TextAlign.center,
                           style: tema.textTheme.bodyLarge?.copyWith(
                             color: Colores70zo.textoSecundario,
@@ -169,15 +169,15 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
                             child: _paso == null
                                 ? const SizedBox(width: double.infinity)
                                 : Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: Text(
-                                _paso!,
-                                textAlign: TextAlign.center,
-                                style: tema.textTheme.bodyMedium?.copyWith(
-                                  color: Colores70zo.textoSecundario,
-                                ),
-                              ),
-                            ),
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: Text(
+                                      _paso!,
+                                      textAlign: TextAlign.center,
+                                      style: tema.textTheme.bodyMedium?.copyWith(
+                                        color: Colores70zo.textoSecundario,
+                                      ),
+                                    ),
+                                  ),
                           ),
                           if (_error != null) _Error(texto: _error!),
                           const SizedBox(height: 20),
@@ -268,21 +268,21 @@ class _BotonGoogle extends StatelessWidget {
         onPressed: onPressed,
         child: ocupado
             ? const SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Colors.black,
-          ),
-        )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.black,
+                ),
+              )
             : const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.account_circle_rounded, size: 24),
-            SizedBox(width: 10),
-            Text('Continuar con Google'),
-          ],
-        ),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.account_circle_rounded, size: 24),
+                  SizedBox(width: 10),
+                  Text('Continuar con Google'),
+                ],
+              ),
       ),
     );
   }

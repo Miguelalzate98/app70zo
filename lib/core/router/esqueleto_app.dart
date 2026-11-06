@@ -38,15 +38,15 @@ class EsqueletoApp extends ConsumerWidget {
 
     // Productos por agotarse o agotados (número rojo en Inventario).
     final alertas = ref
-        .watch(productosConStockProvider)
-        .value
-        ?.where(
-          (item) =>
-      item.producto.activo &&
-          !item.sinConteoInicial &&
-          item.estado != EstadoStock.normal,
-    )
-        .length ??
+            .watch(productosConStockProvider)
+            .value
+            ?.where(
+              (item) =>
+                  item.producto.activo &&
+                  !item.sinConteoInicial &&
+                  item.estado != EstadoStock.normal,
+            )
+            .length ??
         0;
 
     // ¿La noche actual ya se cerró? (punto en Cierre si sigue abierta).
@@ -62,11 +62,11 @@ class EsqueletoApp extends ConsumerWidget {
     };
     final nocheCerrada = jornada != null &&
         nocheParaCerrar(
-          ahora: ahora,
-          actual: jornada,
-          cerradas: cerradas,
-          dias: ref.watch(preferenciasAvisosProvider).value?.dias,
-        ) ==
+              ahora: ahora,
+              actual: jornada,
+              cerradas: cerradas,
+              dias: ref.watch(preferenciasAvisosProvider).value?.dias,
+            ) ==
             null;
 
     // Algo no se pudo guardar en Google Drive (punto en Más).
@@ -125,7 +125,16 @@ class EsqueletoApp extends ConsumerWidget {
               ],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: navigationShell),
+            // En tableta el contenido queda centrado y con un ancho cómodo
+            // de leer, en vez de estirarse de lado a lado.
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 860),
+                  child: SizedBox.expand(child: navigationShell),
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -145,12 +154,12 @@ class EsqueletoApp extends ConsumerWidget {
 
 class _Destino {
   const _Destino(
-      this.iconoNormal,
-      this.iconoActivo,
-      this.texto, {
-        this.insignia,
-        this.punto = false,
-      });
+    this.iconoNormal,
+    this.iconoActivo,
+    this.texto, {
+    this.insignia,
+    this.punto = false,
+  });
 
   final IconData iconoNormal;
   final IconData iconoActivo;
@@ -194,12 +203,12 @@ class _BarraInferior extends StatelessWidget {
     final tema = Theme.of(context);
 
     Widget item(int rama) => Expanded(
-      child: _ItemBarra(
-        destino: destinos[rama],
-        seleccionado: seleccionado == rama,
-        onTap: () => onDestino(rama),
-      ),
-    );
+          child: _ItemBarra(
+            destino: destinos[rama],
+            seleccionado: seleccionado == rama,
+            onTap: () => onDestino(rama),
+          ),
+        );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -350,10 +359,10 @@ class _Accion {
 }
 
 Future<void> mostrarAccionesRapidas(
-    BuildContext context, {
-      required bool esAdmin,
-      required bool nocheCerrada,
-    }) {
+  BuildContext context, {
+  required bool esAdmin,
+  required bool nocheCerrada,
+}) {
   final acciones = [
     if (esAdmin) ...const [
       _Accion(

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/bitacora/bitacora.dart';
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
+import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../sincronizacion/servicio_sincronizacion.dart';
 import 'formato_respaldo.dart';
@@ -16,6 +17,18 @@ const respaldosAutomaticosGuardados = 7;
 
 /// Cada cuánto se hace un respaldo automático (al abrir la app).
 const intervaloRespaldoAutomatico = Duration(hours: 20);
+
+/// ¿La fila que llegó de otro dispositivo es más nueva que la de este?
+/// Compara la columna "actualizado_en" como fecha (no como texto). Si este
+/// dispositivo no tiene la fila, siempre se agrega.
+bool filaMasNueva(Object? remota, Object? local, {bool existe = true}) {
+  if (!existe) return true;
+  final r = DateTime.tryParse('${remota ?? ''}');
+  if (r == null) return false;
+  final l = DateTime.tryParse('${local ?? ''}');
+  if (l == null) return true;
+  return r.isAfter(l);
+}
 
 class ArchivoRespaldo {
   const ArchivoRespaldo({
@@ -54,7 +67,7 @@ class ServicioRespaldo {
       tablas[tabla] = [for (final f in filas) Map<String, dynamic>.from(f.data)];
     }
     final configuracion = await (_db.select(_db.configuraciones)
-      ..where((t) => t.id.equals(idConfiguracion)))
+          ..where((t) => t.id.equals(idConfiguracion)))
         .getSingleOrNull();
     return Respaldo(
       creado: DateTime.now(),
@@ -69,7 +82,7 @@ class ServicioRespaldo {
     final respaldo = await _armar();
     final carpeta = await _carpeta();
     final nombre =
-    nombreArchivoRespaldo(respaldo.creado, automatico: automatico);
+        nombreArchivoRespaldo(respaldo.creado, automatico: automatico);
     final archivo = File('${carpeta.path}/$nombre');
     final bytes = codificarRespaldo(respaldo);
     await archivo.writeAsBytes(bytes, flush: true);
@@ -118,7 +131,7 @@ class ServicioRespaldo {
   /// horas, hace uno nuevo y borra los más viejos (deja 7).
   Future<void> respaldoAutomaticoSiToca() async {
     final automaticos =
-    (await listar()).where((r) => r.automatico).toList();
+        (await listar()).where((r) => r.automatico).toList();
     final ultimo = automaticos.isEmpty ? null : automaticos.first.fecha;
     if (ultimo != null &&
         DateTime.now().difference(ultimo) < intervaloRespaldoAutomatico) {
@@ -138,6 +151,7 @@ class ServicioRespaldo {
           XFile(respaldo.archivo.path, mimeType: 'application/octet-stream'),
         ],
         subject: 'Respaldo 70zo ${formatoFechaHora(respaldo.fecha)}',
+        sharePositionOrigin: origenCompartir(),
       ),
     );
   }
@@ -178,15 +192,15 @@ class ServicioRespaldo {
 
     // La configuración siempre debe existir.
     final configuracion = await (_db.select(_db.configuraciones)
-      ..where((t) => t.id.equals(idConfiguracion)))
+          ..where((t) => t.id.equals(idConfiguracion)))
         .getSingleOrNull();
     if (configuracion == null) {
       await _db.into(_db.configuraciones).insert(
-        ConfiguracionesCompanion.insert(
-          id: const Value(idConfiguracion),
-          horaCorteJornada: const Value(16),
-        ),
-      );
+            ConfiguracionesCompanion.insert(
+              id: const Value(idConfiguracion),
+              horaCorteJornada: const Value(16),
+            ),
+          );
     }
 
     // Un respaldo de una versión vieja se pone al día (pagos de compras,
@@ -203,6 +217,68 @@ class ServicioRespaldo {
           '(${respaldo.registros} registros)',
     );
     _db.markTablesUpdated(_db.allTables);
+  }
+
+  /// Junta en este dispositivo los datos que llegaron de otro (por el
+  /// Drive) sin borrar nada: lo que no existe aquí se agrega y, si la misma
+  /// fila cambió en los dos lados, se queda el cambio más reciente. Como
+  /// nada se borra de verdad (solo se marca "eliminado"), los borrados
+  /// también pasan de un dispositivo al otro. Devuelve cuántas filas
+  /// cambiaron.
+  Future<int> combinar(Respaldo remoto) async {
+    var cambiadas = 0;
+    await _db.customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      await _db.transaction(() async {
+        for (final tabla in tablasSincronizadas) {
+          final filas = remoto.tablas[tabla] ?? const [];
+          if (filas.isEmpty) continue;
+          final columnas = await _columnas(tabla);
+          if (!columnas.contains('id')) continue;
+          final tieneFecha = columnas.contains('actualizado_en');
+          final locales = <Object?, Object?>{
+            for (final f in await _db
+                .customSelect(
+                  tieneFecha
+                      ? 'SELECT id, actualizado_en FROM $tabla'
+                      : 'SELECT id FROM $tabla',
+                )
+                .get())
+              f.data['id']: f.data['actualizado_en'],
+          };
+
+          for (final fila in filas) {
+            final id = fila['id'];
+            if (id == null) continue;
+            final existe = locales.containsKey(id);
+            if (!filaMasNueva(
+              fila['actualizado_en'],
+              locales[id],
+              existe: existe,
+            )) {
+              continue;
+            }
+            final presentes = columnas.where(fila.containsKey).toList();
+            final cambios = [
+              for (final c in presentes)
+                if (c != 'id') '$c = excluded.$c',
+            ];
+            final marcadores = List.filled(presentes.length, '?').join(', ');
+            await _db.customStatement(
+              'INSERT INTO $tabla (${presentes.join(', ')}) '
+              'VALUES ($marcadores) ON CONFLICT(id) DO '
+              '${cambios.isEmpty ? 'NOTHING' : 'UPDATE SET ${cambios.join(', ')}'}',
+              [for (final c in presentes) fila[c]],
+            );
+            cambiadas++;
+          }
+        }
+      });
+    } finally {
+      await _db.customStatement('PRAGMA foreign_keys = ON');
+    }
+    if (cambiadas > 0) _db.markTablesUpdated(_db.allTables);
+    return cambiadas;
   }
 
   Future<List<String>> _columnas(String tabla) async {
