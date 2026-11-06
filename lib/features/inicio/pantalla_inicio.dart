@@ -760,24 +760,34 @@ class _Atencion extends ConsumerWidget {
     final porPagar = compras.where((r) => r.debe > 0).toList();
     final deuda = porPagar.fold<int>(0, (s, r) => s + r.debe);
 
-    // La noche anterior quedó sin cerrar. Solo si ese día abre la
-    // discoteca (Ajustes > Avisos), si no se está mostrando ya arriba y si
-    // ya hubo noches cerradas antes (para no avisar en una app nueva).
+    // Noches anteriores que quedaron sin cerrar (todas, no solo la de
+    // ayer). Solo de los días que abre la discoteca (Ajustes > Avisos), sin
+    // repetir la que ya se muestra arriba y después del primer cierre (para
+    // no avisar en una app nueva).
     final dias = ref.watch(preferenciasAvisosProvider).value?.dias ??
         PreferenciasAvisos.porDefecto.dias;
-    final anterior = jornadaAnterior(actual);
-    final anteriorPendiente = noche != anterior &&
-        dias.contains(anterior.weekday) &&
-        !cerradas.contains(anterior) &&
-        cerradas.any((j) => j.isBefore(anterior));
+    final atrasadas = nochesAtrasadas(
+      actual: actual,
+      cerradas: cerradas,
+      dias: dias,
+    ).where((j) => j != noche).toList();
 
     final avisos = <_Aviso>[
-      if (anteriorPendiente)
+      if (atrasadas.length == 1)
         _Aviso(
           Icons.nightlight_round,
           _morado,
-          'Falta cerrar la ${nombreJornada(anterior).toLowerCase()}',
+          'Falta cerrar la ${nombreJornada(atrasadas.first).toLowerCase()}',
           'Ciérrala para que el inventario quede al día.',
+          '/cierre/nuevo',
+        ),
+      if (atrasadas.length > 1)
+        _Aviso(
+          Icons.nightlight_round,
+          _morado,
+          'Faltan ${atrasadas.length} noches por cerrar',
+          '${listaDeNoches(atrasadas)}. Ciérralas para que el inventario '
+              'quede al día.',
           '/cierre/nuevo',
         ),
       if (deuda > 0)
@@ -1188,4 +1198,4 @@ class _UltimaNoche extends StatelessWidget {
       ),
     );
   }
-}
+}

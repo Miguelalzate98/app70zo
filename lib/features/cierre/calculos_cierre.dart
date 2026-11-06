@@ -1,6 +1,8 @@
 /// Cálculos del cierre de la noche, sin base de datos (fáciles de probar).
 library;
 
+import '../../core/utils/formato.dart';
+
 /// Lo vendido de un producto según el conteo.
 ///
 /// Si se contó menos de lo que dice la app, la diferencia se vendió.
@@ -78,4 +80,41 @@ DateTime? nocheParaCerrar({
   }
   if (!cerradas.contains(actual)) return actual;
   return null;
+}
+
+/// Noches anteriores a [actual] que quedaron sin cerrar, de la más vieja a
+/// la más reciente.
+///
+/// Solo cuenta los días que abre la discoteca ([dias]) y las noches
+/// después del primer cierre (una app recién empezada no pide cerrar noches
+/// de antes). Mira hasta [maxDias] días atrás.
+List<DateTime> nochesAtrasadas({
+  required DateTime actual,
+  required Set<DateTime> cerradas,
+  Set<int>? dias,
+  int maxDias = 31,
+}) {
+  if (cerradas.isEmpty) return const [];
+  final primera = cerradas.reduce((a, b) => a.isBefore(b) ? a : b);
+  final resultado = <DateTime>[];
+  for (var i = maxDias; i >= 1; i--) {
+    final noche = DateTime(actual.year, actual.month, actual.day - i);
+    if (!noche.isAfter(primera)) continue;
+    if (dias != null && !dias.contains(noche.weekday)) continue;
+    if (cerradas.contains(noche)) continue;
+    resultado.add(noche);
+  }
+  return resultado;
+}
+
+/// "lun 2 de nov, mar 3 de nov y mié 4 de nov". Si son más de 4, las
+/// primeras 4 y "y 3 más".
+String listaDeNoches(List<DateTime> noches) {
+  final textos = [for (final n in noches.take(4)) formatoFechaCorta(n)];
+  if (textos.isEmpty) return '';
+  final resto = noches.length - textos.length;
+  if (resto > 0) return '${textos.join(', ')} y $resto más';
+  if (textos.length == 1) return textos.first;
+  return '${textos.sublist(0, textos.length - 1).join(', ')} '
+      'y ${textos.last}';
 }

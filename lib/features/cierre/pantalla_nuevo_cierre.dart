@@ -327,15 +327,21 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         if (!r.cierre.anulado) r.cierre.jornada,
     };
     final anterior = jornadaAnterior(actual);
-    final pendientes = [actual, anterior]
-        .where((j) => !cerradas.contains(j))
-        .toList();
+    final dias = ref.read(preferenciasAvisosProvider).value?.dias;
+    // Todas las noches sin cerrar: la de ahora, la anterior y las que
+    // quedaron atrasadas (de los días que abre). La más reciente primero.
+    final pendientes = {
+      actual,
+      anterior,
+      ...nochesAtrasadas(actual: actual, cerradas: cerradas, dias: dias),
+    }.where((j) => !cerradas.contains(j)).toList()
+      ..sort((a, b) => b.compareTo(a));
     if (_jornada == null || !pendientes.contains(_jornada)) {
       _jornada = nocheParaCerrar(
         ahora: ahora,
         actual: actual,
         cerradas: cerradas,
-        dias: ref.read(preferenciasAvisosProvider).value?.dias,
+        dias: dias,
       ) ??
           (pendientes.isEmpty ? null : pendientes.first);
     }
@@ -351,7 +357,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
             const Icon(Icons.check_circle_outline, size: 56, color: _verde),
             const SizedBox(height: 12),
             const Text(
-              'Esta noche y la anterior ya están cerradas.',
+              'No hay noches pendientes por cerrar.',
               textAlign: TextAlign.center,
             ),
           ],
@@ -421,8 +427,17 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
           _EstadoHorario(ahora: ahora),
           const SizedBox(height: 16),
           if (pendientes.length > 1) ...[
+            Text(
+              pendientes.length > 2
+                  ? 'Tienes ${pendientes.length} noches sin cerrar. Elige '
+                      'cuál vas a cerrar:'
+                  : 'Elige qué noche vas a cerrar:',
+              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final j in pendientes)
                   ChoiceChip(
@@ -846,4 +861,4 @@ class _BarraVenta extends StatelessWidget {
       ),
     );
   }
-}
+}

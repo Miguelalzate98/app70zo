@@ -62,4 +62,18 @@ void main() {
     expect(leidas.activos, isFalse);
     expect(leidas.dias, {5, 6});
   });
+
+  test('el recordatorio de noches atrasadas llega a las 3 p. m.', () {
+    // A las 10 a. m.: hoy, mañana y pasado a las 3 p. m.
+    expect(horasRecordatorio(ahora: DateTime(2026, 11, 6, 10)), [
+      DateTime(2026, 11, 6, 15),
+      DateTime(2026, 11, 7, 15),
+      DateTime(2026, 11, 8, 15),
+    ]);
+    // A las 8 p. m. ya pasó: empieza mañana.
+    expect(
+      horasRecordatorio(ahora: DateTime(2026, 11, 6, 20)).first,
+      DateTime(2026, 11, 7, 15),
+    );
+  });
 }

@@ -60,14 +60,19 @@ class EsqueletoApp extends ConsumerWidget {
       for (final r in cierres)
         if (!r.cierre.anulado) r.cierre.jornada,
     };
+    final dias = ref.watch(preferenciasAvisosProvider).value?.dias;
     final nocheCerrada = jornada != null &&
         nocheParaCerrar(
               ahora: ahora,
               actual: jornada,
               cerradas: cerradas,
-              dias: ref.watch(preferenciasAvisosProvider).value?.dias,
+              dias: dias,
             ) ==
             null;
+    // Noches anteriores que quedaron sin cerrar (también ponen el punto).
+    final hayAtrasadas = jornada != null &&
+        nochesAtrasadas(actual: jornada, cerradas: cerradas, dias: dias)
+            .isNotEmpty;
 
     // Algo no se pudo guardar en Google Drive (punto en Más).
     final alertaMas = ref.watch(nubeProvider).error != null;
@@ -84,7 +89,7 @@ class EsqueletoApp extends ConsumerWidget {
         Icons.nightlife_outlined,
         Icons.nightlife,
         'Cierre',
-        punto: !nocheCerrada,
+        punto: !nocheCerrada || hayAtrasadas,
       ),
       _Destino(Icons.more_horiz, Icons.more_horiz, 'Más', punto: alertaMas),
     ];
@@ -94,7 +99,7 @@ class EsqueletoApp extends ConsumerWidget {
       mostrarAccionesRapidas(
         context,
         esAdmin: esAdmin,
-        nocheCerrada: nocheCerrada,
+        nocheCerrada: nocheCerrada && !hayAtrasadas,
       );
     }
 

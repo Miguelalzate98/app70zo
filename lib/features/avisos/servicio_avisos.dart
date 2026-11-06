@@ -12,6 +12,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/utils/jornada.dart';
 import '../ajustes/ajustes_providers.dart';
+import '../cierre/calculos_cierre.dart';
 import '../cierre/cierre_providers.dart';
 
 /// Hora del aviso: cuando la discoteca cierra (4:00 a. m.).
@@ -23,6 +24,17 @@ const _horaSegundoAviso = 10;
 /// Noches hacia adelante que quedan programadas. Si la app no se abre en
 /// todo ese tiempo, los avisos se acaban hasta que se vuelva a abrir.
 const _nochesProgramadas = 14;
+
+/// Hora del recordatorio de noches atrasadas (3:00 p. m., antes de abrir).
+const _horaRecordatorio = 15;
+
+/// Días seguidos en que se recuerda si siguen noches atrasadas.
+const _diasRecordatorio = 3;
+
+/// Números de los avisos especiales (los de cada noche van del 1 en
+/// adelante).
+const _idRecordatorio = 900;
+const _idPrueba = 990;
 
 /// Preferencias de los avisos de este celular.
 class PreferenciasAvisos {
@@ -93,10 +105,60 @@ List<({DateTime noche, DateTime hora, bool segundo})> avisosPendientes({
   return resultado;
 }
 
+/// Próximas horas del recordatorio de noches atrasadas (a las 3:00 p. m.
+/// de los próximos días). Sin base de datos (fácil de probar).
+List<DateTime> horasRecordatorio({
+  required DateTime ahora,
+  int dias = _diasRecordatorio,
+}) {
+  final resultado = <DateTime>[];
+  var dia = DateTime(ahora.year, ahora.month, ahora.day, _horaRecordatorio);
+  if (!dia.isAfter(ahora)) {
+    dia = DateTime(ahora.year, ahora.month, ahora.day + 1, _horaRecordatorio);
+  }
+  for (var i = 0; i < dias; i++) {
+    resultado.add(DateTime(dia.year, dia.month, dia.day + i, dia.hour));
+  }
+  return resultado;
+}
+
+/// Cómo se ve el aviso en el celular o la tableta.
+const _detalles = NotificationDetails(
+  android: AndroidNotificationDetails(
+    'cierre_noche',
+    'Cierre de la noche',
+    channelDescription:
+        'Avisa cuando la noche no se ha cerrado y el inventario no se '
+        'ha actualizado.',
+    importance: Importance.high,
+    priority: Priority.high,
+    color: Color(0xFFFFB020),
+  ),
+  iOS: DarwinNotificationDetails(
+    presentAlert: true,
+    presentBanner: true,
+    presentList: true,
+    presentSound: true,
+  ),
+);
+
+InitializationSettings _ajustesIniciales(String icono) =>
+    InitializationSettings(
+      android: AndroidInitializationSettings(icono),
+      iOS: const DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    );
+
 /// Avisos en el celular: "No se ha cerrado la noche".
 class ServicioAvisos {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _iniciado = false;
+
+  /// Hora del aviso programado de prueba (para no borrarlo al reprogramar).
+  tz.TZDateTime? _horaPrueba;
 
   /// Solo funciona en Android y iPhone.
   bool get disponible =>
@@ -130,16 +192,18 @@ class ServicioAvisos {
     if (_iniciado) return;
     tz_datos.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('America/Bogota'));
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_notificacion'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-      ),
-    );
+    try {
+      await _plugin.initialize(
+        settings: _ajustesIniciales('@drawable/ic_notificacion'),
+      );
+    } catch (error) {
+      // Si falta el ícono de 70zo, los avisos salen igual con el ícono de
+      // la app (antes, sin el ícono no salía ningún aviso).
+      debugPrint('Avisos con el ícono de la app: $error');
+      await _plugin.initialize(
+        settings: _ajustesIniciales('@mipmap/ic_launcher'),
+      );
+    }
     _iniciado = true;
   }
 
@@ -175,6 +239,7 @@ class ServicioAvisos {
     if (!disponible) return 0;
     await _iniciar();
     await _plugin.cancelAll();
+    await _programarPrueba();
 
     final preferencias = await leerPreferencias();
     if (!preferencias.activos) return 0;
@@ -184,23 +249,6 @@ class ServicioAvisos {
       nocheActual: nocheActual,
       cerradas: cerradas,
       dias: preferencias.dias,
-    );
-
-    const detalles = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'cierre_noche',
-        'Cierre de la noche',
-        channelDescription:
-            'Avisa cuando la noche no se ha cerrado y el inventario no se '
-            'ha actualizado.',
-        importance: Importance.high,
-        priority: Priority.high,
-        color: Color(0xFFFFB020),
-      ),
-      iOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentSound: true,
-      ),
     );
 
     for (var i = 0; i < pendientes.length; i++) {
@@ -214,12 +262,67 @@ class ServicioAvisos {
         body: 'Cierra la $nombre para actualizar el inventario y ver lo '
             'que se vendió.',
         scheduledDate: tz.TZDateTime.from(aviso.hora, tz.local),
-        notificationDetails: detalles,
+        notificationDetails: _detalles,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: '/cierre/nuevo',
       );
     }
+
+    // Noches anteriores que quedaron sin cerrar: un recordatorio a las
+    // 3:00 p. m. de los próximos días, mientras sigan pendientes.
+    final atrasadas = nochesAtrasadas(
+      actual: nocheActual,
+      cerradas: cerradas,
+      dias: preferencias.dias,
+    );
+    if (atrasadas.isNotEmpty) {
+      final horas = horasRecordatorio(ahora: DateTime.now());
+      for (var i = 0; i < horas.length; i++) {
+        await _plugin.zonedSchedule(
+          id: _idRecordatorio + i,
+          title: atrasadas.length == 1
+              ? 'Tienes 1 noche sin cerrar'
+              : 'Tienes ${atrasadas.length} noches sin cerrar',
+          body: '${listaDeNoches(atrasadas)}. Ciérralas para que el '
+              'inventario quede al día.',
+          scheduledDate: tz.TZDateTime.from(horas[i], tz.local),
+          notificationDetails: _detalles,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: '/cierre/nuevo',
+        );
+      }
+    }
     return pendientes.length;
+  }
+
+  /// Aviso de prueba: llega uno enseguida y otro en un minuto (así se
+  /// comprueba también que llegan los avisos programados).
+  Future<bool> probar() async {
+    if (!disponible) return false;
+    final permiso = await pedirPermiso();
+    if (!permiso) return false;
+    await _plugin.show(
+      id: _idPrueba,
+      title: '70zo: aviso de prueba',
+      body: 'Así te avisa 70zo cuando la noche no se ha cerrado.',
+      notificationDetails: _detalles,
+    );
+    _horaPrueba = tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1));
+    await _programarPrueba();
+    return true;
+  }
+
+  Future<void> _programarPrueba() async {
+    final hora = _horaPrueba;
+    if (hora == null || !hora.isAfter(tz.TZDateTime.now(tz.local))) return;
+    await _plugin.zonedSchedule(
+      id: _idPrueba + 1,
+      title: '70zo: aviso programado de prueba',
+      body: 'Los avisos de las 4:00 a. m. y 10:00 a. m. llegan así.',
+      scheduledDate: hora,
+      notificationDetails: _detalles,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 }
 
@@ -299,6 +402,24 @@ class SeccionAvisos extends ConsumerWidget {
     ref.invalidate(preferenciasAvisosProvider);
   }
 
+  Future<void> _probar(BuildContext context, WidgetRef ref) async {
+    HapticFeedback.selectionClick();
+    final mensajero = ScaffoldMessenger.of(context);
+    String texto;
+    try {
+      final ok = await ref.read(servicioAvisosProvider).probar();
+      texto = ok
+          ? 'Listo: llegó un aviso ahora y llegará otro en 1 minuto. Si no '
+              'los ves, revisa las notificaciones de 70zo en los ajustes '
+              'del dispositivo.'
+          : 'El dispositivo no deja mostrar avisos. Actívalos en los '
+              'ajustes del dispositivo, en Notificaciones de 70zo.';
+    } catch (error) {
+      texto = 'No se pudo enviar el aviso: $error';
+    }
+    mensajero.showSnackBar(SnackBar(content: Text(texto)));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
@@ -376,9 +497,19 @@ class SeccionAvisos extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
-              'Solo se avisa de las noches de los días marcados.',
+              'Solo se avisa de las noches de los días marcados. Si quedan '
+              'noches sin cerrar, también llega un recordatorio a las '
+              '3:00 p. m.',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+            child: TextButton.icon(
+              onPressed: () => _probar(context, ref),
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('Enviar un aviso de prueba'),
             ),
           ),
         ],
