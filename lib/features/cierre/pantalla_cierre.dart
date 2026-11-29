@@ -69,89 +69,206 @@ class PantallaCierre extends ConsumerWidget {
           final ventaMes =
           delMes.fold<int>(0, (s, r) => s + r.cierre.ventasEsperadas);
 
-          // La noche en curso, avisos y cifras del mes.
-          final panelNoche = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              IndicadorHorario(ahora: ahora),
-              const SizedBox(height: 16),
-              for (final noche in repetidas)
-                _AvisoRepetida(
-                  noche: noche,
-                  cierres: [
-                    for (final r in vigentes)
-                      if (r.cierre.jornada == noche) r.cierre,
-                  ],
-                ),
-              if (actual != null)
-                _TarjetaHoy(
+          final horario = IndicadorHorario(ahora: ahora);
+          final avisos = [
+            for (final noche in repetidas)
+              _AvisoRepetida(
+                noche: noche,
+                cierres: [
+                  for (final r in vigentes)
+                    if (r.cierre.jornada == noche) r.cierre,
+                ],
+              ),
+          ];
+          final hoy = actual == null
+              ? null
+              : _TarjetaHoy(
                   jornada: porCerrar ?? actual,
                   cerrada: porCerrar == null,
                   puedeCerrar: pendientes.isNotEmpty,
+                );
+          final cifras = Row(
+            children: [
+              Expanded(
+                child: _Cifra(
+                  titulo: 'Venta del mes',
+                  valor: formatoPesos(ventaMes),
+                  icono: Icons.payments_outlined,
                 ),
-              const SizedBox(height: 16),
-              Row(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Cifra(
+                  titulo: 'Noches cerradas',
+                  valor: '${delMes.length}',
+                  icono: Icons.nightlife_outlined,
+                ),
+              ),
+            ],
+          );
+
+          return LayoutBuilder(
+            builder: (context, limites) {
+              // Celular: todo en una columna, como siempre.
+              if (limites.maxWidth < 760) {
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    horario,
+                    const SizedBox(height: 16),
+                    ...avisos,
+                    if (hoy != null) hoy,
+                    const SizedBox(height: 16),
+                    cifras,
+                    const SizedBox(height: 24),
+                    Text(
+                      'Cierres anteriores',
+                      style: tema.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    if (lista.isEmpty)
+                      const _SinCierres()
+                    else
+                      for (final resumen in lista)
+                        _FilaCierre(resumen: resumen, esAdmin: esAdmin),
+                  ],
+                );
+              }
+
+              // Computador: arriba la noche (grande) junto al horario y las
+              // cifras del mes; abajo, los cierres en dos columnas.
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
                 children: [
-                  Expanded(
-                    child: _Cifra(
-                      titulo: 'Venta del mes',
-                      valor: formatoPesos(ventaMes),
-                      icono: Icons.payments_outlined,
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: hoy ?? const SizedBox(),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              horario,
+                              const SizedBox(height: 16),
+                              cifras,
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Cifra(
-                      titulo: 'Noches cerradas',
-                      valor: '${delMes.length}',
-                      icono: Icons.nightlife_outlined,
+                  const SizedBox(height: 24),
+                  ...avisos,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                    decoration: BoxDecoration(
+                      color: tema.colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(Radios70zo.grande),
+                      border: Border.all(color: Colores70zo.borde),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              color: tema.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Cierres anteriores',
+                                style: tema.textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            if (lista.isNotEmpty)
+                              Text(
+                                lista.length == 1
+                                    ? '1 cierre'
+                                    : '${lista.length} cierres',
+                                style: tema.textTheme.bodySmall?.copyWith(
+                                  color: tema.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (lista.isEmpty)
+                          const _SinCierres()
+                        else
+                          RejillaAdaptable(
+                            anchoMinimo: 380,
+                            maxColumnas: 2,
+                            espacio: 12,
+                            espacioVertical: 0,
+                            children: [
+                              for (final resumen in lista)
+                                _FilaCierre(resumen: resumen, esAdmin: esAdmin),
+                            ],
+                          ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            ],
-          );
-
-          // Los cierres anteriores.
-          final historial = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Cierres anteriores',
-                style: tema.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              if (lista.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text('Todavía no hay cierres.'),
-                )
-              else
-                for (final resumen in lista)
-                  _FilaCierre(resumen: resumen, esAdmin: esAdmin),
-            ],
-          );
-
-          // Celular: uno debajo del otro. Computador: la noche a la
-          // derecha y la lista de cierres a la izquierda.
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              context.esCompacta ? 16 : 24,
-              8,
-              context.esCompacta ? 16 : 24,
-              32,
-            ),
-            children: [
-              DosColumnas(
-                principal: historial,
-                lateral: panelNoche,
-                lateralPrimero: true,
-                anchoLateral: 400,
-              ),
-            ],
+              );
+            },
           );
         },
+      ),
+    );
+  }
+}
+
+/// Todavía no se ha cerrado ninguna noche.
+class _SinCierres extends StatelessWidget {
+  const _SinCierres();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: tema.colorScheme.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.nightlife_outlined,
+              size: 30,
+              color: tema.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Todavía no hay cierres',
+            style: tema.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Cuando cierres la primera noche, aquí verás cada cierre con lo '
+            'vendido y el cuadre de caja.',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

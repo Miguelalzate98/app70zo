@@ -9,7 +9,7 @@
 // - Google Drive, el ingreso con Google y todo lo demás: pasa directo, sin
 //   guardar nada.
 
-const CACHE = '70zo-app-v1';
+const CACHE = '70zo-app-v2';
 const CACHE_GOOGLE = '70zo-google-v1';
 const ESPERA_RED_MS = 4000;
 
@@ -79,7 +79,11 @@ async function primeroLaRed(pedido) {
   const cache = await caches.open(CACHE);
   const clave = pedido.mode === 'navigate' ? 'index.html' : pedido;
 
-  const desdeRed = fetch(pedido)
+  // Siempre se pregunta al servidor si hay versión nueva (sin usar la copia
+  // vieja del navegador); si no cambió, responde rápido sin bajarla otra vez.
+  const desdeRed = fetch(
+    new Request(pedido.url, { cache: 'no-cache', credentials: 'same-origin' }),
+  )
     .then((respuesta) => {
       if (respuesta && respuesta.ok) {
         cache.put(clave, respuesta.clone()).catch(() => {});
