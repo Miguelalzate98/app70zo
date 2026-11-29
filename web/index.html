@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!--
+    Versión web de 70zo (se puede instalar desde el navegador).
+    $FLUTTER_BASE_HREF lo cambia Flutter al compilar (--base-href).
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Inventario, cierres y compras de la discoteca, siempre al día.">
+  <meta name="theme-color" content="#0B0B10">
+  <meta name="color-scheme" content="dark">
+
+  <!-- iPhone y iPad: "Agregar a pantalla de inicio" -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="70zo">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>70zo</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #0B0B10;
+      overscroll-behavior: none;
+    }
+    /* Pantalla de carga mientras abre la app (se quita sola). */
+    #cargando {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background: #0B0B10;
+      transition: opacity .35s ease;
+      z-index: 10;
+    }
+    #cargando.oculto { opacity: 0; pointer-events: none; }
+    #cargando img {
+      width: 132px;
+      height: 132px;
+      filter: drop-shadow(0 0 28px rgba(255, 176, 32, .35));
+    }
+    #cargando .barra {
+      width: 120px;
+      height: 3px;
+      border-radius: 3px;
+      background: #262631;
+      overflow: hidden;
+    }
+    #cargando .barra::after {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 3px;
+      background: #FFB020;
+      animation: avanzar 1.1s ease-in-out infinite;
+    }
+    @keyframes avanzar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+  </style>
+</head>
+<body>
+  <div id="cargando" aria-label="Cargando 70zo">
+    <img src="icons/logo-carga.png" alt="70zo">
+    <div class="barra"></div>
+  </div>
+
+  <script>
+    // Guarda la app en el navegador para que abra rápido y sin internet.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw_70zo.js').catch(function () {});
+      });
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
