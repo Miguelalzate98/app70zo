@@ -1,13 +1,12 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/bitacora/bitacora.dart';
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
-import '../../core/utils/compartir.dart';
+import '../../core/plataforma/compartir_archivo.dart';
+import '../../core/plataforma/copias_guardadas.dart';
 import '../../core/utils/formato.dart';
 import 'tablas_respaldo.dart';
 import 'formato_respaldo.dart';
@@ -62,16 +61,16 @@ class ResultadoCombinar {
   final int faltanEnDrive;
 }
 
+/// Una copia de seguridad guardada en este dispositivo (en el celular, en
+/// la carpeta de la app; en la web, en el almacenamiento del navegador).
 class ArchivoRespaldo {
   const ArchivoRespaldo({
-    required this.archivo,
     required this.nombre,
     required this.fecha,
     required this.bytes,
     required this.automatico,
   });
 
-  final File archivo;
   final String nombre;
   final DateTime fecha;
   final int bytes;
@@ -83,13 +82,6 @@ class ServicioRespaldo {
 
   final AppDatabase _db;
   final Bitacora _bitacora;
-
-  Future<Directory> _carpeta() async {
-    final documentos = await getApplicationDocumentsDirectory();
-    final carpeta = Directory('${documentos.path}/respaldos');
-    if (!await carpeta.exists()) await carpeta.create(recursive: true);
-    return carpeta;
-  }
 
   /// Lee todas las tablas de la app tal como están guardadas.
   Future<Respaldo> _armar() async {
@@ -112,12 +104,10 @@ class ServicioRespaldo {
   /// Crea un respaldo y lo guarda en el celular.
   Future<ArchivoRespaldo> crear({required bool automatico}) async {
     final respaldo = await _armar();
-    final carpeta = await _carpeta();
     final nombre =
         nombreArchivoRespaldo(respaldo.creado, automatico: automatico);
-    final archivo = File('${carpeta.path}/$nombre');
     final bytes = codificarRespaldo(respaldo);
-    await archivo.writeAsBytes(bytes, flush: true);
+    await guardarCopia(nombre, bytes);
 
     if (!automatico) {
       await _bitacora.registrar(
@@ -127,7 +117,6 @@ class ServicioRespaldo {
       );
     }
     return ArchivoRespaldo(
-      archivo: archivo,
       nombre: nombre,
       fecha: respaldo.creado,
       bytes: bytes.length,
@@ -137,27 +126,32 @@ class ServicioRespaldo {
 
   /// Respaldos guardados en el celular, el más reciente primero.
   Future<List<ArchivoRespaldo>> listar() async {
-    final carpeta = await _carpeta();
-    final lista = <ArchivoRespaldo>[];
-    await for (final entidad in carpeta.list()) {
-      if (entidad is! File || !entidad.path.endsWith('.$extensionRespaldo')) {
-        continue;
-      }
-      final estadistica = await entidad.stat();
-      final nombre = entidad.uri.pathSegments.last;
-      lista.add(
-        ArchivoRespaldo(
-          archivo: entidad,
-          nombre: nombre,
-          fecha: estadistica.modified,
-          bytes: estadistica.size,
-          automatico: esRespaldoAutomatico(nombre),
-        ),
-      );
-    }
+    final lista = [
+      for (final copia in await listarCopias())
+        if (copia.nombre.endsWith('.$extensionRespaldo'))
+          ArchivoRespaldo(
+            nombre: copia.nombre,
+            fecha: copia.fecha,
+            bytes: copia.bytes,
+            automatico: esRespaldoAutomatico(copia.nombre),
+          ),
+    ];
     lista.sort((a, b) => b.fecha.compareTo(a.fecha));
     return lista;
   }
+
+  /// El contenido de una copia guardada en este dispositivo.
+  Future<Uint8List> leerBytes(ArchivoRespaldo respaldo) =>
+      leerCopia(respaldo.nombre);
+
+  /// Borra una copia guardada en este dispositivo.
+  Future<void> borrar(ArchivoRespaldo respaldo) =>
+      borrarCopia(respaldo.nombre);
+
+  /// Le cambia el nombre a una copia (por ejemplo, para marcarla como de
+  /// otra cuenta). Conserva su fecha.
+  Future<void> renombrar(ArchivoRespaldo respaldo, String nuevoNombre) =>
+      renombrarCopia(respaldo.nombre, nuevoNombre);
 
   /// Al abrir la app: si el último respaldo automático tiene más de 20
   /// horas, hace uno nuevo y borra los más viejos (deja 7).
@@ -172,19 +166,16 @@ class ServicioRespaldo {
     await crear(automatico: true);
     final todos = (await listar()).where((r) => r.automatico).toList();
     for (final viejo in todos.skip(respaldosAutomaticosGuardados)) {
-      await viejo.archivo.delete();
+      await borrar(viejo);
     }
   }
 
-  Future<void> compartir(ArchivoRespaldo respaldo) {
-    return SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile(respaldo.archivo.path, mimeType: 'application/octet-stream'),
-        ],
-        subject: 'Respaldo 70zo ${formatoFechaHora(respaldo.fecha)}',
-        sharePositionOrigin: origenCompartir(),
-      ),
+  Future<void> compartir(ArchivoRespaldo respaldo) async {
+    await compartirArchivo(
+      bytes: await leerBytes(respaldo),
+      nombre: respaldo.nombre,
+      tipo: 'application/octet-stream',
+      asunto: 'Respaldo 70zo ${formatoFechaHora(respaldo.fecha)}',
     );
   }
 

@@ -1,10 +1,8 @@
-import 'dart:io';
-
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
@@ -132,17 +130,13 @@ Future<void> compartirPdf(
     discoteca: discoteca,
     categorias: categorias,
   );
-  final carpeta = await getTemporaryDirectory();
   final j = detalle.cierre.jornada;
   final nombre = 'cierre_${j.year}-${_dos(j.month)}-${_dos(j.day)}.pdf';
-  final archivo = File('${carpeta.path}/$nombre');
-  await archivo.writeAsBytes(bytes, flush: true);
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [XFile(archivo.path, mimeType: 'application/pdf')],
-      subject: 'Cierre ${nombreJornada(j)}',
-      sharePositionOrigin: origenCompartir(),
-    ),
+  await compartirArchivo(
+    bytes: bytes,
+    nombre: nombre,
+    tipo: 'application/pdf',
+    asunto: 'Cierre ${nombreJornada(j)}',
   );
 }
 

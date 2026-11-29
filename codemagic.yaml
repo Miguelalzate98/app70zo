@@ -1,8 +1,14 @@
-# Codemagic: crea la app de iPhone/iPad en un Mac en la nube.
+# Codemagic: compila 70zo en la nube.
 #
 # "ipad-sin-firma" genera 70zo.ipa SIN firmar. Ese archivo se instala en
 # el iPad desde Windows con Sideloadly, que lo firma con tu Apple ID.
 # Se ejecuta a mano desde codemagic.io (boton "Start new build").
+#
+# "web" compila la version web (la que se instala desde el navegador) y la
+# publica en Firebase Hosting. Corre sola cada vez que se suben cambios a
+# la rama main, o a mano con "Start new build". Para publicar necesita el
+# grupo de variables "firebase" con FIREBASE_SERVICE_ACCOUNT (ver
+# docs/version_web.md); sin eso, solo deja la web compilada para descargar.
 
 workflows:
   ipad-sin-firma:
@@ -33,3 +39,52 @@ workflows:
           ls -lh 70zo.ipa
     artifacts:
       - 70zo.ipa
+
+  web:
+    name: Web (Firebase Hosting)
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      groups:
+        - firebase
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Version de Flutter
+        script: flutter --version
+      - name: Dependencias
+        script: flutter pub get
+      - name: Revisar y probar
+        script: |
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Compilar la web
+        script: flutter build web --release
+      - name: Base de datos del navegador (sqlite3.wasm y drift_worker.js)
+        script: bash tool/web/preparar_web.sh build/web
+      - name: Empaquetar 70zo-web.zip
+        script: |
+          rm -f 70zo-web.zip
+          (cd build/web && zip -qr ../../70zo-web.zip .)
+          ls -lh 70zo-web.zip
+      - name: Publicar en Firebase Hosting
+        script: |
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
+            echo "Falta FIREBASE_SERVICE_ACCOUNT (grupo firebase): no se publica."
+            exit 0
+          fi
+          CREDENCIAL="$(mktemp)"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENCIAL"
+          export GOOGLE_APPLICATION_CREDENTIALS="$CREDENCIAL"
+          PROYECTO="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['project_id'])" "$CREDENCIAL")"
+          echo "Publicando en https://$PROYECTO.web.app"
+          npx --yes firebase-tools@latest deploy --only hosting --project "$PROYECTO" --non-interactive
+          rm -f "$CREDENCIAL"
+    artifacts:
+      - 70zo-web.zip

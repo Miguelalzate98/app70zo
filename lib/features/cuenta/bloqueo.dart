@@ -1,12 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../core/plataforma/almacen_texto.dart';
 import '../../core/theme/tema.dart';
 import '../../core/widgets/logo.dart';
 import '../acceso/acceso_providers.dart';
@@ -76,22 +76,22 @@ class BloqueoNotifier extends Notifier<EstadoBloqueo> {
     return const EstadoBloqueo();
   }
 
-  static Future<File> _archivo() async {
-    final carpeta = await getApplicationDocumentsDirectory();
-    return File('${carpeta.path}/bloqueo.json');
-  }
+  static const _nombre = 'bloqueo.json';
 
   Future<void> _cargar() async {
     var disponible = false;
-    try {
-      disponible = await _auth.isDeviceSupported();
-    } catch (_) {}
+    // En el navegador no hay huella ni rostro: ahí no se usa.
+    if (!kIsWeb) {
+      try {
+        disponible = await _auth.isDeviceSupported();
+      } catch (_) {}
+    }
 
     bool? guardado;
     try {
-      final archivo = await _archivo();
-      if (await archivo.exists()) {
-        final datos = jsonDecode(await archivo.readAsString());
+      final texto = await leerTextoGuardado(_nombre);
+      if (texto != null) {
+        final datos = jsonDecode(texto);
         guardado = datos['activo'] == true;
       }
     } catch (_) {}
@@ -108,8 +108,7 @@ class BloqueoNotifier extends Notifier<EstadoBloqueo> {
 
   Future<void> _guardar(bool activo) async {
     try {
-      final archivo = await _archivo();
-      await archivo.writeAsString(jsonEncode({'activo': activo}), flush: true);
+      await guardarTexto(_nombre, jsonEncode({'activo': activo}));
     } catch (_) {}
   }
 

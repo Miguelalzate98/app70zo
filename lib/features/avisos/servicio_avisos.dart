@@ -1,15 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz_datos;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/plataforma/almacen_texto.dart';
 import '../../core/utils/jornada.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../cierre/calculos_cierre.dart';
@@ -166,16 +165,15 @@ class ServicioAvisos {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<File> _archivo() async {
-    final carpeta = await getApplicationDocumentsDirectory();
-    return File('${carpeta.path}/avisos.json');
-  }
+  /// En el celular es el archivo avisos.json de siempre; en la web, el
+  /// almacenamiento del navegador.
+  static const _nombre = 'avisos.json';
 
   Future<PreferenciasAvisos> leerPreferencias() async {
     try {
-      final archivo = await _archivo();
-      if (!await archivo.exists()) return PreferenciasAvisos.porDefecto;
-      final datos = jsonDecode(await archivo.readAsString());
+      final texto = await leerTextoGuardado(_nombre);
+      if (texto == null) return PreferenciasAvisos.porDefecto;
+      final datos = jsonDecode(texto);
       if (datos is Map<String, dynamic>) {
         return PreferenciasAvisos.desdeJson(datos);
       }
@@ -184,8 +182,7 @@ class ServicioAvisos {
   }
 
   Future<void> guardarPreferencias(PreferenciasAvisos preferencias) async {
-    final archivo = await _archivo();
-    await archivo.writeAsString(jsonEncode(preferencias.aJson()));
+    await guardarTexto(_nombre, jsonEncode(preferencias.aJson()));
   }
 
   Future<void> _iniciar() async {
@@ -385,7 +382,7 @@ class SeccionAvisos extends ConsumerWidget {
     HapticFeedback.selectionClick();
     final servicio = ref.read(servicioAvisosProvider);
     final mensajero = ScaffoldMessenger.of(context);
-    if (nuevas.activos) {
+    if (nuevas.activos && servicio.disponible) {
       final permiso = await servicio.pedirPermiso();
       if (!permiso) {
         mensajero.showSnackBar(
@@ -426,7 +423,7 @@ class SeccionAvisos extends ConsumerWidget {
     final servicio = ref.watch(servicioAvisosProvider);
     final preferencias = ref.watch(preferenciasAvisosProvider).value;
 
-    if (!servicio.disponible) {
+    if (!servicio.disponible && !kIsWeb) {
       return const ListTile(
         leading: Icon(Icons.notifications_off_outlined),
         title: Text('Avisos'),
@@ -437,6 +434,60 @@ class SeccionAvisos extends ConsumerWidget {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final selectorDias = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (var d = 1; d <= 7; d++)
+          Tooltip(
+            message: _nombres[d - 1],
+            child: ChoiceChip(
+              label: Text(_letras[d - 1]),
+              showCheckmark: false,
+              selected: preferencias.dias.contains(d),
+              onSelected: (marcado) {
+                final dias = {...preferencias.dias};
+                marcado ? dias.add(d) : dias.remove(d);
+                _guardar(
+                  context,
+                  ref,
+                  preferencias.copiar(dias: dias),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+
+    // En el navegador no llegan avisos programados, pero los días que abre
+    // la discoteca sí se usan (para saber qué noches quedaron sin cerrar).
+    if (!servicio.disponible) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const ListTile(
+            leading: Icon(Icons.notifications_off_outlined),
+            title: Text('Avisos'),
+            subtitle: Text(
+              'En la versión web no llegan avisos. Los avisos de "no se ha '
+              'cerrado la noche" llegan en la app del celular.',
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              'Noches que abre la discoteca',
+              style: tema.textTheme.labelLarge,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: selectorDias,
+          ),
+        ],
       );
     }
 
@@ -469,30 +520,7 @@ class SeccionAvisos extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var d = 1; d <= 7; d++)
-                  Tooltip(
-                    message: _nombres[d - 1],
-                    child: ChoiceChip(
-                      label: Text(_letras[d - 1]),
-                      showCheckmark: false,
-                      selected: preferencias.dias.contains(d),
-                      onSelected: (marcado) {
-                        final dias = {...preferencias.dias};
-                        marcado ? dias.add(d) : dias.remove(d);
-                        _guardar(
-                          context,
-                          ref,
-                          preferencias.copiar(dias: dias),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
+            child: selectorDias,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

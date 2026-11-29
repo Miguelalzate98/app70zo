@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -65,7 +66,8 @@ class _App70zoState extends ConsumerState<App70zo> {
   bool? _esTableta;
 
   void _ajustarOrientacion(Size tamano) {
-    if (tamano.isEmpty) return;
+    // En el navegador la orientación la maneja el navegador.
+    if (kIsWeb || tamano.isEmpty) return;
     final tableta = tamano.shortestSide >= 600;
     if (_esTableta == tableta) return;
     _esTableta = tableta;

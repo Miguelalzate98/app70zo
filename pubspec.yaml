@@ -52,6 +52,10 @@ dependencies:
   local_auth: ^3.0.2
   google_sign_in_platform_interface: ^3.1.0
   google_fonts: ^9.0.0
+  # Versión web (navegador): comprimir los respaldos y guardar datos en el
+  # navegador. Ya venían con otras librerías; aquí se usan directo.
+  archive: ^3.6.1
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

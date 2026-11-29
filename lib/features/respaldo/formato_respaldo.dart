@@ -6,9 +6,9 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
 import '../../core/errores.dart';
+import '../../core/plataforma/comprimir.dart';
 
 const formatoRespaldo = 1;
 const extensionRespaldo = '70zo';
@@ -51,7 +51,7 @@ List<int> codificarRespaldo(Respaldo respaldo) {
     'tablas': respaldo.tablas,
     if (respaldo.generacion != null) 'generacion': respaldo.generacion,
   });
-  return gzip.encode(utf8.encode(json));
+  return comprimirGzip(utf8.encode(json));
 }
 
 /// Lee un archivo de respaldo. Acepta el archivo comprimido o el JSON sin
@@ -61,7 +61,7 @@ Respaldo decodificarRespaldo(List<int> bytes, {required int esquemaApp}) {
   final Object? datos;
   try {
     final comprimido = bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
-    final texto = utf8.decode(comprimido ? gzip.decode(bytes) : bytes);
+    final texto = utf8.decode(comprimido ? descomprimirGzip(bytes) : bytes);
     datos = jsonDecode(texto);
   } catch (_) {
     throw const ErrorValidacion('El archivo no es un respaldo de 70zo.');

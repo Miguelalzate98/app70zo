@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,15 +44,15 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
     final mensajero = ScaffoldMessenger.of(context);
     final archivos = await FilePicker.pickFiles();
     if (archivos.isEmpty) return;
-    final ruta = archivos.first.path;
-    if (ruta == null) return;
-    final bytes = await File(ruta).readAsBytes();
+    // Funciona igual en el celular y en el navegador (donde el archivo no
+    // tiene una ruta en el disco).
+    final bytes = await archivos.first.readAsBytes();
     await _restaurar(bytes, mensajero);
   }
 
   Future<void> _restaurarLocal(ArchivoRespaldo archivo) async {
     final mensajero = ScaffoldMessenger.of(context);
-    final bytes = await archivo.archivo.readAsBytes();
+    final bytes = await _servicio.leerBytes(archivo);
     await _restaurar(bytes, mensajero);
   }
 
@@ -179,7 +177,7 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
       ),
     );
     if (seguro != true) return;
-    await archivo.archivo.delete();
+    await _servicio.borrar(archivo);
     ref.invalidate(respaldosLocalesProvider);
   }
 

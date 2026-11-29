@@ -73,7 +73,11 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
     } on CambioCancelado {
       // Eligió no cambiar de cuenta: no pasa nada.
     } on GoogleSignInException catch (e) {
-      if (e.code != GoogleSignInExceptionCode.canceled) {
+      if (e.code == GoogleSignInExceptionCode.uiUnavailable) {
+        // En el navegador: se bloqueó la ventana de Google.
+        _error = 'El navegador no dejó abrir la ventana de Google. Permite '
+            'las ventanas emergentes para esta página e intenta de nuevo.';
+      } else if (e.code != GoogleSignInExceptionCode.canceled) {
         _error = e.code == GoogleSignInExceptionCode.clientConfigurationError ||
                 e.code == GoogleSignInExceptionCode.providerConfigurationError
             ? 'Google no reconoce esta cuenta para 70zo. Si es un correo '

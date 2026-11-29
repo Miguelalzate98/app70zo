@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:http/http.dart' as http;
 
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
+import '../../core/plataforma/almacen_texto.dart';
 import '../../core/providers.dart';
 import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
@@ -25,6 +25,20 @@ import 'servicio_drive.dart';
 /// solo le dice a Google qué app está pidiendo el ingreso.
 const idClienteWeb =
     '1089785951568-8fo8ndev68g2kc7bvoof7quri2srotp5.apps.googleusercontent.com';
+
+/// En la web, además del Drive, se pide ver el correo, el nombre y la foto
+/// de la cuenta (en el celular eso lo da la ventana de Google).
+const _alcancesWeb = [
+  alcanceDrive,
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
+];
+
+/// En la web, el permiso del Drive se guarda en el navegador para no
+/// pedirlo cada vez que se abre la app. Google lo da por una hora; se usa
+/// un poco menos para no quedarse con uno vencido.
+const _duracionPermisoWeb = Duration(minutes: 55);
+const _archivoPermisoWeb = 'permiso_drive.json';
 
 /// La persona eligió no cambiar de cuenta.
 class CambioCancelado implements Exception {
@@ -122,16 +136,15 @@ class _Recuerdo {
         forzarSubida: forzarSubida ?? this.forzarSubida,
       );
 
-  static Future<File> _archivo() async {
-    final carpeta = await getApplicationDocumentsDirectory();
-    return File('${carpeta.path}/cuenta.json');
-  }
+  /// En el celular es el archivo cuenta.json de siempre; en la web, el
+  /// almacenamiento del navegador.
+  static const _nombre = 'cuenta.json';
 
   static Future<_Recuerdo> leer() async {
     try {
-      final archivo = await _archivo();
-      if (!await archivo.exists()) return const _Recuerdo();
-      final m = jsonDecode(await archivo.readAsString()) as Map<String, dynamic>;
+      final texto = await leerTextoGuardado(_nombre);
+      if (texto == null) return const _Recuerdo();
+      final m = jsonDecode(texto) as Map<String, dynamic>;
       return _Recuerdo(
         correo: m['correo'] as String?,
         nombre: m['nombre'] as String?,
@@ -164,8 +177,8 @@ class _Recuerdo {
   }
 
   Future<void> _guardar() async {
-    final archivo = await _archivo();
-    await archivo.writeAsString(
+    await guardarTexto(
+      _nombre,
       jsonEncode({
         'correo': correo,
         'nombre': nombre,
@@ -177,7 +190,6 @@ class _Recuerdo {
         'generacion': generacion,
         'forzarSubida': forzarSubida,
       }),
-      flush: true,
     );
   }
 }
@@ -198,8 +210,11 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   AppDatabase get _db => ref.read(baseDatosProvider);
 
   Future<void> _iniciarGoogle() {
+    // En el celular el ID va como "servidor"; en el navegador, Google lo
+    // pide como el ID de la página.
     return _iniciado ??= GoogleSignIn.instance.initialize(
-      serverClientId: idClienteWeb,
+      clientId: kIsWeb ? idClienteWeb : null,
+      serverClientId: kIsWeb ? null : idClienteWeb,
     );
   }
 
@@ -207,7 +222,17 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   Future<CuentaGoogle?> build() async {
     final recuerdo = await _Recuerdo.leer();
     try {
-      await _iniciarGoogle();
+      if (kIsWeb) {
+        // En el navegador, Google se prepara mientras la app abre (no se
+        // espera: sin internet la app abre igual).
+        unawaited(() async {
+          try {
+            await _iniciarGoogle();
+          } catch (_) {}
+        }());
+      } else {
+        await _iniciarGoogle();
+      }
     } catch (_) {}
     if (!recuerdo.sesionAbierta || recuerdo.correo == null) return null;
 
@@ -227,7 +252,12 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   /// dar permiso para el Drive. Lo hace en silencio, sin mostrar ventanas.
   /// En Android no hace falta (y ahí mostraría la ventana de cuentas).
   Future<void> _recuperarEnApple() async {
-    if (_recuperada || defaultTargetPlatform != TargetPlatform.iOS) return;
+    // En el navegador del iPad no aplica: ahí el permiso se guarda aparte.
+    if (kIsWeb ||
+        _recuperada ||
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
     _recuperada = true;
     try {
       await GoogleSignIn.instance.attemptLightweightAuthentication();
@@ -236,6 +266,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
 
   /// Permiso de Google para el Drive (lo usa [ServicioDrive]).
   Future<Map<String, String>?> encabezados({required bool pedir}) async {
+    if (kIsWeb) return _encabezadosWeb(pedir: pedir);
     await _iniciarGoogle();
     await _recuperarEnApple();
     final tokens =
@@ -254,8 +285,103 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   }
 
   Future<void> borrarToken(String token) async {
+    if (kIsWeb) await borrarTexto(_archivoPermisoWeb);
     await GoogleSignInPlatform.instance.clearAuthorizationToken(
       ClearAuthorizationTokenParams(accessToken: token),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Permiso del Drive en la web
+  // -------------------------------------------------------------------------
+
+  /// El permiso guardado en el navegador, si todavía sirve.
+  Future<String?> _permisoWebGuardado() async {
+    try {
+      final texto = await leerTextoGuardado(_archivoPermisoWeb);
+      if (texto == null) return null;
+      final datos = jsonDecode(texto) as Map<String, dynamic>;
+      final vence = DateTime.tryParse('${datos['vence']}');
+      final token = datos['token'];
+      if (token is! String || vence == null) return null;
+      if (!DateTime.now().isBefore(vence)) return null;
+      return token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _guardarPermisoWeb(String token) async {
+    try {
+      await guardarTexto(
+        _archivoPermisoWeb,
+        jsonEncode({
+          'token': token,
+          'vence':
+              DateTime.now().add(_duracionPermisoWeb).toIso8601String(),
+        }),
+      );
+    } catch (_) {}
+  }
+
+  /// En la web Google solo muestra su ventana si la persona acaba de tocar
+  /// un botón; por eso, sin [pedir], solo sirve el permiso guardado.
+  Future<Map<String, String>?> _encabezadosWeb({required bool pedir}) async {
+    final guardado = await _permisoWebGuardado();
+    if (guardado != null) return {'Authorization': 'Bearer $guardado'};
+    if (!pedir) return null;
+    final token = await _pedirPermisoWeb(const [alcanceDrive]);
+    if (token == null) return null;
+    return {'Authorization': 'Bearer $token'};
+  }
+
+  /// Muestra la ventana de Google para dar permiso y guarda el permiso.
+  Future<String?> _pedirPermisoWeb(List<String> alcances) async {
+    await _iniciarGoogle();
+    final tokens =
+        await GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(
+      ClientAuthorizationTokensForScopesParameters(
+        request: AuthorizationRequestDetails(
+          scopes: alcances,
+          userId: null,
+          email: null,
+          promptIfUnauthorized: true,
+        ),
+      ),
+    );
+    if (tokens == null) return null;
+    await _guardarPermisoWeb(tokens.accessToken);
+    return tokens.accessToken;
+  }
+
+  /// Correo, nombre y foto de la cuenta con la que se dio permiso.
+  Future<CuentaGoogle> _leerCuentaWeb(String token) async {
+    final http.Response respuesta;
+    try {
+      respuesta = await http.get(
+        Uri.https('www.googleapis.com', '/oauth2/v3/userinfo'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ErrorDrive('Sin internet. Revisa tu conexión.');
+    }
+    if (respuesta.statusCode == 401 || respuesta.statusCode == 403) {
+      throw const SinPermisoDrive();
+    }
+    if (respuesta.statusCode >= 300) {
+      throw ErrorDrive('Google respondió ${respuesta.statusCode}.');
+    }
+    final datos = jsonDecode(respuesta.body) as Map<String, dynamic>;
+    final correo = datos['email'];
+    if (correo is! String || correo.isEmpty) {
+      throw const SinPermisoDrive();
+    }
+    final nombre = datos['name'];
+    final foto = datos['picture'];
+    return CuentaGoogle(
+      correo: correo,
+      nombre: nombre is String && nombre.trim().isNotEmpty ? nombre : correo,
+      foto: foto is String ? foto : null,
     );
   }
 
@@ -264,6 +390,9 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     required void Function(String) avisar,
     required ConfirmarCambio confirmarCambio,
   }) async {
+    if (kIsWeb) {
+      return _entrarWeb(avisar: avisar, confirmarCambio: confirmarCambio);
+    }
     await _iniciarGoogle();
     final google = GoogleSignIn.instance;
     final cuenta = await google.authenticate(scopeHint: const [alcanceDrive]);
@@ -273,7 +402,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
       await cuenta.authorizationClient.authorizeScopes(const [alcanceDrive]);
       _correo = cuenta.email;
 
-      await _prepararDatos(cuenta, avisar, confirmarCambio);
+      await _prepararDatos(cuenta.email, avisar, confirmarCambio);
 
       final recuerdo = await _Recuerdo.actualizar(
         (r) => r.copiar(
@@ -302,6 +431,48 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     }
   }
 
+  /// En la web, una sola ventana de Google pide la cuenta y el permiso del
+  /// Drive. Después sigue igual que en el celular.
+  Future<void> _entrarWeb({
+    required void Function(String) avisar,
+    required ConfirmarCambio confirmarCambio,
+  }) async {
+    // La ventana de Google se abre de primero, mientras el navegador
+    // todavía cuenta el toque del botón (si no, la bloquea).
+    final token = await _pedirPermisoWeb(_alcancesWeb);
+    if (token == null) throw const SinPermisoDrive();
+    try {
+      avisar('Leyendo tu cuenta de Google...');
+      final cuenta = await _leerCuentaWeb(token);
+      _correo = cuenta.correo;
+
+      await _prepararDatos(cuenta.correo, avisar, confirmarCambio);
+
+      final recuerdo = await _Recuerdo.actualizar(
+        (r) => r.copiar(
+          correo: cuenta.correo,
+          nombre: cuenta.nombre ?? cuenta.correo,
+          foto: cuenta.foto,
+          sesionAbierta: true,
+        ),
+      );
+
+      await _abrirSesion(recuerdo.nombre);
+      state = AsyncData(
+        CuentaGoogle(
+          correo: cuenta.correo,
+          nombre: recuerdo.nombre,
+          foto: cuenta.foto,
+        ),
+      );
+      unawaited(ref.read(nubeProvider.notifier).subir());
+    } catch (_) {
+      _correo = null;
+      await borrarTexto(_archivoPermisoWeb);
+      rethrow;
+    }
+  }
+
   /// Deja en el celular los datos de esta cuenta, sin perder nunca los
   /// que había:
   /// - Si ya son de esta cuenta, no toca nada.
@@ -313,13 +484,13 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   ///   Drive o de una copia guardada antes en este dispositivo). Si no tiene
   ///   nada, la app empieza vacía.
   Future<void> _prepararDatos(
-    GoogleSignInAccount cuenta,
+    String correo,
     void Function(String) avisar,
     ConfirmarCambio confirmarCambio,
   ) async {
     final recuerdo = await _Recuerdo.leer();
     final anterior = recuerdo.correo;
-    if (mismoCorreo(anterior, cuenta.email)) return;
+    if (mismoCorreo(anterior, correo)) return;
 
     final tieneDatos = await hayDatos(_db);
     if (anterior == null && tieneDatos) {
@@ -329,7 +500,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     }
     if (anterior != null &&
         tieneDatos &&
-        !await confirmarCambio(anterior, cuenta.email)) {
+        !await confirmarCambio(anterior, correo)) {
       throw const CambioCancelado();
     }
 
@@ -348,22 +519,22 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     if (anterior != null && tieneDatos) {
       avisar('Guardando una copia de $anterior en este dispositivo...');
       final copia = await servicio.crear(automatico: false);
-      await copia.archivo.rename(
-        '${copia.archivo.parent.path}/cuenta_${_marcaCorreo(anterior)}_'
-        '${copia.nombre}',
+      await servicio.renombrar(
+        copia,
+        'cuenta_${_marcaCorreo(anterior)}_${copia.nombre}',
       );
     }
 
     // Si el Drive no tiene nada, quizá hay una copia de esta cuenta
     // guardada antes en este celular.
     if (bytes == null) {
-      final marca = 'cuenta_${_marcaCorreo(cuenta.email)}_';
+      final marca = 'cuenta_${_marcaCorreo(correo)}_';
       final copias = (await servicio.listar())
           .where((r) => r.nombre.startsWith(marca))
           .toList();
       if (copias.isNotEmpty) {
         avisar('Recuperando tu copia guardada en este dispositivo...');
-        bytes = await copias.first.archivo.readAsBytes();
+        bytes = await servicio.leerBytes(copias.first);
       }
     }
 
@@ -493,6 +664,11 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
           .timeout(const Duration(seconds: 8));
     } catch (_) {}
     await _Recuerdo.actualizar((r) => r.copiar(sesionAbierta: false));
+    if (kIsWeb) {
+      try {
+        await borrarTexto(_archivoPermisoWeb);
+      } catch (_) {}
+    }
     try {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}

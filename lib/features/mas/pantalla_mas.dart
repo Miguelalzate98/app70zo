@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,16 +26,17 @@ class PantallaMas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const bloques = <Widget>[
-      _TarjetaPerfil(),
-      _TarjetaReportes(),
-      _EstadoDatos(),
-      _Titulo('Administrar'),
-      _FilaAdministrar(),
-      _Titulo('Seguridad'),
-      TarjetaBiometria(),
-      _BotonSalir(),
-      _Version(),
+    final bloques = <Widget>[
+      const _TarjetaPerfil(),
+      const _TarjetaReportes(),
+      const _EstadoDatos(),
+      const _Titulo('Administrar'),
+      const _FilaAdministrar(),
+      const _Titulo('Seguridad'),
+      // En el navegador no hay huella ni rostro.
+      if (!kIsWeb) const TarjetaBiometria(),
+      const _BotonSalir(),
+      const _Version(),
     ];
 
     return Scaffold(
@@ -994,7 +996,7 @@ class _Version extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Versión 1.2',
+            kIsWeb ? 'Versión 1.2 · web' : 'Versión 1.2',
             style: GoogleFonts.montserrat(
               fontSize: 11,
               fontWeight: FontWeight.w500,

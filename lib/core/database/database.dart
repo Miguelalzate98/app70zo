@@ -53,7 +53,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? ejecutor])
       : super(ejecutor ?? _abrirConexion());
 
-  static QueryExecutor _abrirConexion() => driftDatabase(name: 'db_70zo');
+  /// En el celular es el archivo db_70zo.sqlite de siempre. En el
+  /// navegador, la misma base de datos SQLite corre dentro de la página
+  /// (sqlite3.wasm) y se guarda en el almacenamiento del navegador;
+  /// drift_worker.js la comparte entre pestañas abiertas.
+  static QueryExecutor _abrirConexion() => driftDatabase(
+        name: 'db_70zo',
+        web: DriftWebOptions(
+          sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+          driftWorker: Uri.parse('drift_worker.js'),
+        ),
+      );
 
   /// Historial de versiones:
   /// 1 - Módulo 1 (Núcleo): configuración, métodos de pago y bitácora.
