@@ -330,13 +330,20 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
     final guardado = await _permisoWebGuardado();
     if (guardado != null) return {'Authorization': 'Bearer $guardado'};
     if (!pedir) return null;
-    final token = await _pedirPermisoWeb(const [alcanceDrive]);
+    final token = await _pedirPermisoWeb(
+      const [alcanceDrive],
+      correo: _correo ?? state.value?.correo,
+    );
     if (token == null) return null;
     return {'Authorization': 'Bearer $token'};
   }
 
   /// Muestra la ventana de Google para dar permiso y guarda el permiso.
-  Future<String?> _pedirPermisoWeb(List<String> alcances) async {
+  /// [correo] hace que Google use directo esa cuenta (sin preguntar cuál).
+  Future<String?> _pedirPermisoWeb(
+    List<String> alcances, {
+    String? correo,
+  }) async {
     await _iniciarGoogle();
     final tokens =
         await GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(
@@ -344,7 +351,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
         request: AuthorizationRequestDetails(
           scopes: alcances,
           userId: null,
-          email: null,
+          email: correo,
           promptIfUnauthorized: true,
         ),
       ),
@@ -750,6 +757,10 @@ class NubeNotifier extends Notifier<EstadoNube> {
   bool _copiasLimpias = false;
   Future<void> _colaCopias = Future.value();
 
+  /// Turno (mañana o tarde) cuya copia automática ya está en el Drive.
+  DateTime? _turnoListo;
+  bool _haciendoCopiaTurno = false;
+
   @override
   EstadoNube build() {
     final db = ref.read(baseDatosProvider);
@@ -820,6 +831,77 @@ class NubeNotifier extends Notifier<EstadoNube> {
     } finally {
       _revisando = false;
     }
+    await copiaDelTurnoSiToca();
+  }
+
+  /// Copia automática en el Drive dos veces al día: una en la mañana
+  /// (12:00 a. m. a 11:59 a. m.) y otra en la tarde o noche (12:00 p. m. a
+  /// 11:59 p. m.). Se revisa al abrir la app, al volver a ella, cada 2
+  /// minutos y después de cada guardado. Si otro dispositivo con la misma
+  /// cuenta ya la hizo en este turno, no se repite.
+  Future<void> copiaDelTurnoSiToca() async {
+    final turno = turnoDeRespaldo(DateTime.now());
+    if (_turnoListo == turno || _haciendoCopiaTurno) return;
+    final cuenta = ref.read(cuentaProvider).value;
+    if (cuenta == null) return;
+    _haciendoCopiaTurno = true;
+    try {
+      // Un dispositivo vacío (recién instalado) no guarda copias vacías.
+      if (!await hayDatos(ref.read(baseDatosProvider))) return;
+      final drive = ref.read(servicioDriveProvider);
+      final hechas = await drive.respaldos();
+      final yaEsta = hechas.any(
+        (r) => r.automatico && turnoDeRespaldo(r.fecha) == turno,
+      );
+      if (!yaEsta) {
+        await drive.guardarRespaldo(
+          await _armarDatos(null),
+          DateTime.now(),
+          automatico: true,
+        );
+        ref.invalidate(respaldosDriveProvider);
+        try {
+          await drive.limpiarRespaldos();
+        } catch (_) {}
+      }
+      _turnoListo = turno;
+    } on SinPermisoDrive {
+      // En el navegador el permiso de Google dura una hora: hay que tocar
+      // "Guardar ahora" para seguir guardando.
+      if (!state.subiendo) {
+        state = state.copiar(
+          sinPermiso: true,
+          error: 'Toca "Guardar ahora" y dale Permitir.',
+        );
+      }
+    } catch (_) {
+      // Sin internet: se intenta otra vez en la próxima revisión.
+    } finally {
+      _haciendoCopiaTurno = false;
+    }
+  }
+
+  /// Botón "Guardar copia en Google Drive": guarda ya una copia completa
+  /// de todo (además de la del día). Puede mostrar la ventana de permiso
+  /// de Google.
+  Future<RespaldoEnDrive> guardarCopiaManual() async {
+    final drive = ref.read(servicioDriveProvider);
+    final copia = await drive.guardarRespaldo(
+      await _armarDatos(null),
+      DateTime.now(),
+      automatico: false,
+      pedir: true,
+    );
+    ref.invalidate(respaldosDriveProvider);
+    // Con el permiso recién dado, también se guarda lo pendiente.
+    if (state.pendiente || state.sinPermiso) unawaited(subir());
+    unawaited(() async {
+      try {
+        await drive.limpiarRespaldos();
+      } catch (_) {}
+    }());
+    unawaited(copiaDelTurnoSiToca());
+    return copia;
   }
 
   /// Antes de cerrar una noche: trae ya lo que haya guardado otro
@@ -938,6 +1020,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
       state = EstadoNube(ultimaSubida: ahora, pendiente: otraVez);
       if (otraVez) _programar();
       _guardarCopiaDeLaNoche(bytes);
+      unawaited(copiaDelTurnoSiToca());
     } on SinPermisoDrive {
       state = state.copiar(
         subiendo: false,
@@ -1052,6 +1135,15 @@ class NubeNotifier extends Notifier<EstadoNube> {
 final nubeProvider = NotifierProvider<NubeNotifier, EstadoNube>(
   NubeNotifier.new,
 );
+
+/// Copias de seguridad completas guardadas en el Drive (automáticas y
+/// manuales), la más nueva primero. Vacía si no se ha entrado con Google.
+final respaldosDriveProvider =
+    FutureProvider.autoDispose<List<RespaldoEnDrive>>((ref) async {
+  final cuenta = await ref.watch(cuentaProvider.future);
+  if (cuenta == null) return const [];
+  return ref.read(servicioDriveProvider).respaldos();
+});
 
 /// Copias de las últimas noches guardadas en el Drive, la más nueva
 /// primero. Vacía si no se ha entrado con Google. Se recarga con

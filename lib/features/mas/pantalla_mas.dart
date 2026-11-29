@@ -761,8 +761,8 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
               'Cada cambio se guarda solo en tu Drive unos segundos después. '
               'Si usas 70zo en otro dispositivo con esta misma cuenta (por '
               'ejemplo, un iPad), los datos se juntan solos y no se pierde '
-              'nada. Además queda una copia de cada noche (las últimas '
-              '$nochesGuardadasEnDrive).',
+              'nada. Además se guarda una copia completa dos veces al día y '
+              'una de cada noche (las últimas $nochesGuardadasEnDrive).',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),

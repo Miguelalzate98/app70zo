@@ -551,13 +551,23 @@ class _PieCuenta extends ConsumerWidget {
     final (icono, color, estado) = nube.subiendo
         ? (Icons.cloud_upload_rounded, Colores70zo.azul, 'Guardando...')
         : nube.error != null
-            ? (Icons.cloud_off_rounded, Colores70zo.naranja, 'Sin guardar en Drive')
+            ? (
+                Icons.cloud_off_rounded,
+                Colores70zo.naranja,
+                nube.sinPermiso
+                    ? 'Toca para seguir guardando'
+                    : 'Sin guardar en Drive',
+              )
             : nube.pendiente
                 ? (Icons.cloud_queue_rounded, Colores70zo.textoSecundario, 'Cambios por guardar')
                 : (Icons.cloud_done_rounded, Colores70zo.verde, 'Guardado en Drive');
 
     return InkWell(
-      onTap: () => context.go('/mas'),
+      // Si Google pide permiso otra vez (en el navegador dura una hora),
+      // tocar aquí lo pide y guarda lo pendiente.
+      onTap: nube.sinPermiso
+          ? () => ref.read(nubeProvider.notifier).subir(pedir: true)
+          : () => context.go('/mas'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         child: Row(

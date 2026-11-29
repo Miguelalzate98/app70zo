@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/widgets/adaptable.dart';
 import '../../core/database/database.dart';
+import '../../core/errores.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/compartir.dart';
@@ -13,7 +14,9 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/campos.dart';
 import '../ajustes/ajustes_providers.dart';
+import '../compras/compras_providers.dart';
 import '../compras/pantalla_nueva_compra.dart';
+import '../compras/pantalla_proveedores.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
@@ -23,6 +26,23 @@ import 'pedido_repository.dart';
 
 /// Degradado de la tarjeta principal (azul = compras y proveedores).
 const _degradadoPedido = [Color(0xFF2563EB), Color(0xFF1E3A8A)];
+
+/// Proveedor elegido a mano para cada producto del pedido (id del producto
+/// -> id del proveedor). Se mantiene mientras la app está abierta; cuando
+/// llega la compra y se registra, ese proveedor queda como el de siempre.
+class _ProveedoresElegidos extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+
+  void elegir(Iterable<String> productos, String proveedorId) {
+    state = {...state, for (final p in productos) p: proveedorId};
+  }
+}
+
+final _proveedoresElegidosProvider =
+    NotifierProvider<_ProveedoresElegidos, Map<String, String>>(
+  _ProveedoresElegidos.new,
+);
 
 /// Qué comprar y cuánto, agrupado por proveedor. Solo administrador.
 class PantallaPedido extends ConsumerStatefulWidget {
@@ -95,6 +115,105 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
       _ajustes[producto.id] = valor;
       if (valor > 0) _quitados.remove(producto.id);
     });
+  }
+
+  /// Elige a qué proveedor se le piden [lista] (uno o varios productos).
+  /// También se puede crear un proveedor nuevo desde aquí.
+  Future<void> _elegirProveedor(
+    List<ItemPedido> lista,
+    Proveedor? actual,
+  ) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final todos = [
+      for (final p in ref.read(proveedoresProvider).value ?? const <Proveedor>[])
+        if (p.activo || p.id == actual?.id) p,
+    ];
+    final producto = lista.first.item.producto;
+    final titulo = lista.length == 1
+        ? '¿A quién le pides ${producto.nombre}?'
+        : '¿A quién le pides estos ${lista.length} productos?';
+
+    final elegido = await showModalBottomSheet<Object>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (contexto) {
+        final tema = Theme.of(contexto);
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(contexto).height * 0.75,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(titulo, style: tema.textTheme.titleMedium),
+                ),
+                if (todos.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: Text(
+                      'Todavía no tienes proveedores. Crea el primero.',
+                      style: TextStyle(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                for (final p in todos)
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colores70zo.azul.withValues(alpha: 0.18),
+                      foregroundColor: Colores70zo.azul,
+                      child: Text(
+                        p.nombre.trim().isEmpty
+                            ? '?'
+                            : p.nombre.trim()[0].toUpperCase(),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    title: Text(p.nombre),
+                    subtitle: Text(p.telefono ?? 'Sin teléfono'),
+                    trailing: p.id == actual?.id
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: tema.colorScheme.primary,
+                          )
+                        : null,
+                    onTap: () => Navigator.of(contexto).pop(p),
+                  ),
+                ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.add_rounded)),
+                  title: const Text('Nuevo proveedor'),
+                  onTap: () => Navigator.of(contexto).pop('nuevo'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (elegido == null || !mounted) return;
+
+    Proveedor? proveedor = elegido is Proveedor ? elegido : null;
+    if (elegido == 'nuevo') {
+      final datos = await pedirProveedor(context);
+      if (datos == null || !mounted) return;
+      try {
+        proveedor = await ref.read(proveedoresRepositoryProvider).crear(datos);
+      } on ErrorValidacion catch (error) {
+        mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
+        return;
+      }
+    }
+    if (proveedor == null || !mounted) return;
+    HapticFeedback.selectionClick();
+    ref.read(_proveedoresElegidosProvider.notifier).elegir(
+      [for (final p in lista) p.item.producto.id],
+      proveedor.id,
+    );
   }
 
   String _textoPedido(
@@ -184,13 +303,25 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
         .where(_incluido)
         .fold(0, (s, p) => s + _unidades(p) * p.item.producto.costoUnitario);
 
-    // Agrupar por último proveedor; los que nunca se compraron, al final.
+    // Agrupar por proveedor: el elegido aquí o, si no, el de la última
+    // compra. Los que no tienen proveedor van al final.
+    final elegidos = ref.watch(_proveedoresElegidosProvider);
+    final porId = {
+      for (final p in ref.watch(proveedoresProvider).value ?? const <Proveedor>[])
+        p.id: p,
+    };
+    Proveedor? proveedorDe(ItemPedido p) {
+      final elegido = elegidos[p.item.producto.id];
+      return (elegido == null ? null : porId[elegido]) ?? p.proveedor;
+    }
+
     final grupos = <String, List<ItemPedido>>{};
     final proveedores = <String, Proveedor?>{};
     for (final p in items) {
-      final clave = p.proveedor?.id ?? '';
+      final proveedor = proveedorDe(p);
+      final clave = proveedor?.id ?? '';
       grupos.putIfAbsent(clave, () => []).add(p);
-      proveedores[clave] = p.proveedor;
+      proveedores[clave] = proveedor;
     }
     final claves = grupos.keys.toList()
       ..sort((a, b) {
@@ -275,6 +406,10 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
               }),
               onSumar: _sumar,
               onEscribir: _escribir,
+              onElegirProveedor: () =>
+                  _elegirProveedor(grupos[clave]!, proveedores[clave]),
+              onProveedorDeProducto: (p) =>
+                  _elegirProveedor([p], proveedores[clave]),
               onEnviar: () {
                 final lista = grupos[clave]!.where(_incluido).toList();
                 if (lista.isEmpty) return;
@@ -305,7 +440,9 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
             child: Text(
               'Usa − y + para cambiar la cantidad, o toca el número para '
                   'escribirla. El proveedor es el de la última compra de cada '
-                  'producto.',
+                  'producto: toca el nombre del proveedor para elegir otro para '
+                  'todo el grupo, o el nombre de un producto para cambiarlo '
+                  'solo a él.',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),
@@ -592,6 +729,8 @@ class _TarjetaProveedor extends StatelessWidget {
     required this.onIncluir,
     required this.onSumar,
     required this.onEscribir,
+    required this.onElegirProveedor,
+    required this.onProveedorDeProducto,
     required this.onEnviar,
     required this.onComprar,
   });
@@ -604,6 +743,8 @@ class _TarjetaProveedor extends StatelessWidget {
   final void Function(ItemPedido, bool) onIncluir;
   final void Function(ItemPedido, int) onSumar;
   final void Function(ItemPedido) onEscribir;
+  final VoidCallback onElegirProveedor;
+  final void Function(ItemPedido) onProveedorDeProducto;
   final VoidCallback onEnviar;
   final VoidCallback onComprar;
 
@@ -626,7 +767,11 @@ class _TarjetaProveedor extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+            onTap: onElegirProveedor,
+            child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
               children: [
@@ -655,10 +800,24 @@ class _TarjetaProveedor extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: tema.textTheme.titleMedium,
                       ),
-                      Text(
-                        proveedor == null
-                            ? 'Nunca se les ha comprado'
-                            : telefono ?? 'Sin teléfono',
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (proveedor != null)
+                              TextSpan(text: '${telefono ?? 'Sin teléfono'} · '),
+                            TextSpan(
+                              text: proveedor == null
+                                  ? 'Toca para elegir el proveedor'
+                                  : 'Cambiar',
+                              style: TextStyle(
+                                color: tema.colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: tema.textTheme.bodySmall?.copyWith(
                           color: tema.colorScheme.onSurfaceVariant,
                         ),
@@ -688,9 +847,12 @@ class _TarjetaProveedor extends StatelessWidget {
               ],
             ),
           ),
+          ),
+          ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           for (final p in items)
             _FilaPedido(
+              onProveedor: () => onProveedorDeProducto(p),
               pedido: p,
               unidades: unidades(p),
               quitado: quitado(p),
@@ -736,6 +898,7 @@ class _FilaPedido extends StatelessWidget {
     required this.onMenos,
     required this.onMas,
     required this.onEscribir,
+    required this.onProveedor,
   });
 
   final ItemPedido pedido;
@@ -745,6 +908,9 @@ class _FilaPedido extends StatelessWidget {
   final VoidCallback onMenos;
   final VoidCallback onMas;
   final VoidCallback onEscribir;
+
+  /// Cambiar el proveedor solo de este producto.
+  final VoidCallback onProveedor;
 
   @override
   Widget build(BuildContext context) {
@@ -776,15 +942,19 @@ class _FilaPedido extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    producto.presentacion.isEmpty
-                        ? producto.nombre
-                        : '${producto.nombre} · ${producto.presentacion}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: tema.textTheme.titleSmall?.copyWith(
-                      color: colorTexto,
-                      fontWeight: FontWeight.w700,
+                  InkWell(
+                    onTap: onProveedor,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Text(
+                      producto.presentacion.isEmpty
+                          ? producto.nombre
+                          : '${producto.nombre} · ${producto.presentacion}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: tema.textTheme.titleSmall?.copyWith(
+                        color: colorTexto,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1092,4 +1262,4 @@ class _MasVendidos extends StatelessWidget {
       ),
     );
   }
-}
+}

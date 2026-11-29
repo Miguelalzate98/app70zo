@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errores.dart';
+import '../../core/plataforma/compartir_archivo.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
@@ -12,7 +14,8 @@ import 'formato_respaldo.dart';
 import 'respaldo_providers.dart';
 import 'servicio_respaldo.dart';
 
-/// Copias de seguridad: crear, compartir y restaurar. Solo administrador.
+/// Copias de seguridad: en Google Drive (automáticas dos veces al día y
+/// manuales), por noche y en este dispositivo. Solo administrador.
 class PantallaRespaldo extends ConsumerStatefulWidget {
   const PantallaRespaldo({super.key});
 
@@ -25,20 +28,133 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
 
   ServicioRespaldo get _servicio => ref.read(servicioRespaldoProvider);
 
-  Future<void> _crearYCompartir() async {
+  /// Guarda ya una copia completa: en el Google Drive de la cuenta y,
+  /// además, en este dispositivo (por si no hay internet).
+  Future<void> _guardarCopia() async {
     setState(() => _trabajando = true);
     final mensajero = ScaffoldMessenger.of(context);
+    String texto;
     try {
-      final respaldo = await _servicio.crear(automatico: false);
+      await _servicio.crear(automatico: false);
       ref.invalidate(respaldosLocalesProvider);
-      await _servicio.compartir(respaldo);
+      final cuenta = ref.read(cuentaProvider).value;
+      if (cuenta == null) {
+        texto = 'Copia guardada en este dispositivo. Entra con Google para '
+            'guardarla también en tu Drive.';
+      } else {
+        try {
+          await ref.read(nubeProvider.notifier).guardarCopiaManual();
+          texto = 'Copia guardada en el Google Drive de ${cuenta.correo}.';
+        } on SinPermisoDrive {
+          texto = 'Google pidió permiso. Toca otra vez y dale Permitir. '
+              '(La copia quedó en este dispositivo.)';
+        } catch (error) {
+          texto = 'No se pudo guardar en el Drive: $error La copia quedó en '
+              'este dispositivo.';
+        }
+      }
+    } catch (error) {
+      texto = 'No se pudo crear la copia: $error';
+    }
+    if (mounted) setState(() => _trabajando = false);
+    mensajero.showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  /// Trae del Drive una copia de seguridad y la restaura.
+  Future<void> _restaurarDrive(RespaldoEnDrive copia) async {
+    final bytes = await _bajarDelDrive(copia.id);
+    if (bytes == null || !mounted) return;
+    await _restaurar(bytes, ScaffoldMessenger.of(context));
+    ref.invalidate(respaldosDriveProvider);
+  }
+
+  /// Baja una copia del Drive como archivo (para guardarla aparte).
+  Future<void> _descargarDrive(RespaldoEnDrive copia) async {
+    final bytes = await _bajarDelDrive(copia.id);
+    if (bytes == null || !mounted) return;
+    try {
+      await compartirArchivo(
+        bytes: bytes,
+        nombre: nombreRespaldoDrive(copia.fecha, automatico: copia.automatico),
+        tipo: 'application/octet-stream',
+        asunto: 'Respaldo 70zo ${formatoFechaHora(copia.fecha)}',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo descargar: $error')),
+      );
+    }
+  }
+
+  Future<void> _borrarDrive(RespaldoEnDrive copia) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final seguro = await showDialog<bool>(
+      context: context,
+      builder: (contexto) => AlertDialog(
+        icon: const Icon(Icons.delete_outline_rounded),
+        title: const Text('¿Borrar esta copia del Drive?'),
+        content: Text(
+          'Copia del ${formatoFechaHora(copia.fecha)}. Va a la papelera de '
+          'tu Google Drive, donde Google la guarda 30 días más.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(contexto).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(contexto).pop(true),
+            child: const Text('Borrar'),
+          ),
+        ],
+      ),
+    );
+    if (seguro != true || !mounted) return;
+    setState(() => _trabajando = true);
+    try {
+      await ref
+          .read(servicioDriveProvider)
+          .mandarAPapelera(copia.id, pedir: true);
+      ref.invalidate(respaldosDriveProvider);
+    } on SinPermisoDrive {
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text('Google pidió permiso. Toca otra vez y dale Permitir.'),
+        ),
+      );
     } catch (error) {
       mensajero.showSnackBar(
-        SnackBar(content: Text('No se pudo crear el respaldo: $error')),
+        SnackBar(content: Text('No se pudo borrar: $error')),
       );
     } finally {
       if (mounted) setState(() => _trabajando = false);
     }
+  }
+
+  /// Baja un archivo del Drive (puede pedir permiso a Google).
+  Future<List<int>?> _bajarDelDrive(String id) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _trabajando = true);
+    try {
+      return await ref.read(servicioDriveProvider).bajarPorId(id, pedir: true);
+    } on SinPermisoDrive {
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text('Google pidió permiso. Toca otra vez y dale Permitir.'),
+        ),
+      );
+    } catch (error) {
+      mensajero.showSnackBar(
+        SnackBar(content: Text('No se pudo traer la copia: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _trabajando = false);
+    }
+    return null;
   }
 
   Future<void> _restaurarDesdeArchivo() async {
@@ -60,28 +176,9 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
   /// Trae del Drive la copia de una noche y la restaura (con la misma
   /// pregunta y la misma copia de seguridad que cualquier respaldo).
   Future<void> _restaurarNoche(CopiaNoche copia) async {
-    final mensajero = ScaffoldMessenger.of(context);
-    setState(() => _trabajando = true);
-    List<int>? bytes;
-    try {
-      bytes = await ref
-          .read(servicioDriveProvider)
-          .bajarPorId(copia.id, pedir: true);
-    } on SinPermisoDrive {
-      mensajero.showSnackBar(
-        const SnackBar(
-          content: Text('Google pidió permiso. Toca otra vez y dale Permitir.'),
-        ),
-      );
-    } catch (error) {
-      mensajero.showSnackBar(
-        SnackBar(content: Text('No se pudo traer la copia: $error')),
-      );
-    } finally {
-      if (mounted) setState(() => _trabajando = false);
-    }
+    final bytes = await _bajarDelDrive(copia.id);
     if (bytes == null || !mounted) return;
-    await _restaurar(bytes, mensajero);
+    await _restaurar(bytes, ScaffoldMessenger.of(context));
     ref.invalidate(copiasNochesProvider);
   }
 
@@ -186,6 +283,8 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final locales = ref.watch(respaldosLocalesProvider);
+    final cuenta = ref.watch(cuentaProvider).value;
+    final gris = tema.colorScheme.onSurfaceVariant;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Respaldo')),
@@ -193,25 +292,24 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
         padding: const EdgeInsets.all(16),
         secciones: [
           Seccion([
-            Text(
-              'Tus datos ya se guardan solos en tu Google Drive. Aquí están, '
-              'además, las copias guardadas en este dispositivo. También puedes '
-              'crear una y enviarla por WhatsApp o correo.',
-              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-            ),
+            _Explicacion(correo: cuenta?.correo),
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: _trabajando ? null : _crearYCompartir,
+              onPressed: _trabajando ? null : _guardarCopia,
               icon: _trabajando
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.backup_outlined),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Crear respaldo y guardarlo'),
+                  : const Icon(Icons.cloud_upload_outlined),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  cuenta == null
+                      ? 'Guardar copia en este dispositivo'
+                      : 'Guardar copia en Google Drive',
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -226,6 +324,16 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             const SizedBox(height: 24),
           ]),
           Seccion([
+            _CopiasSeguridadDrive(
+              habilitado: !_trabajando,
+              conCuenta: cuenta != null,
+              onRestaurar: _restaurarDrive,
+              onDescargar: _descargarDrive,
+              onBorrar: _borrarDrive,
+            ),
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
             _CopiasDrive(
               habilitado: !_trabajando,
               onRestaurar: _restaurarNoche,
@@ -234,14 +342,14 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
           ]),
           Seccion([
             Text(
-              'Guardados en este dispositivo',
+              'Guardadas en este dispositivo',
               style: tema.textTheme.titleMedium,
             ),
             Text(
-              'Cada día la app guarda un respaldo automático y conserva los '
-              'últimos $respaldosAutomaticosGuardados.',
-              style: tema.textTheme.bodySmall
-                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              'Por si no hay internet. Cada día se guarda una automática (se '
+              'conservan las últimas $respaldosAutomaticosGuardados) y las '
+              'manuales (las últimas $respaldosManualesGuardados).',
+              style: tema.textTheme.bodySmall?.copyWith(color: gris),
             ),
             const SizedBox(height: 8),
             locales.when(
@@ -269,6 +377,247 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
   }
 }
 
+/// Qué se guarda y dónde.
+class _Explicacion extends StatelessWidget {
+  const _Explicacion({required this.correo});
+
+  final String? correo;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final gris = tema.colorScheme.onSurfaceVariant;
+    if (correo == null) {
+      return Text(
+        'No has entrado con Google: las copias solo quedan en este '
+        'dispositivo. Entra con tu cuenta de Google para que todo se guarde '
+        'también en tu Drive.',
+        style: TextStyle(color: gris),
+      );
+    }
+
+    Widget punto(IconData icono, String texto) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icono, size: 18, color: Colores70zo.verde),
+              const SizedBox(width: 10),
+              Expanded(child: Text(texto, style: TextStyle(color: gris))),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'Todo se guarda en el Google Drive de '),
+              TextSpan(
+                text: correo,
+                style: TextStyle(
+                  color: tema.colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const TextSpan(text: ', en la carpeta "$carpetaDrive":'),
+            ],
+          ),
+          style: TextStyle(color: gris),
+        ),
+        punto(
+          Icons.sync_rounded,
+          'Tus datos, unos segundos después de cada cambio.',
+        ),
+        punto(
+          Icons.schedule_rounded,
+          'Una copia completa automática dos veces al día: una en la mañana '
+          'y otra en la tarde o noche. Se hace mientras la app esté abierta '
+          'en algún dispositivo con esta cuenta.',
+        ),
+        punto(
+          Icons.touch_app_outlined,
+          'Las copias que guardes tú con el botón de abajo.',
+        ),
+      ],
+    );
+  }
+}
+
+/// Copias de seguridad completas en el Drive (automáticas y manuales).
+class _CopiasSeguridadDrive extends ConsumerStatefulWidget {
+  const _CopiasSeguridadDrive({
+    required this.habilitado,
+    required this.conCuenta,
+    required this.onRestaurar,
+    required this.onDescargar,
+    required this.onBorrar,
+  });
+
+  final bool habilitado;
+  final bool conCuenta;
+  final void Function(RespaldoEnDrive copia) onRestaurar;
+  final void Function(RespaldoEnDrive copia) onDescargar;
+  final void Function(RespaldoEnDrive copia) onBorrar;
+
+  @override
+  ConsumerState<_CopiasSeguridadDrive> createState() =>
+      _CopiasSeguridadDriveState();
+}
+
+class _CopiasSeguridadDriveState extends ConsumerState<_CopiasSeguridadDrive> {
+  /// Cuántas se muestran antes de "Ver todas".
+  static const _primeras = 8;
+  bool _todas = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final gris = tema.colorScheme.onSurfaceVariant;
+    final copias = ref.watch(respaldosDriveProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Copias en tu Google Drive',
+                style: tema.textTheme.titleMedium,
+              ),
+            ),
+            if (widget.conCuenta)
+              IconButton(
+                tooltip: 'Actualizar',
+                onPressed: () => ref.invalidate(respaldosDriveProvider),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+          ],
+        ),
+        Text(
+          'Automáticas: 2 al día, se conservan las de los últimos '
+          '${respaldosAutomaticosEnDrive ~/ 2} días. Manuales: las últimas '
+          '$respaldosManualesEnDrive.',
+          style: tema.textTheme.bodySmall?.copyWith(color: gris),
+        ),
+        const SizedBox(height: 8),
+        if (!widget.conCuenta)
+          Text(
+            'Entra con Google para guardar copias en tu Drive.',
+            style: TextStyle(color: gris),
+          )
+        else
+          copias.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_off_rounded),
+              title: Text(
+                error is SinPermisoDrive
+                    ? 'Google pide permiso para ver tus copias.'
+                    : 'No se pudieron ver las copias (¿hay internet?).',
+              ),
+              subtitle: const Text('Toca para intentar otra vez.'),
+              onTap: () async {
+                try {
+                  await ref.read(servicioDriveProvider).respaldos(pedir: true);
+                } catch (_) {}
+                ref.invalidate(respaldosDriveProvider);
+              },
+            ),
+            data: (lista) {
+              if (lista.isEmpty) {
+                return Text(
+                  'Todavía no hay copias. La primera automática se guarda en '
+                  'unos minutos, o toca "Guardar copia en Google Drive".',
+                  style: TextStyle(color: gris),
+                );
+              }
+              final visibles =
+                  _todas ? lista : lista.take(_primeras).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final copia in visibles)
+                    _FilaCopiaDrive(
+                      copia: copia,
+                      habilitado: widget.habilitado,
+                      onRestaurar: () => widget.onRestaurar(copia),
+                      onDescargar: () => widget.onDescargar(copia),
+                      onBorrar: () => widget.onBorrar(copia),
+                    ),
+                  if (lista.length > _primeras)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() => _todas = !_todas),
+                        child: Text(
+                          _todas ? 'Ver menos' : 'Ver todas (${lista.length})',
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _FilaCopiaDrive extends StatelessWidget {
+  const _FilaCopiaDrive({
+    required this.copia,
+    required this.habilitado,
+    required this.onRestaurar,
+    required this.onDescargar,
+    required this.onBorrar,
+  });
+
+  final RespaldoEnDrive copia;
+  final bool habilitado;
+  final VoidCallback onRestaurar;
+  final VoidCallback onDescargar;
+  final VoidCallback onBorrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final partes = [
+      copia.automatico ? 'Automática' : 'Manual',
+      if (copia.bytes != null) '${(copia.bytes! / 1024).ceil()} KB',
+    ];
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        copia.automatico ? Icons.schedule : Icons.cloud_done_outlined,
+      ),
+      title: Text(formatoFechaHora(copia.fecha)),
+      subtitle: Text(partes.join(' · ')),
+      trailing: PopupMenuButton<String>(
+        enabled: habilitado,
+        onSelected: (opcion) {
+          switch (opcion) {
+            case 'restaurar':
+              onRestaurar();
+            case 'descargar':
+              onDescargar();
+            default:
+              onBorrar();
+          }
+        },
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'restaurar', child: Text('Restaurar')),
+          PopupMenuItem(value: 'descargar', child: Text('Descargar')),
+          PopupMenuItem(value: 'borrar', child: Text('Borrar')),
+        ],
+      ),
+    );
+  }
+}
+
 class _FilaRespaldo extends StatelessWidget {
   const _FilaRespaldo({
     required this.archivo,
@@ -287,12 +636,13 @@ class _FilaRespaldo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kb = (archivo.bytes / 1024).ceil();
-    final deCuenta = archivo.nombre.startsWith('cuenta_');
-    final tipo = deCuenta
+    final tipo = archivo.deCuenta
         ? 'Al cambiar de cuenta'
         : archivo.automatico
             ? 'Automático'
-            : 'Manual';
+            : archivo.antesDeRestaurar
+                ? 'Antes de restaurar'
+                : 'Manual';
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(

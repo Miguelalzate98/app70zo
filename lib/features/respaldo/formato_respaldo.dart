@@ -100,13 +100,27 @@ Respaldo decodificarRespaldo(List<int> bytes, {required int esquemaApp}) {
   );
 }
 
-/// "respaldo_2026-10-26_2350.70zo" o "..._auto.70zo" si es automático.
-String nombreArchivoRespaldo(DateTime fecha, {required bool automatico}) {
+/// "respaldo_2026-10-26_2350.70zo", "..._auto.70zo" si es automático o
+/// "..._antes.70zo" si se guardó justo antes de restaurar otro respaldo.
+String nombreArchivoRespaldo(
+  DateTime fecha, {
+  required bool automatico,
+  bool antesDeRestaurar = false,
+}) {
   String dos(int n) => n.toString().padLeft(2, '0');
   final base = 'respaldo_${fecha.year}-${dos(fecha.month)}-${dos(fecha.day)}_'
       '${dos(fecha.hour)}${dos(fecha.minute)}';
-  return '$base${automatico ? '_auto' : ''}.$extensionRespaldo';
+  final marca = automatico
+      ? '_auto'
+      : antesDeRestaurar
+          ? '_antes'
+          : '';
+  return '$base$marca.$extensionRespaldo';
 }
 
 bool esRespaldoAutomatico(String nombre) =>
     nombre.endsWith('_auto.$extensionRespaldo');
+
+/// Copia que se guardó sola antes de restaurar otro respaldo.
+bool esRespaldoAntesDeRestaurar(String nombre) =>
+    nombre.endsWith('_antes.$extensionRespaldo');

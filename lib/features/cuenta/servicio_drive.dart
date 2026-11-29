@@ -109,6 +109,79 @@ class CopiaNoche {
   final int? bytes;
 }
 
+// ---------------------------------------------------------------------------
+// Copias de seguridad completas (automáticas y manuales)
+// ---------------------------------------------------------------------------
+
+/// Copias automáticas que se conservan en el Drive: 2 al día durante 30
+/// días. Las más viejas van a la papelera del Drive.
+const respaldosAutomaticosEnDrive = 60;
+
+/// Copias hechas a mano que se conservan en el Drive.
+const respaldosManualesEnDrive = 30;
+
+const _prefijoRespaldo = '70zo-respaldo-';
+final _nombreRespaldo = RegExp(
+  r'^70zo-respaldo-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})-(auto|manual)\.70zo$',
+);
+
+/// "70zo-respaldo-2026-11-29-1318-auto.70zo" (o "-manual").
+String nombreRespaldoDrive(DateTime fecha, {required bool automatico}) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '$_prefijoRespaldo${fecha.year}-${dos(fecha.month)}-'
+      '${dos(fecha.day)}-${dos(fecha.hour)}${dos(fecha.minute)}-'
+      '${automatico ? 'auto' : 'manual'}.70zo';
+}
+
+/// La copia automática se hace dos veces al día: una entre las 12:00 a. m.
+/// y las 11:59 a. m. y otra entre las 12:00 p. m. y las 11:59 p. m. Esto
+/// dice a cuál de los dos turnos pertenece una hora.
+DateTime turnoDeRespaldo(DateTime fecha) =>
+    DateTime(fecha.year, fecha.month, fecha.day, fecha.hour < 12 ? 0 : 12);
+
+/// Una copia de seguridad completa guardada en el Drive.
+class RespaldoEnDrive {
+  const RespaldoEnDrive({
+    required this.id,
+    required this.fecha,
+    required this.automatico,
+    this.bytes,
+  });
+
+  /// Lee el nombre del archivo; null si no es una copia de seguridad.
+  static RespaldoEnDrive? desdeNombre(String id, String nombre, {int? bytes}) {
+    final m = _nombreRespaldo.firstMatch(nombre);
+    if (m == null) return null;
+    int n(int i) => int.parse(m.group(i)!);
+    return RespaldoEnDrive(
+      id: id,
+      fecha: DateTime(n(1), n(2), n(3), n(4), n(5)),
+      automatico: m.group(6) == 'auto',
+      bytes: bytes,
+    );
+  }
+
+  final String id;
+
+  /// Cuándo se hizo (hora del dispositivo que la guardó).
+  final DateTime fecha;
+  final bool automatico;
+  final int? bytes;
+}
+
+/// Las copias que sobran: de cada tipo, todas menos las más nuevas.
+List<RespaldoEnDrive> respaldosQueSobran(
+  List<RespaldoEnDrive> respaldos, {
+  int automaticos = respaldosAutomaticosEnDrive,
+  int manuales = respaldosManualesEnDrive,
+}) {
+  final ordenados = [...respaldos]..sort((a, b) => b.fecha.compareTo(a.fecha));
+  return [
+    ...ordenados.where((r) => r.automatico).skip(automaticos),
+    ...ordenados.where((r) => !r.automatico).skip(manuales),
+  ];
+}
+
 /// Cómo conseguir el permiso de Google (lo da la cuenta con la que se
 /// entró). [pedir] = true solo cuando la persona tocó un botón.
 typedef PedirEncabezados = Future<Map<String, String>?> Function({
@@ -326,15 +399,89 @@ class ServicioDrive {
   }) async {
     final copias = await copiasDeNoches();
     for (final copia in copiasQueSobran(copias, conservar: conservar)) {
-      final uri = Uri.https(_host, '/drive/v3/files/${copia.id}');
-      await _llamar(
-        (h) => http.patch(
-          uri,
-          headers: {...h, 'Content-Type': 'application/json; charset=UTF-8'},
-          body: jsonEncode({'trashed': true}),
-        ),
-        pedir: false,
-      );
+      await mandarAPapelera(copia.id);
+    }
+  }
+
+  /// Manda un archivo de la app a la papelera del Drive (Google lo deja ahí
+  /// 30 días más, por si acaso).
+  Future<void> mandarAPapelera(String id, {bool pedir = false}) async {
+    final uri = Uri.https(_host, '/drive/v3/files/$id');
+    await _llamar(
+      (h) => http.patch(
+        uri,
+        headers: {...h, 'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({'trashed': true}),
+      ),
+      pedir: pedir,
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Copias de seguridad completas
+  // -------------------------------------------------------------------------
+
+  /// Copias de seguridad guardadas en el Drive, la más nueva primero.
+  Future<List<RespaldoEnDrive>> respaldos({bool pedir = false}) async {
+    final lista = <RespaldoEnDrive>[];
+    String? pagina;
+    do {
+      final uri = Uri.https(_host, '/drive/v3/files', {
+        'q': "name contains '$_prefijoRespaldo' and trashed = false",
+        'fields': 'nextPageToken,files(id,name,size)',
+        'pageSize': '200',
+        'spaces': 'drive',
+        if (pagina != null) 'pageToken': pagina,
+      });
+      final r = await _llamar((h) => http.get(uri, headers: h), pedir: pedir);
+      final datos = jsonDecode(r.body) as Map<String, dynamic>;
+      for (final a in (datos['files'] as List?) ?? const []) {
+        if (a is! Map<String, dynamic> || a['id'] is! String) continue;
+        final respaldo = RespaldoEnDrive.desdeNombre(
+          a['id'] as String,
+          '${a['name']}',
+          bytes: int.tryParse('${a['size']}'),
+        );
+        if (respaldo != null) lista.add(respaldo);
+      }
+      final siguiente = datos['nextPageToken'];
+      pagina = siguiente is String && siguiente.isNotEmpty ? siguiente : null;
+    } while (pagina != null);
+    lista.sort((a, b) => b.fecha.compareTo(a.fecha));
+    return lista;
+  }
+
+  /// Guarda una copia de seguridad nueva en la carpeta 70zo del Drive.
+  Future<RespaldoEnDrive> guardarRespaldo(
+    List<int> bytes,
+    DateTime fecha, {
+    required bool automatico,
+    bool pedir = false,
+  }) async {
+    final nombre = nombreRespaldoDrive(fecha, automatico: automatico);
+    final creado = _leer(await _crear(nombre, bytes, pedir: pedir));
+    if (creado == null) {
+      throw const ErrorDrive('Google Drive no confirmó la copia.');
+    }
+    return RespaldoEnDrive(
+      id: creado.id,
+      fecha: DateTime(
+        fecha.year,
+        fecha.month,
+        fecha.day,
+        fecha.hour,
+        fecha.minute,
+      ),
+      automatico: automatico,
+      bytes: bytes.length,
+    );
+  }
+
+  /// Deja solo las copias más nuevas de cada tipo (las demás van a la
+  /// papelera del Drive).
+  Future<void> limpiarRespaldos() async {
+    for (final viejo in respaldosQueSobran(await respaldos())) {
+      await mandarAPapelera(viejo.id);
     }
   }
 

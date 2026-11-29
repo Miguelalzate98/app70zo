@@ -17,6 +17,10 @@ const respaldosAutomaticosGuardados = 7;
 /// Cada cuánto se hace un respaldo automático (al abrir la app).
 const intervaloRespaldoAutomatico = Duration(hours: 20);
 
+/// Copias manuales (y las de antes de restaurar) que se guardan en este
+/// dispositivo. Las de Google Drive se cuentan aparte.
+const respaldosManualesGuardados = 10;
+
 /// ¿La fila que llegó de otro dispositivo es más nueva que la de este?
 /// Compara la columna "actualizado_en" como fecha (no como texto). Si este
 /// dispositivo no tiene la fila, siempre se agrega.
@@ -75,6 +79,12 @@ class ArchivoRespaldo {
   final DateTime fecha;
   final int bytes;
   final bool automatico;
+
+  /// Se guardó sola antes de restaurar otro respaldo.
+  bool get antesDeRestaurar => esRespaldoAntesDeRestaurar(nombre);
+
+  /// Se guardó al cambiar de cuenta de Google.
+  bool get deCuenta => nombre.startsWith('cuenta_');
 }
 
 class ServicioRespaldo {
@@ -101,15 +111,33 @@ class ServicioRespaldo {
     );
   }
 
-  /// Crea un respaldo y lo guarda en el celular.
-  Future<ArchivoRespaldo> crear({required bool automatico}) async {
+  /// Crea un respaldo y lo guarda en este dispositivo. Conserva las
+  /// últimas [respaldosManualesGuardados] copias manuales.
+  Future<ArchivoRespaldo> crear({
+    required bool automatico,
+    bool antesDeRestaurar = false,
+  }) async {
     final respaldo = await _armar();
-    final nombre =
-        nombreArchivoRespaldo(respaldo.creado, automatico: automatico);
+    final nombre = nombreArchivoRespaldo(
+      respaldo.creado,
+      automatico: automatico,
+      antesDeRestaurar: antesDeRestaurar,
+    );
     final bytes = codificarRespaldo(respaldo);
     await guardarCopia(nombre, bytes);
 
     if (!automatico) {
+      final manuales = (await listar())
+          .where((r) => !r.automatico && !r.deCuenta)
+          .toList();
+      for (final viejo in manuales.skip(respaldosManualesGuardados)) {
+        try {
+          await borrar(viejo);
+        } catch (_) {}
+      }
+    }
+
+    if (!automatico && !antesDeRestaurar) {
       await _bitacora.registrar(
         entidad: 'respaldo',
         accion: 'crear',
@@ -186,7 +214,7 @@ class ServicioRespaldo {
   /// Reemplaza todos los datos del celular por los del respaldo. Antes
   /// guarda un respaldo de lo que había, por si acaso.
   Future<void> restaurar(Respaldo respaldo) async {
-    await crear(automatico: false);
+    await crear(automatico: false, antesDeRestaurar: true);
 
     await _db.customStatement('PRAGMA foreign_keys = OFF');
     try {
