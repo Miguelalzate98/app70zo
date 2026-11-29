@@ -170,3 +170,135 @@ class DosColumnas extends StatelessWidget {
     );
   }
 }
+
+/// Una parte de una pantalla armada con [ListaPorSecciones].
+class Seccion {
+  /// Bloque normal: en pantallas grandes va en una de las dos columnas.
+  const Seccion(this.hijos)
+      : ancha = false,
+        rejilla = false;
+
+  /// Ocupa todo el ancho (encabezados, buscadores, filtros, totales).
+  const Seccion.ancha(this.hijos)
+      : ancha = true,
+        rejilla = false;
+
+  /// Una lista de tarjetas o filas: en pantallas grandes, en columnas.
+  const Seccion.rejilla(this.hijos)
+      : ancha = true,
+        rejilla = true;
+
+  final List<Widget> hijos;
+  final bool ancha;
+  final bool rejilla;
+}
+
+/// Lista de una pantalla (formulario, detalle o listado).
+///
+/// - Celular: la misma lista de siempre, una cosa debajo de la otra (con
+///   el [padding] de siempre). No cambia nada.
+/// - Tableta y computador: aprovecha el ancho. Las secciones normales van
+///   en dos columnas (en orden: las primeras a la izquierda), las anchas
+///   ocupan todo el ancho y las de rejilla reparten sus filas en columnas.
+class ListaPorSecciones extends StatelessWidget {
+  const ListaPorSecciones({
+    super.key,
+    required this.secciones,
+    this.padding,
+    this.controller,
+    this.anchoParaColumnas = anchoMediano,
+    this.anchoMinimoFila = 360,
+  });
+
+  final List<Seccion> secciones;
+  final EdgeInsetsGeometry? padding;
+  final ScrollController? controller;
+
+  /// Desde este ancho se usan columnas.
+  final double anchoParaColumnas;
+
+  /// Ancho mínimo de cada columna en las secciones de rejilla.
+  final double anchoMinimoFila;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, limites) {
+        if (limites.maxWidth < anchoParaColumnas) {
+          return ListView(
+            controller: controller,
+            padding: padding,
+            children: [
+              for (final seccion in secciones) ...seccion.hijos,
+            ],
+          );
+        }
+
+        Widget columna(List<Widget> hijos) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: hijos,
+            );
+
+        // Junta las secciones normales seguidas en un bloque de dos
+        // columnas; las anchas y las de rejilla van solas.
+        final bloques = <Widget>[];
+        var normales = <Seccion>[];
+        void cerrarNormales() {
+          if (normales.isEmpty) return;
+          if (normales.length == 1) {
+            bloques.add(columna(normales.first.hijos));
+          } else {
+            final mitad = (normales.length / 2).ceil();
+            bloques.add(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: columna([
+                      for (final s in normales.take(mitad)) ...s.hijos,
+                    ]),
+                  ),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: columna([
+                      for (final s in normales.skip(mitad)) ...s.hijos,
+                    ]),
+                  ),
+                ],
+              ),
+            );
+          }
+          normales = <Seccion>[];
+        }
+
+        for (final seccion in secciones) {
+          if (!seccion.ancha) {
+            normales.add(seccion);
+            continue;
+          }
+          cerrarNormales();
+          if (seccion.rejilla) {
+            bloques.add(
+              RejillaAdaptable(
+                anchoMinimo: anchoMinimoFila,
+                maxColumnas: 3,
+                espacio: 16,
+                espacioVertical: 0,
+                children: seccion.hijos,
+              ),
+            );
+          } else {
+            bloques.add(columna(seccion.hijos));
+          }
+        }
+        cerrarNormales();
+
+        return ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          children: bloques,
+        );
+      },
+    );
+  }
+}

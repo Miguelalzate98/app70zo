@@ -5,6 +5,7 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
+import '../../core/widgets/adaptable.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../inventario/inventario_providers.dart';
@@ -149,107 +150,113 @@ class _Contenido extends ConsumerWidget {
             ),
         ],
       ),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          _Encabezado(detalle: detalle, esAdmin: esAdmin),
-          if (cierre.anulado) ...[
-            const SizedBox(height: 12),
-            Card(
-              color: tema.colorScheme.errorContainer,
-              child: ListTile(
-                leading: Icon(
-                  Icons.block,
-                  color: tema.colorScheme.onErrorContainer,
-                ),
-                title: Text(
-                  'Cierre anulado',
-                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
-                ),
-                subtitle: Text(
-                  [
-                    cierre.motivoAnulacion ?? '',
-                    if (detalle.anuladoPor != null) detalle.anuladoPor!,
-                    if (cierre.anuladoEn != null)
-                      formatoFechaHora(cierre.anuladoEn!),
-                  ].where((t) => t.isNotEmpty).join(' · '),
-                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
+        secciones: [
+          Seccion.ancha([
+            _Encabezado(detalle: detalle, esAdmin: esAdmin),
+            if (cierre.anulado) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: tema.colorScheme.errorContainer,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.block,
+                    color: tema.colorScheme.onErrorContainer,
+                  ),
+                  title: Text(
+                    'Cierre anulado',
+                    style: TextStyle(color: tema.colorScheme.onErrorContainer),
+                  ),
+                  subtitle: Text(
+                    [
+                      cierre.motivoAnulacion ?? '',
+                      if (detalle.anuladoPor != null) detalle.anuladoPor!,
+                      if (cierre.anuladoEn != null)
+                        formatoFechaHora(cierre.anuladoEn!),
+                    ].where((t) => t.isNotEmpty).join(' · '),
+                    style: TextStyle(color: tema.colorScheme.onErrorContainer),
+                  ),
                 ),
               ),
-            ),
-          ],
-          if (cierre.nota != null) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.notes),
-                title: Text(cierre.nota!),
+            ],
+            if (cierre.nota != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.notes),
+                  title: Text(cierre.nota!),
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          Text(
-            'Lo que se vendió',
-            style: tema.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          if (grupos.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('Esta noche no se anotaron ventas.'),
-            ),
-          for (final grupo in grupos) _TarjetaGrupo(grupo: grupo),
-          if (grupos.isNotEmpty)
-            _BarraTotal(
-              unidades: cierre.unidadesVendidas,
-              venta: cierre.ventasEsperadas,
-            ),
-          if (sobrantes.isNotEmpty) ...[
+            ],
+          ]),
+          Seccion([
             const SizedBox(height: 24),
             Text(
-              'Hubo más de lo esperado',
+              'Lo que se vendió',
               style: tema.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            for (final l in sobrantes)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.add_circle_outline,
-                  color: colorCaja(context, EstadoCaja.sobrante),
-                ),
-                title: Text(nombreProductoCierre(l)),
-                trailing: Text(
-                  '+${l.linea.sobrante}',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+            const SizedBox(height: 8),
+            if (grupos.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('Esta noche no se anotaron ventas.'),
               ),
-          ],
-          if (sinVenta.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Card(
-              child: ExpansionTile(
-                shape: const Border(),
-                leading: const Icon(Icons.remove_circle_outline),
-                title: Text('Sin venta (${sinVenta.length})'),
-                subtitle: const Text('Artículos que no se vendieron'),
-                children: [
-                  for (final l in sinVenta)
-                    ListTile(
-                      dense: true,
-                      title: Text(nombreProductoCierre(l)),
-                      trailing: Text(
-                        'quedan ${l.linea.contado}',
-                        style: TextStyle(
-                          color: tema.colorScheme.onSurfaceVariant,
+            for (final grupo in grupos) _TarjetaGrupo(grupo: grupo),
+            if (grupos.isNotEmpty)
+              _BarraTotal(
+                unidades: cierre.unidadesVendidas,
+                venta: cierre.ventasEsperadas,
+              ),
+          ]),
+          Seccion([
+            if (sobrantes.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                'Hubo más de lo esperado',
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              for (final l in sobrantes)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.add_circle_outline,
+                    color: colorCaja(context, EstadoCaja.sobrante),
+                  ),
+                  title: Text(nombreProductoCierre(l)),
+                  trailing: Text(
+                    '+${l.linea.sobrante}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+            ],
+            if (sinVenta.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Card(
+                child: ExpansionTile(
+                  shape: const Border(),
+                  leading: const Icon(Icons.remove_circle_outline),
+                  title: Text('Sin venta (${sinVenta.length})'),
+                  subtitle: const Text('Artículos que no se vendieron'),
+                  children: [
+                    for (final l in sinVenta)
+                      ListTile(
+                        dense: true,
+                        title: Text(nombreProductoCierre(l)),
+                        trailing: Text(
+                          'quedan ${l.linea.contado}',
+                          style: TextStyle(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ]),
         ],
       ),
     );

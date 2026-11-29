@@ -44,7 +44,7 @@ class PantallaMas extends ConsumerWidget {
       body: LayoutBuilder(
         builder: (context, limites) {
           // Celular: todo en una columna, como siempre.
-          if (limites.maxWidth < 900) {
+          if (limites.maxWidth < 760) {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
@@ -71,25 +71,28 @@ class PantallaMas extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
+                    flex: 3,
                     child: columna([
                       const _TarjetaPerfil(),
                       const _EstadoDatos(),
-                      const _Titulo('Seguridad'),
-                      if (!kIsWeb) const TarjetaBiometria(),
-                      const _BotonSalir(),
                     ], 0),
                   ),
                   const SizedBox(width: 24),
                   Expanded(
+                    flex: 2,
                     child: columna([
                       const _TarjetaReportes(),
                       const _Titulo('Administrar'),
                       const _FilaAdministrar(),
-                      const _Version(),
+                      const _Titulo('Sesión'),
+                      if (!kIsWeb) const TarjetaBiometria(),
+                      const _BotonSalir(),
                     ], 1),
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              const _Entrada(indice: 6, child: _Version()),
             ],
           );
         },
@@ -503,17 +506,25 @@ class _EstadoDatos extends ConsumerWidget {
       alTocar: (context) => _abrir(context, '/mas/respaldo'),
     );
 
-    // Avisos de las 4 am.
+    // Avisos de las 4 am (en el navegador no llegan: solo en el celular).
     final avisosActivos = avisos?.activos ?? true;
-    final aviso = _Chequeo(
-      icono: avisosActivos
-          ? Icons.notifications_active_rounded
-          : Icons.notifications_off_rounded,
-      titulo: 'Avisos',
-      detalle: avisosActivos ? 'Activos' : 'Apagados',
-      nivel: avisosActivos ? _Nivel.bien : _Nivel.atencion,
-      alTocar: (context) => _abrir(context, '/mas/ajustes'),
-    );
+    final aviso = kIsWeb
+        ? _Chequeo(
+            icono: Icons.notifications_none_rounded,
+            titulo: 'Avisos',
+            detalle: 'En el celular',
+            nivel: _Nivel.neutro,
+            alTocar: (context) => _abrir(context, '/mas/ajustes'),
+          )
+        : _Chequeo(
+            icono: avisosActivos
+                ? Icons.notifications_active_rounded
+                : Icons.notifications_off_rounded,
+            titulo: 'Avisos',
+            detalle: avisosActivos ? 'Activos' : 'Apagados',
+            nivel: avisosActivos ? _Nivel.bien : _Nivel.atencion,
+            alTocar: (context) => _abrir(context, '/mas/ajustes'),
+          );
 
     final chequeos = [drive, celular, aviso];
     final porRevisar =

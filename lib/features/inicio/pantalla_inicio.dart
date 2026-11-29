@@ -97,7 +97,7 @@ class PantallaInicio extends ConsumerWidget {
                 // En el computador o la tableta: un tablero en dos
                 // columnas (la noche y la semana a la izquierda; atajos,
                 // pendientes y pedido a la derecha).
-                final ancha = limites.maxWidth >= 900;
+                final ancha = limites.maxWidth >= 760;
                 final margen = ancha ? 32.0 : 16.0;
                 final padding = EdgeInsets.fromLTRB(
                   margen,

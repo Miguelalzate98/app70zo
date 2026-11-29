@@ -6,6 +6,7 @@ import '../../core/utils/formato.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/campos.dart';
 import '../../core/widgets/dialogos.dart';
+import '../../core/widgets/adaptable.dart';
 import '../inventario/calculos.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
@@ -133,210 +134,216 @@ class _Contenido extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(esCompra ? 'Factura de compra' : 'Devolución')),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          // Encabezado con el total
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  primario.withValues(alpha: 0.35),
-                  primario.withValues(alpha: 0.08),
+        secciones: [
+          Seccion.ancha([
+            // Encabezado con el total
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    primario.withValues(alpha: 0.35),
+                    primario.withValues(alpha: 0.08),
+                  ],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        esCompra ? Icons.storefront_outlined : Icons.undo,
+                        color: primario,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          detalle.proveedor.nombre,
+                          style: tema.textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    formatoFechaHora(compra.fecha),
+                    style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    esCompra ? 'Total de la factura' : 'Total devuelto',
+                    style: tema.textTheme.labelLarge?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    formatoPesos(compra.total),
+                    style: tema.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      decoration:
+                      compra.anulada ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (compra.numeroFactura != null)
+                        _Pildora(
+                          icono: Icons.receipt_long_outlined,
+                          texto: 'Factura ${compra.numeroFactura}',
+                        ),
+                      _Pildora(
+                        icono: Icons.inventory_2_outlined,
+                        texto: '${detalle.lineas.length} productos · '
+                            '$unidades und',
+                      ),
+                      if (detalle.usuario != null)
+                        _Pildora(
+                          icono: Icons.person_outline,
+                          texto: detalle.usuario!,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      esCompra ? Icons.storefront_outlined : Icons.undo,
-                      color: primario,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        detalle.proveedor.nombre,
-                        style: tema.textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  formatoFechaHora(compra.fecha),
-                  style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  esCompra ? 'Total de la factura' : 'Total devuelto',
-                  style: tema.textTheme.labelLarge?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
+            if (esCompra && !compra.anulada) ...[
+              const SizedBox(height: 16),
+              _EstadoPago(
+                total: compra.total,
+                pagado: detalle.pagado,
+                debe: detalle.debe,
+                onAbonar: () => _abonar(context, ref),
+              ),
+            ],
+            if (compra.anulada) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: tema.colorScheme.errorContainer,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.block,
+                    color: tema.colorScheme.onErrorContainer,
                   ),
-                ),
-                Text(
-                  formatoPesos(compra.total),
-                  style: tema.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    decoration:
-                    compra.anulada ? TextDecoration.lineThrough : null,
+                  title: Text(
+                    'Anulada',
+                    style: TextStyle(color: tema.colorScheme.onErrorContainer),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (compra.numeroFactura != null)
-                      _Pildora(
-                        icono: Icons.receipt_long_outlined,
-                        texto: 'Factura ${compra.numeroFactura}',
-                      ),
-                    _Pildora(
-                      icono: Icons.inventory_2_outlined,
-                      texto: '${detalle.lineas.length} productos · '
-                          '$unidades und',
-                    ),
-                    if (detalle.usuario != null)
-                      _Pildora(
-                        icono: Icons.person_outline,
-                        texto: detalle.usuario!,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (esCompra && !compra.anulada) ...[
-            const SizedBox(height: 16),
-            _EstadoPago(
-              total: compra.total,
-              pagado: detalle.pagado,
-              debe: detalle.debe,
-              onAbonar: () => _abonar(context, ref),
-            ),
-          ],
-          if (compra.anulada) ...[
-            const SizedBox(height: 12),
-            Card(
-              color: tema.colorScheme.errorContainer,
-              child: ListTile(
-                leading: Icon(
-                  Icons.block,
-                  color: tema.colorScheme.onErrorContainer,
-                ),
-                title: Text(
-                  'Anulada',
-                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
-                ),
-                subtitle: Text(
-                  [
-                    compra.motivoAnulacion ?? '',
-                    if (detalle.anuladaPor != null) detalle.anuladaPor!,
-                    if (compra.anuladaEn != null)
-                      formatoFechaHora(compra.anuladaEn!),
-                  ].where((t) => t.isNotEmpty).join(' · '),
-                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
+                  subtitle: Text(
+                    [
+                      compra.motivoAnulacion ?? '',
+                      if (detalle.anuladaPor != null) detalle.anuladaPor!,
+                      if (compra.anuladaEn != null)
+                        formatoFechaHora(compra.anuladaEn!),
+                    ].where((t) => t.isNotEmpty).join(' · '),
+                    style: TextStyle(color: tema.colorScheme.onErrorContainer),
+                  ),
                 ),
               ),
-            ),
-          ],
-          if (compra.nota != null) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.notes),
-                title: Text(compra.nota!),
-              ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          Text(
-            esCompra ? 'Lo que se compró' : 'Lo que se devolvió',
-            style: tema.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: tema.colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              children: [
-                for (final linea in detalle.lineas)
-                  _FilaProducto(linea: linea, esCompra: esCompra),
-                Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: primario,
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(20),
-                    ),
-                  ),
-                  child: DefaultTextStyle.merge(
-                    style: TextStyle(
-                      color: esCompra
-                          ? tema.colorScheme.onPrimary
-                          : tema.colorScheme.onError,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        const Expanded(child: Text('TOTAL')),
-                        Text(formatoPesos(compra.total)),
-                      ],
-                    ),
-                  ),
+            ],
+            if (compra.nota != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.notes),
+                  title: Text(compra.nota!),
                 ),
-              ],
-            ),
-          ),
-          if (esCompra && detalle.pagos.isNotEmpty) ...[
+              ),
+            ],
+          ]),
+          Seccion([
             const SizedBox(height: 24),
             Text(
-              'Pagos y abonos',
+              esCompra ? 'Lo que se compró' : 'Lo que se devolvió',
               style: tema.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            for (var i = 0; i < detalle.pagos.length; i++)
-              _FilaPago(
-                pago: detalle.pagos[i],
-                ultimo: i == detalle.pagos.length - 1,
-                onBorrar: compra.anulada
-                    ? null
-                    : () => _borrarPago(context, ref, detalle.pagos[i]),
+            Container(
+              decoration: BoxDecoration(
+                color: tema.colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(20),
               ),
-          ],
-          if (!compra.anulada) ...[
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: tema.colorScheme.error,
+              child: Column(
+                children: [
+                  for (final linea in detalle.lineas)
+                    _FilaProducto(linea: linea, esCompra: esCompra),
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: primario,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(20),
+                      ),
+                    ),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        color: esCompra
+                            ? tema.colorScheme.onPrimary
+                            : tema.colorScheme.onError,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          const Expanded(child: Text('TOTAL')),
+                          Text(formatoPesos(compra.total)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              onPressed: () => _anular(context, ref),
-              icon: const Icon(Icons.block),
-              label: Text(esCompra ? 'Anular esta compra' : 'Anular devolución'),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Anular quita estas unidades del inventario. Úsalo solo si la '
-                  'compra se registró por error.',
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall
-                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-          ],
+          ]),
+          Seccion([
+            if (esCompra && detalle.pagos.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                'Pagos y abonos',
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < detalle.pagos.length; i++)
+                _FilaPago(
+                  pago: detalle.pagos[i],
+                  ultimo: i == detalle.pagos.length - 1,
+                  onBorrar: compra.anulada
+                      ? null
+                      : () => _borrarPago(context, ref, detalle.pagos[i]),
+                ),
+            ],
+            if (!compra.anulada) ...[
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: tema.colorScheme.error,
+                ),
+                onPressed: () => _anular(context, ref),
+                icon: const Icon(Icons.block),
+                label: Text(esCompra ? 'Anular esta compra' : 'Anular devolución'),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Anular quita estas unidades del inventario. Úsalo solo si la '
+                    'compra se registró por error.',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.bodySmall
+                    ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ]),
         ],
       ),
     );

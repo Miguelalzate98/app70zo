@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/adaptable.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
@@ -189,9 +190,9 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
                 ),
               ),
               Expanded(
-                child: ListView(
+                child: ListaPorSecciones(
                   padding: const EdgeInsets.only(bottom: 24),
-                  children: _filas(visibles),
+                  secciones: [Seccion.rejilla(_filas(visibles))],
                 ),
               ),
               SafeArea(
@@ -222,17 +223,29 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
     );
   }
 
+  /// Un bloque por categoría (en pantallas grandes van en columnas).
   List<Widget> _filas(List<ProductoConStock> items) {
-    final filas = <Widget>[];
+    final grupos = <Widget>[];
+    var filas = <Widget>[];
+    void cerrarGrupo() {
+      if (filas.isEmpty) return;
+      grupos.add(
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filas),
+      );
+      filas = <Widget>[];
+    }
+
     String? categoriaActual;
     for (final item in items) {
       if (item.categoria.id != categoriaActual) {
+        cerrarGrupo();
         categoriaActual = item.categoria.id;
         filas.add(EncabezadoGrupo(item.categoria.nombre));
       }
       filas.add(_filaProducto(item));
     }
-    return filas;
+    cerrarGrupo();
+    return grupos;
   }
 
   Widget _filaProducto(ProductoConStock item) {

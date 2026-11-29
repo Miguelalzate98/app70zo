@@ -407,7 +407,7 @@ class _Contenido extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: RejillaAdaptable(
-        anchoMinimo: 460,
+        anchoMinimo: 380,
         maxColumnas: 2,
         espacio: 24,
         espacioVertical: 0,

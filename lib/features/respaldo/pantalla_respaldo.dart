@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/adaptable.dart';
 import '../cuenta/cuenta_providers.dart';
 import '../cuenta/servicio_drive.dart';
 import 'formato_respaldo.dart';
@@ -188,74 +189,80 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Respaldo')),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'Tus datos ya se guardan solos en tu Google Drive. Aquí están, '
-            'además, las copias guardadas en este dispositivo. También puedes '
-            'crear una y enviarla por WhatsApp o correo.',
-            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _trabajando ? null : _crearYCompartir,
-            icon: _trabajando
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.backup_outlined),
-            label: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Crear respaldo y guardarlo'),
+        secciones: [
+          Seccion([
+            Text(
+              'Tus datos ya se guardan solos en tu Google Drive. Aquí están, '
+              'además, las copias guardadas en este dispositivo. También puedes '
+              'crear una y enviarla por WhatsApp o correo.',
+              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
             ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _trabajando ? null : _restaurarDesdeArchivo,
-            icon: const Icon(Icons.restore),
-            label: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Restaurar desde un archivo'),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _trabajando ? null : _crearYCompartir,
+              icon: _trabajando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.backup_outlined),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Crear respaldo y guardarlo'),
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          _CopiasDrive(
-            habilitado: !_trabajando,
-            onRestaurar: _restaurarNoche,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Guardados en este dispositivo',
-            style: tema.textTheme.titleMedium,
-          ),
-          Text(
-            'Cada día la app guarda un respaldo automático y conserva los '
-            'últimos $respaldosAutomaticosGuardados.',
-            style: tema.textTheme.bodySmall
-                ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          locales.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (error, _) => Text('No se pudieron leer: $error'),
-            data: (lista) => lista.isEmpty
-                ? const Text('Todavía no hay respaldos.')
-                : Column(
-                    children: [
-                      for (final archivo in lista)
-                        _FilaRespaldo(
-                          archivo: archivo,
-                          habilitado: !_trabajando,
-                          onCompartir: () => _servicio.compartir(archivo),
-                          onRestaurar: () => _restaurarLocal(archivo),
-                          onBorrar: () => _borrar(archivo),
-                        ),
-                    ],
-                  ),
-          ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _trabajando ? null : _restaurarDesdeArchivo,
+              icon: const Icon(Icons.restore),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Restaurar desde un archivo'),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
+            _CopiasDrive(
+              habilitado: !_trabajando,
+              onRestaurar: _restaurarNoche,
+            ),
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
+            Text(
+              'Guardados en este dispositivo',
+              style: tema.textTheme.titleMedium,
+            ),
+            Text(
+              'Cada día la app guarda un respaldo automático y conserva los '
+              'últimos $respaldosAutomaticosGuardados.',
+              style: tema.textTheme.bodySmall
+                  ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            locales.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Text('No se pudieron leer: $error'),
+              data: (lista) => lista.isEmpty
+                  ? const Text('Todavía no hay respaldos.')
+                  : Column(
+                      children: [
+                        for (final archivo in lista)
+                          _FilaRespaldo(
+                            archivo: archivo,
+                            habilitado: !_trabajando,
+                            onCompartir: () => _servicio.compartir(archivo),
+                            onRestaurar: () => _restaurarLocal(archivo),
+                            onBorrar: () => _borrar(archivo),
+                          ),
+                      ],
+                    ),
+            ),
+          ]),
         ],
       ),
     );

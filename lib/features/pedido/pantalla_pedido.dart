@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/widgets/adaptable.dart';
 import '../../core/database/database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
@@ -201,26 +202,31 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Resumen(
-          productos: incluidos.length,
-          costo: costoDe(items),
-          agotados:
-          items.where((p) => p.motivo == MotivoPedido.agotado).length,
-          porAgotarse: items.where((p) => p.motivo == MotivoPedido.bajo).length,
-          semanasCobertura: _semanasCobertura,
-        ),
-        const SizedBox(height: 12),
-        _Ajustes(
-          cobertura: _semanasCobertura,
-          historial: _semanasHistorial,
-          onCobertura: (v) => setState(() {
-            _semanasCobertura = v;
-            _ajustes.clear();
-          }),
-          onHistorial: (v) => setState(() {
-            _semanasHistorial = v;
-            _ajustes.clear();
-          }),
+        // En pantallas grandes, el resumen y los ajustes van lado a lado.
+        DosColumnas(
+          anchoParaDividir: 760,
+          anchoLateral: 400,
+          espacio: 12,
+          principal: _Resumen(
+              productos: incluidos.length,
+              costo: costoDe(items),
+              agotados:
+              items.where((p) => p.motivo == MotivoPedido.agotado).length,
+              porAgotarse: items.where((p) => p.motivo == MotivoPedido.bajo).length,
+              semanasCobertura: _semanasCobertura,
+            ),
+          lateral: _Ajustes(
+              cobertura: _semanasCobertura,
+              historial: _semanasHistorial,
+              onCobertura: (v) => setState(() {
+                _semanasCobertura = v;
+                _ajustes.clear();
+              }),
+              onHistorial: (v) => setState(() {
+                _semanasHistorial = v;
+                _ajustes.clear();
+              }),
+            ),
         ),
         _MasVendidos(
           productos: ref.watch(productosConStockProvider).value ?? const [],
@@ -246,6 +252,13 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
         if (items.isEmpty)
           const _SinPedido()
         else
+          // Un pedido por proveedor: en pantallas grandes, en dos columnas.
+          RejillaAdaptable(
+            anchoMinimo: 420,
+            maxColumnas: 2,
+            espacio: 16,
+            espacioVertical: 0,
+            children: [
           for (final clave in claves)
             _TarjetaProveedor(
               proveedor: proveedores[clave],
@@ -284,6 +297,8 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
                 );
               },
             ),
+            ],
+          ),
         if (items.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),

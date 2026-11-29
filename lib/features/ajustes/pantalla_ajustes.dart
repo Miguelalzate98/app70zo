@@ -5,6 +5,7 @@ import '../../core/database/database.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
+import '../../core/widgets/adaptable.dart';
 import '../avisos/servicio_avisos.dart';
 import 'ajustes_providers.dart';
 
@@ -18,85 +19,91 @@ class PantallaAjustes extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          const _Encabezado('Discoteca'),
-          configuracion.when(
-            loading: () => const _Cargando(),
-            error: (error, _) => _ErrorCarga('$error'),
-            data: (c) => Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.storefront_outlined),
-                  title: const Text('Nombre'),
-                  subtitle: Text(c.nombreDiscoteca),
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: () => _editarNombre(context, ref, c.nombreDiscoteca),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.schedule),
-                  title: const Text('Hora de corte de la jornada'),
-                  subtitle: Text(
-                    '${etiquetaHora(c.horaCorteJornada)}. Lo que pase antes '
-                        'de esa hora cuenta para la noche anterior.',
-                  ),
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: () =>
-                      _elegirHoraCorte(context, ref, c.horaCorteJornada),
-                ),
-                const ListTile(
-                  leading: Icon(Icons.attach_money),
-                  title: Text('Moneda'),
-                  subtitle: Text('Pesos colombianos (COP)'),
-                ),
-              ],
-            ),
-          ),
-          const _Encabezado('Avisos'),
-          const SeccionAvisos(),
-          const _Encabezado('Métodos de pago'),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              'Se usan al cerrar la noche para registrar cuánto dinero entró '
-                  'por cada medio. Toca uno para cambiarle el nombre.',
-            ),
-          ),
-          metodos.when(
-            loading: () => const _Cargando(),
-            error: (error, _) => _ErrorCarga('$error'),
-            data: (lista) => Column(
-              children: [
-                for (final metodo in lista)
+        secciones: [
+          Seccion([
+            const _Encabezado('Discoteca'),
+            configuracion.when(
+              loading: () => const _Cargando(),
+              error: (error, _) => _ErrorCarga('$error'),
+              data: (c) => Column(
+                children: [
                   ListTile(
-                    leading: Icon(
-                      Icons.payments_outlined,
-                      color: metodo.activo
-                          ? null
-                          : Theme.of(context).disabledColor,
+                    leading: const Icon(Icons.storefront_outlined),
+                    title: const Text('Nombre'),
+                    subtitle: Text(c.nombreDiscoteca),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: () => _editarNombre(context, ref, c.nombreDiscoteca),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.schedule),
+                    title: const Text('Hora de corte de la jornada'),
+                    subtitle: Text(
+                      '${etiquetaHora(c.horaCorteJornada)}. Lo que pase antes '
+                          'de esa hora cuenta para la noche anterior.',
                     ),
-                    title: Text(metodo.nombre),
-                    subtitle: metodo.activo ? null : const Text('Desactivado'),
-                    onTap: () => _renombrarMetodo(context, ref, metodo),
-                    trailing: Switch(
-                      value: metodo.activo,
-                      onChanged: (activo) => ejecutarConAviso(
-                        context,
-                            () => ref
-                            .read(metodosPagoRepositoryProvider)
-                            .cambiarActivo(metodo, activo),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: () =>
+                        _elegirHoraCorte(context, ref, c.horaCorteJornada),
+                  ),
+                  const ListTile(
+                    leading: Icon(Icons.attach_money),
+                    title: Text('Moneda'),
+                    subtitle: Text('Pesos colombianos (COP)'),
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          Seccion([
+            const _Encabezado('Avisos'),
+            const SeccionAvisos(),
+          ]),
+          Seccion([
+            const _Encabezado('Métodos de pago'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Se usan al cerrar la noche para registrar cuánto dinero entró '
+                    'por cada medio. Toca uno para cambiarle el nombre.',
+              ),
+            ),
+            metodos.when(
+              loading: () => const _Cargando(),
+              error: (error, _) => _ErrorCarga('$error'),
+              data: (lista) => Column(
+                children: [
+                  for (final metodo in lista)
+                    ListTile(
+                      leading: Icon(
+                        Icons.payments_outlined,
+                        color: metodo.activo
+                            ? null
+                            : Theme.of(context).disabledColor,
+                      ),
+                      title: Text(metodo.nombre),
+                      subtitle: metodo.activo ? null : const Text('Desactivado'),
+                      onTap: () => _renombrarMetodo(context, ref, metodo),
+                      trailing: Switch(
+                        value: metodo.activo,
+                        onChanged: (activo) => ejecutarConAviso(
+                          context,
+                              () => ref
+                              .read(metodosPagoRepositoryProvider)
+                              .cambiarActivo(metodo, activo),
+                        ),
                       ),
                     ),
+                  ListTile(
+                    leading: const Icon(Icons.add),
+                    title: const Text('Agregar método de pago'),
+                    onTap: () => _agregarMetodo(context, ref),
                   ),
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: const Text('Agregar método de pago'),
-                  onTap: () => _agregarMetodo(context, ref),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ]),
         ],
       ),
     );

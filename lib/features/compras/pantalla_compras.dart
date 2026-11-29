@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
+import '../../core/widgets/adaptable.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
 
@@ -85,139 +86,164 @@ class _PantallaComprasState extends ConsumerState<PantallaCompras> {
           );
           final deudaFiltro = filtradas.fold<int>(0, (s, r) => s + r.debe);
 
-          // Agrupadas por día.
+          // Agrupadas por día (cada día es un bloque: en pantallas grandes
+          // los días van en columnas).
           final filas = <Widget>[];
+          var delDia = <Widget>[];
+          void cerrarDia() {
+            if (delDia.isEmpty) return;
+            filas.add(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: delDia,
+              ),
+            );
+            delDia = <Widget>[];
+          }
+
           DateTime? dia;
           for (final resumen in filtradas) {
             final f = resumen.compra.fecha;
             final esteDia = DateTime(f.year, f.month, f.day);
             if (esteDia != dia) {
+              cerrarDia();
               dia = esteDia;
-              filas.add(_EncabezadoDia(dia: esteDia));
+              delDia.add(_EncabezadoDia(dia: esteDia));
             }
-            filas.add(_TarjetaCompra(resumen: resumen));
+            delDia.add(_TarjetaCompra(resumen: resumen));
           }
+          cerrarDia();
 
-          return ListView(
+          return ListaPorSecciones(
             padding: const EdgeInsets.only(bottom: 100),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _TarjetaDeuda(
-                  deuda: deudaTotal,
-                  facturas: porPagar.length,
-                  deudores: deudores,
-                  activo: _soloPorPagar,
-                  onTap: deudaTotal == 0
-                      ? null
-                      : () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _soloPorPagar = !_soloPorPagar);
-                  },
-                  onProveedor: (nombre) {
-                    HapticFeedback.selectionClick();
-                    setState(() {
-                      _proveedor = nombre;
-                      _soloPorPagar = true;
-                    });
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _TarjetaResumen(
-                        titulo: 'Comprado este mes',
-                        valor: formatoPesos(totalMes),
-                        icono: Icons.payments_outlined,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TarjetaResumen(
-                        titulo: 'Facturas del mes',
-                        valor: '${delMes.length}',
-                        icono: Icons.receipt_long_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        avatar: Icon(
-                          Icons.schedule_rounded,
-                          size: 18,
-                          color: _soloPorPagar ? null : _naranja,
-                        ),
-                        label: Text('Por pagar (${porPagar.length})'),
-                        selected: _soloPorPagar,
-                        showCheckmark: false,
-                        onSelected: (v) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _soloPorPagar = v);
-                        },
-                      ),
-                    ),
-                    if (proveedores.length > 1) ...[
-                      _chip('Todos', null),
-                      for (final p in proveedores) _chip(p, p),
-                    ],
-                  ],
-                ),
-              ),
-              if (_proveedor != null || _soloPorPagar)
+            secciones: [
+              Seccion([
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: Text(
-                    [
-                      if (_proveedor != null)
-                        'Con $_proveedor: ${formatoPesos(totalFiltro)}',
-                      if (deudaFiltro > 0) 'Debes ${formatoPesos(deudaFiltro)}',
-                    ].join(' · '),
-                    style: TextStyle(
-                      color: deudaFiltro > 0
-                          ? _naranja
-                          : Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: _TarjetaDeuda(
+                    deuda: deudaTotal,
+                    facturas: porPagar.length,
+                    deudores: deudores,
+                    activo: _soloPorPagar,
+                    onTap: deudaTotal == 0
+                        ? null
+                        : () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _soloPorPagar = !_soloPorPagar);
+                    },
+                    onProveedor: (nombre) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _proveedor = nombre;
+                        _soloPorPagar = true;
+                      });
+                    },
                   ),
                 ),
-              if (filas.isEmpty)
+              ]),
+              Seccion([
                 Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
                     children: [
-                      const Icon(Icons.celebration_outlined,
-                          size: 48, color: _verde),
-                      const SizedBox(height: 8),
-                      Text(
-                        _soloPorPagar
-                            ? 'No hay facturas pendientes por pagar.'
-                            : 'No hay compras con este filtro.',
-                        textAlign: TextAlign.center,
+                      Expanded(
+                        child: _TarjetaResumen(
+                          titulo: 'Comprado este mes',
+                          valor: formatoPesos(totalMes),
+                          icono: Icons.payments_outlined,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _TarjetaResumen(
+                          titulo: 'Facturas del mes',
+                          valor: '${delMes.length}',
+                          icono: Icons.receipt_long_outlined,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ...filas,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: OutlinedButton.icon(
-                  onPressed: () =>
-                      context.go('/inventario/compras/nueva?tipo=devolucion'),
-                  icon: const Icon(Icons.undo),
-                  label: const Text('Registrar devolución al proveedor'),
+              ]),
+              Seccion.ancha([
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          avatar: Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: _soloPorPagar ? null : _naranja,
+                          ),
+                          label: Text('Por pagar (${porPagar.length})'),
+                          selected: _soloPorPagar,
+                          showCheckmark: false,
+                          onSelected: (v) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _soloPorPagar = v);
+                          },
+                        ),
+                      ),
+                      if (proveedores.length > 1) ...[
+                        _chip('Todos', null),
+                        for (final p in proveedores) _chip(p, p),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
+                if (_proveedor != null || _soloPorPagar)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Text(
+                      [
+                        if (_proveedor != null)
+                          'Con $_proveedor: ${formatoPesos(totalFiltro)}',
+                        if (deudaFiltro > 0) 'Debes ${formatoPesos(deudaFiltro)}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        color: deudaFiltro > 0
+                            ? _naranja
+                            : Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                if (filas.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.celebration_outlined,
+                            size: 48, color: _verde),
+                        const SizedBox(height: 8),
+                        Text(
+                          _soloPorPagar
+                              ? 'No hay facturas pendientes por pagar.'
+                              : 'No hay compras con este filtro.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+              ]),
+              Seccion.rejilla([
+                ...filas,
+              ]),
+              Seccion.ancha([
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        context.go('/inventario/compras/nueva?tipo=devolucion'),
+                    icon: const Icon(Icons.undo),
+                    label: const Text('Registrar devolución al proveedor'),
+                  ),
+                ),
+              ]),
             ],
           );
         },

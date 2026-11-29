@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
 import '../../core/widgets/avisos.dart';
+import '../../core/widgets/adaptable.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
 
@@ -54,9 +55,10 @@ class PantallaProveedores extends ConsumerWidget {
                   ),
                 ),
               )
-            : ListView(
-                padding: const EdgeInsets.only(bottom: 96),
-                children: [
+            : ListaPorSecciones(
+              padding: const EdgeInsets.only(bottom: 96),
+              secciones: [
+                Seccion.rejilla([
                   for (final proveedor in lista)
                     ListTile(
                       leading: const Icon(Icons.storefront_outlined),
@@ -86,8 +88,9 @@ class PantallaProveedores extends ConsumerWidget {
                         ),
                       ),
                     ),
-                ],
-              ),
+                ]),
+              ],
+            ),
       ),
     );
   }

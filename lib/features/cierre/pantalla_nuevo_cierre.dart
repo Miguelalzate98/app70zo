@@ -488,7 +488,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         builder: (context, limites) {
           // Computador o tableta: los artículos a la izquierda (en dos
           // columnas) y la noche, el dinero y la nota a la derecha.
-          if (limites.maxWidth >= 1000) {
+          if (limites.maxWidth >= 820) {
             return ListView(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               children: [

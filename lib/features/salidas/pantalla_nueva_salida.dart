@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/adaptable.dart';
 import '../acceso/acceso_providers.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
@@ -253,118 +254,124 @@ class _PantallaNuevaSalidaState extends ConsumerState<PantallaNuevaSalida> {
         faltaMotivo: unidades > 0 && _motivo.text.trim().isEmpty,
         onGuardar: _guardar,
       ),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          const _Paso(numero: 1, titulo: '¿Qué pasó?'),
-          GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              // Alto fijo: así no se corta con letra grande.
-              mainAxisExtent: 112,
+        secciones: [
+          Seccion([
+            const _Paso(numero: 1, titulo: '¿Qué pasó?'),
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                // Alto fijo: así no se corta con letra grande.
+                mainAxisExtent: 112,
+              ),
+              children: [
+                for (final tipo in TipoMovimiento.salidas)
+                  _TarjetaTipo(
+                    tipo: tipo,
+                    seleccionado: tipo == _tipo,
+                    onTap: () => _elegirTipo(tipo),
+                  ),
+              ],
             ),
-            children: [
-              for (final tipo in TipoMovimiento.salidas)
-                _TarjetaTipo(
-                  tipo: tipo,
-                  seleccionado: tipo == _tipo,
-                  onTap: () => _elegirTipo(tipo),
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
+            _Paso(
+              numero: 2,
+              titulo: '¿Qué salió?',
+              detalle: unidades == 0 ? null : '$unidades und',
+            ),
+            TextField(
+              controller: _buscador,
+              decoration: InputDecoration(
+                hintText: 'Buscar producto',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
                 ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _Paso(
-            numero: 2,
-            titulo: '¿Qué salió?',
-            detalle: unidades == 0 ? null : '$unidades und',
-          ),
-          TextField(
-            controller: _buscador,
-            decoration: InputDecoration(
-              hintText: 'Buscar producto',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
+                suffixIcon: _busqueda.isEmpty
+                    ? null
+                    : IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _buscador.clear();
+                    setState(() => _busqueda = '');
+                  },
+                ),
               ),
-              suffixIcon: _busqueda.isEmpty
-                  ? null
-                  : IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  _buscador.clear();
-                  setState(() => _busqueda = '');
-                },
-              ),
+              onChanged: (texto) => setState(() => _busqueda = texto),
             ),
-            onChanged: (texto) => setState(() => _busqueda = texto),
-          ),
-          const SizedBox(height: 8),
-          if (disponibles.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'No hay productos con stock. Primero haz el conteo de '
-                    'inventario o registra una compra.',
-                textAlign: TextAlign.center,
+            const SizedBox(height: 8),
+            if (disponibles.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'No hay productos con stock. Primero haz el conteo de '
+                      'inventario o registra una compra.',
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else if (lista.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('No hay productos con ese nombre.')),
               ),
-            )
-          else if (lista.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: Text('No hay productos con ese nombre.')),
+            for (final item in lista)
+              _FilaProducto(
+                item: item,
+                cantidad: _cantidades[item.producto.id] ?? 0,
+                color: color,
+                onMenos: () => _cambiar(item, -1),
+                onMas: () => _cambiar(item, 1),
+                onEscribir: () => _escribir(item),
+              ),
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
+            const _Paso(numero: 3, titulo: 'Detalles'),
+            TextField(
+              controller: _responsable,
+              decoration: InputDecoration(
+                labelText: _tipo == TipoMovimiento.cortesia
+                    ? 'Para quién (opcional)'
+                    : 'Responsable (opcional)',
+                prefixIcon: const Icon(Icons.person_outline),
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: 60,
+              onChanged: (_) => setState(() {}),
             ),
-          for (final item in lista)
-            _FilaProducto(
-              item: item,
-              cantidad: _cantidades[item.producto.id] ?? 0,
+            _Sugerencias(
+              opciones: _sugerenciasResponsable(_tipo),
+              actual: _responsable.text,
               color: color,
-              onMenos: () => _cambiar(item, -1),
-              onMas: () => _cambiar(item, 1),
-              onEscribir: () => _escribir(item),
+              onElegir: (texto) => setState(() => _responsable.text = texto),
             ),
-          const SizedBox(height: 24),
-          const _Paso(numero: 3, titulo: 'Detalles'),
-          TextField(
-            controller: _responsable,
-            decoration: InputDecoration(
-              labelText: _tipo == TipoMovimiento.cortesia
-                  ? 'Para quién (opcional)'
-                  : 'Responsable (opcional)',
-              prefixIcon: const Icon(Icons.person_outline),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _motivo,
+              decoration: const InputDecoration(
+                labelText: 'Motivo (obligatorio)',
+                prefixIcon: Icon(Icons.notes),
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: 150,
+              onChanged: (_) => setState(() {}),
             ),
-            textCapitalization: TextCapitalization.sentences,
-            maxLength: 60,
-            onChanged: (_) => setState(() {}),
-          ),
-          _Sugerencias(
-            opciones: _sugerenciasResponsable(_tipo),
-            actual: _responsable.text,
-            color: color,
-            onElegir: (texto) => setState(() => _responsable.text = texto),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _motivo,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (obligatorio)',
-              prefixIcon: Icon(Icons.notes),
+            _Sugerencias(
+              opciones: _sugerenciasMotivo(_tipo),
+              actual: _motivo.text,
+              color: color,
+              onElegir: (texto) => setState(() => _motivo.text = texto),
             ),
-            textCapitalization: TextCapitalization.sentences,
-            maxLength: 150,
-            onChanged: (_) => setState(() {}),
-          ),
-          _Sugerencias(
-            opciones: _sugerenciasMotivo(_tipo),
-            actual: _motivo.text,
-            color: color,
-            onElegir: (texto) => setState(() => _motivo.text = texto),
-          ),
+          ]),
         ],
       ),
     );

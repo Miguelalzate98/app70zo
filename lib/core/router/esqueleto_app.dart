@@ -18,20 +18,10 @@ import '../utils/jornada.dart';
 import '../widgets/adaptable.dart';
 import '../widgets/logo.dart';
 
-/// Pantallas que en el computador aprovechan todo el ancho (tableros y
-/// listas en columnas). Las demás (formularios y detalles) quedan
-/// centradas con un ancho cómodo de leer.
-const _rutasAnchas = {
-  '/inicio',
-  '/inventario',
-  '/cierre',
-  '/cierre/nuevo',
-  '/mas',
-  '/mas/reportes',
-};
-
-double _anchoMaximoPara(String ruta) =>
-    _rutasAnchas.contains(ruta) ? 1440 : 920;
+/// Ancho máximo del contenido en tableta y computador: cada pantalla
+/// aprovecha el ancho con columnas; solo en monitores muy grandes queda
+/// centrado para que no se estire de más.
+const _anchoMaximo = 1600.0;
 
 /// Estructura principal de la app.
 ///
@@ -144,7 +134,7 @@ class EsqueletoApp extends ConsumerWidget {
           color: Theme.of(context).scaffoldBackgroundColor,
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: _anchoMaximoPara(ruta)),
+              constraints: const BoxConstraints(maxWidth: _anchoMaximo),
               child: SizedBox.expand(child: navigationShell),
             ),
           ),

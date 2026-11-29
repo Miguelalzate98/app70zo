@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/utils/formato.dart';
+import '../../core/widgets/adaptable.dart';
 import '../acceso/acceso_providers.dart';
 import '../inventario/tipo_movimiento.dart';
 import 'salidas_providers.dart';
@@ -74,68 +75,77 @@ class _PantallaSalidasState extends ConsumerState<PantallaSalidas> {
             grupos.putIfAbsent(resumen.salida.jornada, () => []).add(resumen);
           }
 
-          return ListView(
+          return ListaPorSecciones(
             padding: const EdgeInsets.only(bottom: 100),
-            children: [
-              // Tarjetas por tipo: tocarlas filtra la lista.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  children: [
-                    for (final tipo in TipoMovimiento.salidas)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            right: tipo == TipoMovimiento.salidas.last ? 0 : 8,
-                          ),
-                          child: _TarjetaTipo(
-                            tipo: tipo,
-                            unidades: unidadesPorTipo[tipo] ?? 0,
-                            seleccionado: _filtro == tipo,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(
-                                    () => _filtro = _filtro == tipo ? null : tipo,
-                              );
-                            },
+            secciones: [
+              Seccion.ancha([
+                // Tarjetas por tipo: tocarlas filtra la lista.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(
+                    children: [
+                      for (final tipo in TipoMovimiento.salidas)
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: tipo == TipoMovimiento.salidas.last ? 0 : 8,
+                            ),
+                            child: _TarjetaTipo(
+                              tipo: tipo,
+                              unidades: unidadesPorTipo[tipo] ?? 0,
+                              seleccionado: _filtro == tipo,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(
+                                      () => _filtro = _filtro == tipo ? null : tipo,
+                                );
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Text(
-                  [
-                    'Unidades de este mes',
-                    if (esAdmin) 'costo ${formatoPesos(costoMes)}',
-                    if (_filtro != null) 'toca de nuevo para ver todas',
-                  ].join(' · '),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ],
                   ),
                 ),
-              ),
-              if (filtradas.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Text(
-                    'No hay salidas registradas. Cada cortesía, botella rota '
-                        'o consumo del personal se registra aquí para que el '
-                        'cierre de la noche cuadre.',
-                    textAlign: TextAlign.center,
+                    [
+                      'Unidades de este mes',
+                      if (esAdmin) 'costo ${formatoPesos(costoMes)}',
+                      if (_filtro != null) 'toca de nuevo para ver todas',
+                    ].join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              for (final grupo in grupos.entries) ...[
-                _EncabezadoNoche(
-                  jornada: grupo.key,
-                  totales: TotalesSalidas.de(grupo.value.map((r) => r.salida)),
-                  esAdmin: esAdmin,
-                ),
-                for (final resumen in grupo.value)
-                  _TarjetaSalida(resumen: resumen, esAdmin: esAdmin),
-              ],
+                if (filtradas.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'No hay salidas registradas. Cada cortesía, botella rota '
+                          'o consumo del personal se registra aquí para que el '
+                          'cierre de la noche cuadre.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ]),
+              Seccion.rejilla([
+                for (final grupo in grupos.entries)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _EncabezadoNoche(
+                        jornada: grupo.key,
+                        totales:
+                            TotalesSalidas.de(grupo.value.map((r) => r.salida)),
+                        esAdmin: esAdmin,
+                      ),
+                      for (final resumen in grupo.value)
+                        _TarjetaSalida(resumen: resumen, esAdmin: esAdmin),
+                    ],
+                  ),
+              ]),
             ],
           );
         },

@@ -7,6 +7,7 @@ import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/adaptable.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
@@ -303,182 +304,185 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
         forma: _esCompra && _lineas.isNotEmpty ? _forma : null,
         pagado: _pagado,
       ),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          // 1. Proveedor
-          _Titulo(
-            numero: 1,
-            texto: _esCompra ? '¿A quién le compraste?' : '¿A quién le devuelves?',
-          ),
-          SizedBox(
-            height: 92,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final Proveedor p in opciones)
-                  _ChipProveedor(
-                    nombre: p.nombre,
-                    seleccionado: p.id == _proveedorId,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _proveedorId = p.id);
-                    },
-                  ),
-                _ChipProveedor(
-                  nombre: 'Nuevo',
-                  nuevo: true,
-                  seleccionado: false,
-                  onTap: _nuevoProveedor,
-                ),
-              ],
+        secciones: [
+          Seccion([
+            // 1. Proveedor
+            _Titulo(
+              numero: 1,
+              texto: _esCompra ? '¿A quién le compraste?' : '¿A quién le devuelves?',
             ),
-          ),
-          if (_esCompra) ...[
-            const SizedBox(height: 8),
-            TextField(
-              controller: _factura,
-              maxLength: 30,
-              decoration: const InputDecoration(
-                labelText: 'Número de factura (opcional)',
-                prefixIcon: Icon(Icons.receipt_long_outlined),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-
-          // 2. Productos
-          _Titulo(
-            numero: 2,
-            texto: _esCompra ? '¿Qué llegó?' : '¿Qué devuelves?',
-            detalle: _lineas.isEmpty
-                ? null
-                : '${_lineas.length} '
-                '${_lineas.length == 1 ? 'producto' : 'productos'}',
-          ),
-          if (_lineas.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: tema.colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
+            SizedBox(
+              height: 92,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
                 children: [
-                  Icon(
-                    Icons.local_shipping_outlined,
-                    size: 40,
-                    color: tema.colorScheme.primary,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _esCompra
-                        ? 'Agrega uno por uno los productos de la factura, '
-                        'con su cantidad y su precio.'
-                        : 'Agrega los productos que devuelves.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          for (var i = 0; i < _lineas.length; i++)
-            _TarjetaLinea(
-              key: ValueKey(_lineas[i].item.producto.id),
-              linea: _lineas[i],
-              esCompra: _esCompra,
-              onCambio: (nueva) => setState(() => _lineas[i] = nueva),
-              onQuitar: () {
-                HapticFeedback.selectionClick();
-                setState(() => _lineas.removeAt(i));
-              },
-            ),
-          const SizedBox(height: 12),
-          FilledButton.tonalIcon(
-            onPressed:
-            productos.isEmpty ? null : () => _agregarProducto(productos),
-            icon: const Icon(Icons.add),
-            label: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Agregar producto'),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // 3. Pago
-          if (_esCompra) ...[
-            const SizedBox(height: 8),
-            const _Titulo(numero: 3, texto: '¿Cómo la pagaste?'),
-            Row(
-              children: [
-                for (final forma in FormaPago.values) ...[
-                  if (forma != FormaPago.contado) const SizedBox(width: 10),
-                  Expanded(
-                    child: _TarjetaPago(
-                      forma: forma,
-                      seleccionada: _forma == forma,
+                  for (final Proveedor p in opciones)
+                    _ChipProveedor(
+                      nombre: p.nombre,
+                      seleccionado: p.id == _proveedorId,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _forma = forma);
+                        setState(() => _proveedorId = p.id);
                       },
                     ),
+                  _ChipProveedor(
+                    nombre: 'Nuevo',
+                    nuevo: true,
+                    seleccionado: false,
+                    onTap: _nuevoProveedor,
                   ),
                 ],
-              ],
+              ),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: _forma == FormaPago.abono
-                  ? Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: TextField(
-                  controller: _abono,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FormateadorMiles()],
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 20,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: '¿Cuánto abonaste?',
-                    prefixText: r'$ ',
-                    prefixIcon: Icon(
-                      FormaPago.abono.icono,
-                      color: FormaPago.abono.color,
+            if (_esCompra) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _factura,
+                maxLength: 30,
+                decoration: const InputDecoration(
+                  labelText: 'Número de factura (opcional)',
+                  prefixIcon: Icon(Icons.receipt_long_outlined),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+          ]),
+          Seccion([
+            // 2. Productos
+            _Titulo(
+              numero: 2,
+              texto: _esCompra ? '¿Qué llegó?' : '¿Qué devuelves?',
+              detalle: _lineas.isEmpty
+                  ? null
+                  : '${_lineas.length} '
+                  '${_lineas.length == 1 ? 'producto' : 'productos'}',
+            ),
+            if (_lineas.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: tema.colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.local_shipping_outlined,
+                      size: 40,
+                      color: tema.colorScheme.primary,
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _esCompra
+                          ? 'Agrega uno por uno los productos de la factura, '
+                          'con su cantidad y su precio.'
+                          : 'Agrega los productos que devuelves.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            for (var i = 0; i < _lineas.length; i++)
+              _TarjetaLinea(
+                key: ValueKey(_lineas[i].item.producto.id),
+                linea: _lineas[i],
+                esCompra: _esCompra,
+                onCambio: (nueva) => setState(() => _lineas[i] = nueva),
+                onQuitar: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _lineas.removeAt(i));
+                },
+              ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed:
+              productos.isEmpty ? null : () => _agregarProducto(productos),
+              icon: const Icon(Icons.add),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Agregar producto'),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ]),
+          Seccion([
+            // 3. Pago
+            if (_esCompra) ...[
+              const SizedBox(height: 8),
+              const _Titulo(numero: 3, texto: '¿Cómo la pagaste?'),
+              Row(
+                children: [
+                  for (final forma in FormaPago.values) ...[
+                    if (forma != FormaPago.contado) const SizedBox(width: 10),
+                    Expanded(
+                      child: _TarjetaPago(
+                        forma: forma,
+                        seleccionada: _forma == forma,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _forma = forma);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _forma == FormaPago.abono
+                    ? Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: TextField(
+                    controller: _abono,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FormateadorMiles()],
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: '¿Cuánto abonaste?',
+                      prefixText: r'$ ',
+                      prefixIcon: Icon(
+                        FormaPago.abono.icono,
+                        color: FormaPago.abono.color,
+                      ),
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  onChanged: (_) => setState(() {}),
+                )
+                    : const SizedBox(width: double.infinity),
+              ),
+              const SizedBox(height: 14),
+              _ResumenPago(total: total, pagado: _pagado, forma: _forma),
+              const SizedBox(height: 16),
+            ],
+            // Nota
+            if (_verNota || !_esCompra)
+              TextField(
+                controller: _nota,
+                maxLength: 200,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: _esCompra ? 'Nota' : 'Motivo de la devolución',
+                  prefixIcon: const Icon(Icons.notes),
                 ),
               )
-                  : const SizedBox(width: double.infinity),
-            ),
-            const SizedBox(height: 14),
-            _ResumenPago(total: total, pagado: _pagado, forma: _forma),
-            const SizedBox(height: 16),
-          ],
-
-          // Nota
-          if (_verNota || !_esCompra)
-            TextField(
-              controller: _nota,
-              maxLength: 200,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: _esCompra ? 'Nota' : 'Motivo de la devolución',
-                prefixIcon: const Icon(Icons.notes),
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _verNota = true),
+                  icon: const Icon(Icons.notes),
+                  label: const Text('Agregar una nota'),
+                ),
               ),
-            )
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _verNota = true),
-                icon: const Icon(Icons.notes),
-                label: const Text('Agregar una nota'),
-              ),
-            ),
+          ]),
         ],
       ),
     );

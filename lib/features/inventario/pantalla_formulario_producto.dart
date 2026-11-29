@@ -7,6 +7,7 @@ import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/adaptable.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
 
@@ -377,342 +378,345 @@ class _FormularioState extends ConsumerState<_Formulario> {
           ),
         ),
       ),
-      body: ListView(
+      body: ListaPorSecciones(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          _Vista(
-            nombre: _nombre.text.trim(),
-            presentacion: _presentacion.text.trim(),
-            categoria: categoria?.nombre,
-            color: color,
-            costo: _costoUnidad,
-            precio: _precioVenta,
-            porCaja: _cajaReal,
-          ),
-          const SizedBox(height: 24),
-
-          // 1. Nombre y presentación
-          const _Titulo(icono: Icons.edit_outlined, texto: '¿Cómo se llama?'),
-          TextField(
-            controller: _nombre,
-            textCapitalization: TextCapitalization.words,
-            maxLength: 60,
-            style: tema.textTheme.titleMedium,
-            decoration: InputDecoration(
-              hintText: 'Ej: Aguardiente Antioqueño Tapa Azul',
-              errorText: faltaNombre ? 'Escribe el nombre.' : null,
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
+        secciones: [
+          Seccion.ancha([
+            _Vista(
+              nombre: _nombre.text.trim(),
+              presentacion: _presentacion.text.trim(),
+              categoria: categoria?.nombre,
+              color: color,
+              costo: _costoUnidad,
+              precio: _precioVenta,
+              porCaja: _cajaReal,
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 4),
-          Text('Tamaño o presentación', style: tema.textTheme.labelLarge),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final p in _presentaciones)
-                ChoiceChip(
-                  label: Text(p),
-                  selected: _presentacion.text == p,
-                  onSelected: (sel) {
-                    _toque();
-                    setState(() => _presentacion.text = sel ? p : '');
-                  },
+            const SizedBox(height: 24),
+          ]),
+          Seccion([
+            // 1. Nombre y presentación
+            const _Titulo(icono: Icons.edit_outlined, texto: '¿Cómo se llama?'),
+            TextField(
+              controller: _nombre,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 60,
+              style: tema.textTheme.titleMedium,
+              decoration: InputDecoration(
+                hintText: 'Ej: Aguardiente Antioqueño Tapa Azul',
+                errorText: faltaNombre ? 'Escribe el nombre.' : null,
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _presentacion,
-            maxLength: 30,
-            decoration: const InputDecoration(
-              hintText: 'Otra (escríbela)',
-              prefixIcon: Icon(Icons.straighten),
-              isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-
-          // 2. Categoría
-          _Titulo(
-            icono: Icons.category_outlined,
-            texto: '¿Qué es?',
-            error: faltaCategoria ? 'Elige una' : null,
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in _opciones)
-                _ChipCategoria(
-                  nombre: c.nombre,
-                  color: _colorDe(c),
-                  icono: _iconoDe(c.nombre),
-                  seleccionado: categoria?.id == c.id,
-                  onTap: () {
-                    _toque();
-                    setState(() {
-                      _categoriaId = c.id;
-                      _categoriaNueva = null;
-                    });
-                  },
+            const SizedBox(height: 4),
+            Text('Tamaño o presentación', style: tema.textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in _presentaciones)
+                  ChoiceChip(
+                    label: Text(p),
+                    selected: _presentacion.text == p,
+                    onSelected: (sel) {
+                      _toque();
+                      setState(() => _presentacion.text = sel ? p : '');
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _presentacion,
+              maxLength: 30,
+              decoration: const InputDecoration(
+                hintText: 'Otra (escríbela)',
+                prefixIcon: Icon(Icons.straighten),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            // 2. Categoría
+            _Titulo(
+              icono: Icons.category_outlined,
+              texto: '¿Qué es?',
+              error: faltaCategoria ? 'Elige una' : null,
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in _opciones)
+                  _ChipCategoria(
+                    nombre: c.nombre,
+                    color: _colorDe(c),
+                    icono: _iconoDe(c.nombre),
+                    seleccionado: categoria?.id == c.id,
+                    onTap: () {
+                      _toque();
+                      setState(() {
+                        _categoriaId = c.id;
+                        _categoriaNueva = null;
+                      });
+                    },
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 18),
+                  label: const Text('Nueva'),
+                  onPressed: _nuevaCategoria,
                 ),
-              ActionChip(
-                avatar: const Icon(Icons.add, size: 18),
-                label: const Text('Nueva'),
-                onPressed: _nuevaCategoria,
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-
-          // 3. Cómo se compra
-          const _Titulo(
-            icono: Icons.local_shipping_outlined,
-            texto: '¿Cómo lo compras?',
-          ),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(
-                value: false,
-                icon: Icon(Icons.liquor_outlined),
-                label: Text('Por unidad'),
-              ),
-              ButtonSegment(
-                value: true,
-                icon: Icon(Icons.inventory_2_outlined),
-                label: Text('Caja o paca'),
-              ),
-            ],
-            selected: {_porCaja},
-            onSelectionChanged: (s) {
-              _toque();
-              setState(() {
-                _porCaja = s.first;
-                if (!_porCaja) _costoDeCaja = false;
-              });
-            },
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            child: !_porCaja
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '¿Cuántas trae cada caja?',
-                    style: tema.textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final t in _tamanosCaja)
-                              ChoiceChip(
-                                label: Text('$t'),
-                                selected: _unidadesPorCaja == t,
-                                onSelected: (_) {
-                                  _toque();
-                                  setState(() => _unidadesPorCaja = t);
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                      _Contador(
-                        valor: _unidadesPorCaja,
-                        minimo: 2,
-                        onCambio: (v) =>
-                            setState(() => _unidadesPorCaja = v),
-                        onEscribir: () => _escribirNumero(
-                          titulo: 'Unidades por caja',
-                          actual: _unidadesPorCaja,
-                          onListo: (v) =>
-                          _unidadesPorCaja = v < 2 ? 2 : v,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
-          ),
-          const SizedBox(height: 28),
-
-          // 4. Costo
-          const _Titulo(
-            icono: Icons.payments_outlined,
-            texto: '¿A cómo lo compras?',
-          ),
-          if (_porCaja) ...[
+            const SizedBox(height: 28),
+          ]),
+          Seccion([
+            // 3. Cómo se compra
+            const _Titulo(
+              icono: Icons.local_shipping_outlined,
+              texto: '¿Cómo lo compras?',
+            ),
             SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: false, label: Text('Precio por unidad')),
-                ButtonSegment(value: true, label: Text('Precio por caja')),
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.liquor_outlined),
+                  label: Text('Por unidad'),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.inventory_2_outlined),
+                  label: Text('Caja o paca'),
+                ),
               ],
-              selected: {_costoDeCaja},
+              selected: {_porCaja},
               onSelectionChanged: (s) {
                 _toque();
-                setState(() => _costoDeCaja = s.first);
+                setState(() {
+                  _porCaja = s.first;
+                  if (!_porCaja) _costoDeCaja = false;
+                });
               },
             ),
-            const SizedBox(height: 12),
-          ],
-          TextField(
-            controller: _costo,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FormateadorMiles()],
-            style: tema.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-            decoration: InputDecoration(
-              prefixText: r'$ ',
-              hintText: '0',
-              helperText: _costoDeCaja && _porCaja
-                  ? 'Cada unidad te sale a ${formatoPesos(_costoUnidad)}'
-                  : 'Al registrar compras se actualiza solo.',
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 28),
-
-          // 5. Precio de venta
-          _Titulo(
-            icono: Icons.sell_outlined,
-            texto: '¿A cómo lo vendes?',
-            error: faltaPrecio ? 'Falta' : null,
-          ),
-          TextField(
-            controller: _precio,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FormateadorMiles()],
-            style: tema.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-            decoration: InputDecoration(
-              prefixText: r'$ ',
-              hintText: '0',
-              helperText: 'Precio de una unidad en la discoteca.',
-              errorText: faltaPrecio ? 'Escribe a cómo lo vendes' : null,
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (_precioVenta > 0 && _costoUnidad > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: (ganancia < 0
-                      ? tema.colorScheme.error
-                      : const Color(0xFF4ADE80))
-                      .withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              child: !_porCaja
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      ganancia < 0 ? Icons.trending_down : Icons.trending_up,
-                      color: ganancia < 0
-                          ? tema.colorScheme.error
-                          : const Color(0xFF4ADE80),
+                    Text(
+                      '¿Cuántas trae cada caja?',
+                      style: tema.textTheme.labelLarge,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        ganancia < 0
-                            ? 'Lo vendes por debajo de lo que te cuesta: '
-                            'pierdes ${formatoPesos(-ganancia)} por unidad.'
-                            : 'Ganas ${formatoPesos(ganancia)} por unidad '
-                            '(${(ganancia * 100 / _precioVenta).round()} %).',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final t in _tamanosCaja)
+                                ChoiceChip(
+                                  label: Text('$t'),
+                                  selected: _unidadesPorCaja == t,
+                                  onSelected: (_) {
+                                    _toque();
+                                    setState(() => _unidadesPorCaja = t);
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                        _Contador(
+                          valor: _unidadesPorCaja,
+                          minimo: 2,
+                          onCambio: (v) =>
+                              setState(() => _unidadesPorCaja = v),
+                          onEscribir: () => _escribirNumero(
+                            titulo: 'Unidades por caja',
+                            actual: _unidadesPorCaja,
+                            onListo: (v) =>
+                            _unidadesPorCaja = v < 2 ? 2 : v,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-          const SizedBox(height: 28),
-
-          // 6. Mínimo
-          const _Titulo(
-            icono: Icons.notifications_active_outlined,
-            texto: 'Avísame cuando queden',
-          ),
-          _FilaContador(
-            texto: _minimo == 0
-                ? 'Sin aviso'
-                : '$_minimo ${_minimo == 1 ? 'unidad' : 'unidades'} o menos',
-            ayuda: 'Aparece como "por agotarse" en el inventario.',
-            contador: _Contador(
-              valor: _minimo,
-              minimo: 0,
-              onCambio: (v) => setState(() => _minimo = v),
-              onEscribir: () => _escribirNumero(
-                titulo: 'Mínimo antes de comprar',
-                actual: _minimo,
-                onListo: (v) => _minimo = v,
-              ),
-            ),
-          ),
-
-          // 7. Cantidad inicial (solo al crear)
-          if (_esNuevo) ...[
             const SizedBox(height: 28),
+          ]),
+          Seccion([
+            // 4. Costo
             const _Titulo(
-              icono: Icons.fact_check_outlined,
-              texto: '¿Cuántas tienes ahora?',
+              icono: Icons.payments_outlined,
+              texto: '¿A cómo lo compras?',
+            ),
+            if (_porCaja) ...[
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Precio por unidad')),
+                  ButtonSegment(value: true, label: Text('Precio por caja')),
+                ],
+                selected: {_costoDeCaja},
+                onSelectionChanged: (s) {
+                  _toque();
+                  setState(() => _costoDeCaja = s.first);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _costo,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FormateadorMiles()],
+              style: tema.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+              decoration: InputDecoration(
+                prefixText: r'$ ',
+                hintText: '0',
+                helperText: _costoDeCaja && _porCaja
+                    ? 'Cada unidad te sale a ${formatoPesos(_costoUnidad)}'
+                    : 'Al registrar compras se actualiza solo.',
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 28),
+            // 5. Precio de venta
+            _Titulo(
+              icono: Icons.sell_outlined,
+              texto: '¿A cómo lo vendes?',
+              error: faltaPrecio ? 'Falta' : null,
+            ),
+            TextField(
+              controller: _precio,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FormateadorMiles()],
+              style: tema.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+              decoration: InputDecoration(
+                prefixText: r'$ ',
+                hintText: '0',
+                helperText: 'Precio de una unidad en la discoteca.',
+                errorText: faltaPrecio ? 'Escribe a cómo lo vendes' : null,
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_precioVenta > 0 && _costoUnidad > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (ganancia < 0
+                        ? tema.colorScheme.error
+                        : const Color(0xFF4ADE80))
+                        .withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        ganancia < 0 ? Icons.trending_down : Icons.trending_up,
+                        color: ganancia < 0
+                            ? tema.colorScheme.error
+                            : const Color(0xFF4ADE80),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          ganancia < 0
+                              ? 'Lo vendes por debajo de lo que te cuesta: '
+                              'pierdes ${formatoPesos(-ganancia)} por unidad.'
+                              : 'Ganas ${formatoPesos(ganancia)} por unidad '
+                              '(${(ganancia * 100 / _precioVenta).round()} %).',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 28),
+          ]),
+          Seccion([
+            // 6. Mínimo
+            const _Titulo(
+              icono: Icons.notifications_active_outlined,
+              texto: 'Avísame cuando queden',
             ),
             _FilaContador(
-              texto: _inicial == null
-                  ? 'Lo cuento después'
-                  : '$_inicial ${_inicial == 1 ? 'unidad' : 'unidades'}',
-              ayuda: _inicial == null
-                  ? 'Toca + para registrar lo que hay en la discoteca.'
-                  : 'Queda como inventario inicial.',
+              texto: _minimo == 0
+                  ? 'Sin aviso'
+                  : '$_minimo ${_minimo == 1 ? 'unidad' : 'unidades'} o menos',
+              ayuda: 'Aparece como "por agotarse" en el inventario.',
               contador: _Contador(
-                valor: _inicial ?? 0,
+                valor: _minimo,
                 minimo: 0,
-                pasoGrande: _porCaja ? _unidadesPorCaja : null,
-                onCambio: (v) => setState(() => _inicial = v),
+                onCambio: (v) => setState(() => _minimo = v),
                 onEscribir: () => _escribirNumero(
-                  titulo: '¿Cuántas hay ahora?',
-                  actual: _inicial,
-                  onListo: (v) => _inicial = v,
+                  titulo: 'Mínimo antes de comprar',
+                  actual: _minimo,
+                  onListo: (v) => _minimo = v,
                 ),
               ),
             ),
-            if (_inicial != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _inicial = null),
-                  child: const Text('Mejor lo cuento después'),
+            // 7. Cantidad inicial (solo al crear)
+            if (_esNuevo) ...[
+              const SizedBox(height: 28),
+              const _Titulo(
+                icono: Icons.fact_check_outlined,
+                texto: '¿Cuántas tienes ahora?',
+              ),
+              _FilaContador(
+                texto: _inicial == null
+                    ? 'Lo cuento después'
+                    : '$_inicial ${_inicial == 1 ? 'unidad' : 'unidades'}',
+                ayuda: _inicial == null
+                    ? 'Toca + para registrar lo que hay en la discoteca.'
+                    : 'Queda como inventario inicial.',
+                contador: _Contador(
+                  valor: _inicial ?? 0,
+                  minimo: 0,
+                  pasoGrande: _porCaja ? _unidadesPorCaja : null,
+                  onCambio: (v) => setState(() => _inicial = v),
+                  onEscribir: () => _escribirNumero(
+                    titulo: '¿Cuántas hay ahora?',
+                    actual: _inicial,
+                    onListo: (v) => _inicial = v,
+                  ),
                 ),
               ),
-          ],
+              if (_inicial != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => _inicial = null),
+                    child: const Text('Mejor lo cuento después'),
+                  ),
+                ),
+            ],
+          ]),
         ],
       ),
     );
