@@ -70,49 +70,111 @@ class PantallaInicio extends ConsumerWidget {
             if (r.cierre.jornada == noche) cierreNoche = r;
           }
 
-          final secciones = <Widget>[
-            _Encabezado(discoteca: c.nombreDiscoteca, ahora: ahora),
-            _TarjetaNoche(
-              noche: noche,
-              cierre: cierreNoche,
-              ahora: ahora,
-              esAdmin: esAdmin,
-            ),
-            if (esAdmin) const _Atajos(),
-            _Atencion(
-              esAdmin: esAdmin,
-              noche: noche,
-              actual: actual,
-              cerradas: cerradas,
-              ahora: ahora,
-            ),
-            if (esAdmin) const TarjetaPedidoInicio(),
-            if (esAdmin)
-              _Semana(jornadaActual: actual, cierres: vigentes)
-            else
-              _UltimaNoche(cierres: vigentes, excepto: cierreNoche),
-          ];
+          final encabezado =
+              _Encabezado(discoteca: c.nombreDiscoteca, ahora: ahora);
+          final tarjetaNoche = _TarjetaNoche(
+            noche: noche,
+            cierre: cierreNoche,
+            ahora: ahora,
+            esAdmin: esAdmin,
+          );
+          final atencion = _Atencion(
+            esAdmin: esAdmin,
+            noche: noche,
+            actual: actual,
+            cerradas: cerradas,
+            ahora: ahora,
+          );
+          final historial = esAdmin
+              ? _Semana(jornadaActual: actual, cierres: vigentes)
+              : _UltimaNoche(cierres: vigentes, excepto: cierreNoche);
 
           return RefreshIndicator(
             // Deslizar hacia abajo guarda ya en Google Drive.
             onRefresh: () => ref.read(nubeProvider.notifier).subir(),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 12,
-                16,
-                120,
-              ),
-              children: [
-                for (var i = 0; i < secciones.length; i++)
-                  _Entrada(
-                    indice: i,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: secciones[i],
+            child: LayoutBuilder(
+              builder: (context, limites) {
+                // En el computador o la tableta: un tablero en dos
+                // columnas (la noche y la semana a la izquierda; atajos,
+                // pendientes y pedido a la derecha).
+                final ancha = limites.maxWidth >= 900;
+                final margen = ancha ? 32.0 : 16.0;
+                final padding = EdgeInsets.fromLTRB(
+                  margen,
+                  MediaQuery.paddingOf(context).top + (ancha ? 28 : 12),
+                  margen,
+                  ancha ? 40 : 120,
+                );
+
+                if (!ancha) {
+                  final secciones = <Widget>[
+                    encabezado,
+                    tarjetaNoche,
+                    if (esAdmin) const _Atajos(),
+                    atencion,
+                    if (esAdmin) const TarjetaPedidoInicio(),
+                    historial,
+                  ];
+                  return ListView(
+                    padding: padding,
+                    children: [
+                      for (var i = 0; i < secciones.length; i++)
+                        _Entrada(
+                          indice: i,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: secciones[i],
+                          ),
+                        ),
+                    ],
+                  );
+                }
+
+                Widget columna(List<Widget> piezas, int desde) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < piezas.length; i++)
+                          _Entrada(
+                            indice: desde + i,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 24),
+                              child: piezas[i],
+                            ),
+                          ),
+                      ],
+                    );
+
+                return ListView(
+                  padding: padding,
+                  children: [
+                    _Entrada(
+                      indice: 0,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 28),
+                        child: encabezado,
+                      ),
                     ),
-                  ),
-              ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: columna([tarjetaNoche, historial], 1),
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          flex: 2,
+                          child: columna([
+                            if (esAdmin) const _Atajos(),
+                            atencion,
+                            if (esAdmin) const TarjetaPedidoInicio(),
+                          ], 2),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
           );
         },

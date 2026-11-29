@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../features/acceso/acceso_providers.dart';
 import '../../features/ajustes/ajustes_providers.dart';
@@ -14,15 +15,40 @@ import '../../features/inventario/inventario_providers.dart';
 import '../providers.dart';
 import '../theme/tema.dart';
 import '../utils/jornada.dart';
+import '../widgets/adaptable.dart';
+import '../widgets/logo.dart';
+
+/// Pantallas que en el computador aprovechan todo el ancho (tableros y
+/// listas en columnas). Las demás (formularios y detalles) quedan
+/// centradas con un ancho cómodo de leer.
+const _rutasAnchas = {
+  '/inicio',
+  '/inventario',
+  '/cierre',
+  '/cierre/nuevo',
+  '/mas',
+  '/mas/reportes',
+};
+
+double _anchoMaximoPara(String ruta) =>
+    _rutasAnchas.contains(ruta) ? 1440 : 920;
 
 /// Estructura principal de la app.
 ///
 /// Celular: barra inferior con un botón central "+" para registrar rápido.
-/// Tablet o computador: menú lateral con el mismo botón arriba.
+/// Tableta: menú lateral con íconos y el mismo botón arriba.
+/// Computador: menú lateral completo, con accesos directos y la cuenta.
 class EsqueletoApp extends ConsumerWidget {
-  const EsqueletoApp({super.key, required this.navigationShell});
+  const EsqueletoApp({
+    super.key,
+    required this.navigationShell,
+    this.ruta = '',
+  });
 
   final StatefulNavigationShell navigationShell;
+
+  /// Ruta abierta ahora (para el ancho del contenido y el menú lateral).
+  final String ruta;
 
   void _ir(int rama) {
     HapticFeedback.selectionClick();
@@ -108,8 +134,42 @@ class EsqueletoApp extends ConsumerWidget {
       );
     }
 
-    final esAncha = MediaQuery.sizeOf(context).width >= 800;
-    if (esAncha) {
+    final tamano = context.tamanoPantalla;
+    if (tamano != TamanoPantalla.compacta) {
+      // El contenido queda centrado con un ancho máximo: los tableros
+      // aprovechan la pantalla y los formularios no se estiran de lado a
+      // lado.
+      final contenido = Expanded(
+        child: ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: _anchoMaximoPara(ruta)),
+              child: SizedBox.expand(child: navigationShell),
+            ),
+          ),
+        ),
+      );
+
+      if (tamano == TamanoPantalla.amplia) {
+        return Scaffold(
+          body: Row(
+            children: [
+              _MenuLateral(
+                destinos: destinos,
+                seleccionado: navigationShell.currentIndex,
+                ruta: ruta,
+                esAdmin: esAdmin,
+                onDestino: _ir,
+                onRegistrar: abrirAcciones,
+              ),
+              const VerticalDivider(width: 1),
+              contenido,
+            ],
+          ),
+        );
+      }
+
       return Scaffold(
         body: Row(
           children: [
@@ -135,16 +195,7 @@ class EsqueletoApp extends ConsumerWidget {
               ],
             ),
             const VerticalDivider(width: 1),
-            // En tableta el contenido queda centrado y con un ancho cómodo
-            // de leer, en vez de estirarse de lado a lado.
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: SizedBox.expand(child: navigationShell),
-                ),
-              ),
-            ),
+            contenido,
           ],
         ),
       );
@@ -188,6 +239,387 @@ class _Destino {
     }
     if (punto) return Badge(smallSize: 8, child: base);
     return base;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Menú lateral (computador)
+// ---------------------------------------------------------------------------
+
+class _Acceso {
+  const _Acceso(this.icono, this.texto, this.ruta, {this.soloAdmin = true});
+
+  final IconData icono;
+  final String texto;
+  final String ruta;
+  final bool soloAdmin;
+}
+
+/// Accesos directos del menú lateral: lo que en el celular está dentro de
+/// las pestañas o del botón "+".
+const _accesos = [
+  _Acceso(Icons.add_shopping_cart, 'Nueva compra', '/inventario/compras/nueva'),
+  _Acceso(Icons.playlist_add_check, 'Pedido sugerido', '/inventario/pedido'),
+  _Acceso(Icons.receipt_long_outlined, 'Compras', '/inventario/compras'),
+  _Acceso(
+    Icons.outbox_outlined,
+    'Salidas',
+    '/inventario/salidas',
+    soloAdmin: false,
+  ),
+  _Acceso(Icons.fact_check_outlined, 'Conteo', '/inventario/conteo'),
+  _Acceso(Icons.storefront_outlined, 'Proveedores', '/inventario/proveedores'),
+  _Acceso(Icons.category_outlined, 'Categorías', '/inventario/categorias'),
+  _Acceso(Icons.insights_rounded, 'Reportes', '/mas/reportes'),
+  _Acceso(Icons.backup_outlined, 'Respaldo', '/mas/respaldo'),
+  _Acceso(Icons.tune_rounded, 'Ajustes', '/mas/ajustes'),
+];
+
+class _MenuLateral extends ConsumerWidget {
+  const _MenuLateral({
+    required this.destinos,
+    required this.seleccionado,
+    required this.ruta,
+    required this.esAdmin,
+    required this.onDestino,
+    required this.onRegistrar,
+  });
+
+  final List<_Destino> destinos;
+  final int seleccionado;
+  final String ruta;
+  final bool esAdmin;
+  final ValueChanged<int> onDestino;
+  final VoidCallback onRegistrar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final accesos = [
+      for (final a in _accesos)
+        if (esAdmin || !a.soloAdmin) a,
+    ];
+
+    // El acceso abierto se marca (el más largo que coincida con la ruta).
+    String? accesoActivo;
+    for (final a in accesos) {
+      if (ruta == a.ruta || ruta.startsWith('${a.ruta}/')) {
+        if (accesoActivo == null || a.ruta.length > accesoActivo.length) {
+          accesoActivo = a.ruta;
+        }
+      }
+    }
+
+    return Material(
+      color: Colores70zo.superficie,
+      child: SizedBox(
+        width: 264,
+        child: SafeArea(
+          right: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: _Marca(),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _BotonRegistrar(onTap: onRegistrar),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  children: [
+                    for (var i = 0; i < destinos.length; i++)
+                      _ItemMenu(
+                        icono: destinos[i].icono(seleccionado: false),
+                        iconoActivo: destinos[i].icono(seleccionado: true),
+                        texto: destinos[i].texto,
+                        activo: i == seleccionado && accesoActivo == null,
+                        onTap: () => onDestino(i),
+                      ),
+                    if (accesos.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+                        child: Text(
+                          'ACCESOS',
+                          style: tema.textTheme.labelSmall?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      for (final a in accesos)
+                        _ItemMenu(
+                          icono: Icon(a.icono),
+                          iconoActivo: Icon(a.icono),
+                          texto: a.texto,
+                          activo: a.ruta == accesoActivo,
+                          compacto: true,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            context.go(a.ruta);
+                          },
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              const _PieCuenta(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Discoteca 70zo" con el logo.
+class _Marca extends ConsumerWidget {
+  const _Marca();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    var nombre =
+        (ref.watch(configuracionProvider).value?.nombreDiscoteca ?? '').trim();
+    if (nombre.toLowerCase().startsWith('discoteca')) {
+      nombre = nombre.substring('discoteca'.length).trim();
+    }
+    if (nombre.isEmpty) nombre = '70zo';
+
+    return Row(
+      children: [
+        const Logo70zo(tamano: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Discoteca',
+                style: GoogleFonts.montserrat(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w300,
+                  color: Colores70zo.textoSecundario,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Colores70zo.acento,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Botón dorado "Registrar" (el mismo "+" de la barra del celular).
+class _BotonRegistrar extends StatelessWidget {
+  const _BotonRegistrar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+        onTap: onTap,
+        child: Ink(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+            gradient: const LinearGradient(
+              colors: [Colores70zo.acentoClaro, Colores70zo.acento],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colores70zo.acento.withValues(alpha: 0.3),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_rounded, color: Colors.black),
+              SizedBox(width: 8),
+              Text(
+                'Registrar',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemMenu extends StatelessWidget {
+  const _ItemMenu({
+    required this.icono,
+    required this.iconoActivo,
+    required this.texto,
+    required this.activo,
+    required this.onTap,
+    this.compacto = false,
+  });
+
+  final Widget icono;
+  final Widget iconoActivo;
+  final String texto;
+  final bool activo;
+  final bool compacto;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final color =
+        activo ? tema.colorScheme.primary : tema.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: activo
+            ? tema.colorScheme.primary.withValues(alpha: 0.14)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: compacto ? 9 : 12,
+            ),
+            child: Row(
+              children: [
+                IconTheme(
+                  data: IconThemeData(color: color, size: compacto ? 20 : 22),
+                  child: activo ? iconoActivo : icono,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    texto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: (compacto
+                            ? tema.textTheme.bodyMedium
+                            : tema.textTheme.titleSmall)
+                        ?.copyWith(
+                      color: activo ? tema.colorScheme.primary : null,
+                      fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Abajo del menú: la cuenta de Google y si los datos están guardados.
+class _PieCuenta extends ConsumerWidget {
+  const _PieCuenta();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final cuenta = ref.watch(cuentaProvider).value;
+    final usuario = ref.watch(sesionProvider);
+    final nube = ref.watch(nubeProvider);
+    final nombre = (cuenta?.nombre ?? usuario?.nombre ?? '').trim();
+    final inicial = nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
+
+    final (icono, color, estado) = nube.subiendo
+        ? (Icons.cloud_upload_rounded, Colores70zo.azul, 'Guardando...')
+        : nube.error != null
+            ? (Icons.cloud_off_rounded, Colores70zo.naranja, 'Sin guardar en Drive')
+            : nube.pendiente
+                ? (Icons.cloud_queue_rounded, Colores70zo.textoSecundario, 'Cambios por guardar')
+                : (Icons.cloud_done_rounded, Colores70zo.verde, 'Guardado en Drive');
+
+    return InkWell(
+      onTap: () => context.go('/mas'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: tema.colorScheme.primary,
+              foregroundColor: tema.colorScheme.onPrimary,
+              foregroundImage:
+                  cuenta?.foto == null ? null : NetworkImage(cuenta!.foto!),
+              onForegroundImageError:
+                  cuenta?.foto == null ? null : (error, stack) {},
+              child: Text(
+                inicial,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre.isEmpty ? 'Mi cuenta' : nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Row(
+                    children: [
+                      Icon(icono, size: 14, color: color),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          estado,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

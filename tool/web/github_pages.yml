@@ -1,0 +1,72 @@
+# Publica la version web de 70zo en GitHub Pages.
+#
+# Este archivo va en GitHub en: .github/workflows/web.yml
+# (se crea desde la pagina de GitHub: Add file -> Create new file).
+#
+# Cada vez que se suben cambios a main: revisa el codigo, corre las
+# pruebas, compila la web, le agrega la base de datos del navegador
+# (sqlite3.wasm y drift_worker.js) y la publica en
+# https://USUARIO.github.io/NOMBRE-DEL-REPOSITORIO/
+
+name: Web 70zo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Traer el codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Revisar el codigo
+        run: flutter analyze --no-fatal-infos
+
+      - name: Pruebas
+        run: flutter test
+
+      - name: Compilar la web
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Base de datos del navegador
+        run: |
+          bash tool/web/preparar_web.sh build/web
+          touch build/web/.nojekyll
+
+      - name: Preparar la publicacion
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: publicacion
+        uses: actions/deploy-pages@v4

@@ -28,32 +28,31 @@ entre el celular y el iPad.
 - `tool/web/drift_worker.dart` y `tool/web/preparar_web.sh`: agregan a la web
   compilada `drift_worker.js` y `sqlite3.wasm` (la versión exacta que usa la
   app, comprobada con su huella).
-- `.github/workflows/web.yml`: revisa, prueba, compila y publica.
-- `firebase.json`: configuración de Firebase Hosting.
+- `tool/web/github_pages.yml`: la publicación automática en GitHub Pages. En
+  GitHub va en `.github/workflows/web.yml`.
+- `firebase.json`: para publicar en Firebase Hosting más adelante, si se
+  quiere.
 
-## Publicación
+## Publicación (GitHub Pages)
 
-Cada vez que se suben cambios a `main` en GitHub, la acción **Web 70zo**
-compila la web y la publica en Firebase Hosting.
+Cada vez que se suben cambios a `main`, GitHub revisa el código, corre las
+pruebas, compila la web y la publica en
+`https://miguelalzate98.github.io/app70zo/`.
 
-Configuración (una sola vez):
+Configuración (una sola vez, desde la página de GitHub):
 
-1. En https://console.firebase.google.com, **Agregar proyecto** y elegir el
-   proyecto de Google Cloud de 70zo (el mismo del ingreso con Google).
-2. En Firebase: **Hosting → Comenzar** (se pueden saltar los pasos de la
-   terminal).
-3. En Firebase: **Configuración del proyecto → Cuentas de servicio →
-   Generar nueva clave privada**. Se descarga un archivo `.json`.
-4. En GitHub, en el repositorio: **Settings → Secrets and variables →
-   Actions → New repository secret**. Nombre: `FIREBASE_SERVICE_ACCOUNT`.
-   Valor: todo el contenido del archivo `.json`.
+1. El repositorio debe ser público (GitHub Pages gratis solo funciona así).
+   Las llaves de firma y `key.properties` nunca se suben (están en
+   `.gitignore`).
+2. **Settings → Pages → Source: GitHub Actions**.
+3. **Add file → Create new file**, nombre `.github/workflows/web.yml`, y pegar
+   el contenido de `tool/web/github_pages.yml`. **Commit changes**.
+4. Esperar a que termine en la pestaña **Actions** (unos 5 a 10 minutos).
 5. En https://console.cloud.google.com → **APIs y servicios → Credenciales**
    → el cliente web de 70zo → **Orígenes autorizados de JavaScript**:
-   agregar `https://ID-DEL-PROYECTO.web.app` y
-   `https://ID-DEL-PROYECTO.firebaseapp.com`.
-6. En GitHub → **Actions → Web 70zo → Run workflow**.
-
-La dirección queda en `https://ID-DEL-PROYECTO.web.app`.
+   agregar `https://miguelalzate98.github.io`.
+6. Después de crear el archivo en GitHub, en Android Studio hacer
+   **Git → Pull** para traerlo al PC.
 
 ## Instalar
 

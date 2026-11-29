@@ -246,6 +246,9 @@ ThemeData construirTema() {
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: Colores70zo.borde,
+      // En tableta y computador la hoja queda centrada con un ancho cómodo
+      // (en el celular no cambia nada: es más angosto).
+      constraints: BoxConstraints(maxWidth: 640),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(Radios70zo.grande),

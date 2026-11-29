@@ -41,12 +41,58 @@ class PantallaMas extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Más')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          for (var i = 0; i < bloques.length; i++)
-            _Entrada(indice: i, child: bloques[i]),
-        ],
+      body: LayoutBuilder(
+        builder: (context, limites) {
+          // Celular: todo en una columna, como siempre.
+          if (limites.maxWidth < 900) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              children: [
+                for (var i = 0; i < bloques.length; i++)
+                  _Entrada(indice: i, child: bloques[i]),
+              ],
+            );
+          }
+
+          // Computador: la cuenta y los datos a la izquierda; reportes y lo
+          // que se administra a la derecha.
+          Widget columna(List<Widget> piezas, int desde) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < piezas.length; i++)
+                    _Entrada(indice: desde + i, child: piezas[i]),
+                ],
+              );
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: columna([
+                      const _TarjetaPerfil(),
+                      const _EstadoDatos(),
+                      const _Titulo('Seguridad'),
+                      if (!kIsWeb) const TarjetaBiometria(),
+                      const _BotonSalir(),
+                    ], 0),
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: columna([
+                      const _TarjetaReportes(),
+                      const _Titulo('Administrar'),
+                      const _FilaAdministrar(),
+                      const _Version(),
+                    ], 1),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

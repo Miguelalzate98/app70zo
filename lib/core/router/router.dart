@@ -72,8 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PantallaAcceso(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            EsqueletoApp(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) => EsqueletoApp(
+          navigationShell: navigationShell,
+          ruta: state.uri.path,
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

@@ -9,6 +9,7 @@ import '../../core/errores.dart';
 import '../../core/providers.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
@@ -69,7 +70,9 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
   TextEditingController _controlRecaudo(String id) =>
       _recaudos.putIfAbsent(id, TextEditingController.new);
 
+  /// Si se apagó "Anotar el dinero recibido", no se cuenta lo escrito.
   Map<String, int> _valoresRecaudo() => {
+    if (_verDinero)
     for (final entrada in _recaudos.entries)
       if (entrada.value.text.isNotEmpty)
         entrada.key: leerEntero(entrada.value.text) ?? 0,
@@ -417,16 +420,31 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     final sinPrecio =
         requeridos.where((i) => i.producto.precioVenta == 0).length;
 
-    // Lista por categoría, filtrada por la búsqueda.
+    // Lista por categoría, filtrada por la búsqueda. Cada categoría es un
+    // grupo: en el celular van uno debajo del otro y en pantallas grandes,
+    // en dos columnas.
     final visibles = requeridos.where(_coincide).toList();
-    final filas = <Widget>[];
+    final grupos = <Widget>[];
+    var filasGrupo = <Widget>[];
     String? categoriaActual;
+    void cerrarGrupo() {
+      if (filasGrupo.isEmpty) return;
+      grupos.add(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: filasGrupo,
+        ),
+      );
+      filasGrupo = <Widget>[];
+    }
+
     for (final item in visibles) {
       if (item.categoria.id != categoriaActual) {
+        cerrarGrupo();
         categoriaActual = item.categoria.id;
-        filas.add(_EncabezadoCategoria(nombre: item.categoria.nombre));
+        filasGrupo.add(_EncabezadoCategoria(nombre: item.categoria.nombre));
       }
-      filas.add(
+      filasGrupo.add(
         _FilaVenta(
           item: item,
           vendidas: _vendidas[item.producto.id] ?? 0,
@@ -436,6 +454,14 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         ),
       );
     }
+    cerrarGrupo();
+    final productosPorCategoria = RejillaAdaptable(
+      anchoMinimo: 380,
+      maxColumnas: 2,
+      espacio: 24,
+      espacioVertical: 0,
+      children: grupos,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cerrar la noche')),
@@ -458,127 +484,270 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
           ),
         ),
       )
-          : ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          _EstadoHorario(ahora: ahora),
-          const SizedBox(height: 16),
-          if (pendientes.length > 1) ...[
-            Text(
-              pendientes.length > 2
-                  ? 'Tienes ${pendientes.length} noches sin cerrar. Elige '
-                      'cuál vas a cerrar:'
-                  : 'Elige qué noche vas a cerrar:',
-              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          : LayoutBuilder(
+        builder: (context, limites) {
+          // Computador o tableta: los artículos a la izquierda (en dos
+          // columnas) y la noche, el dinero y la nota a la derecha.
+          if (limites.maxWidth >= 1000) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               children: [
-                for (final j in pendientes)
-                  ChoiceChip(
-                    label: Text(formatoFechaCorta(j)),
-                    selected: j == _jornada,
-                    onSelected: (_) => setState(() => _jornada = j),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          Text(
-            nombreJornada(_jornada!),
-            style: tema.textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          Text(
-            'Toca + en cada artículo que se vendió esta noche.',
-            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-          ),
-          if (sinPrecio > 0) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: tema.colorScheme.error.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                '$sinPrecio ${sinPrecio == 1 ? 'producto no tiene' : 'productos no tienen'} '
-                    'precio de venta: no suman al total. Ponles precio en '
-                    'Inventario → Editar producto.',
-                style: TextStyle(color: tema.colorScheme.error),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          TextField(
-            controller: _buscador,
-            decoration: InputDecoration(
-              hintText: 'Buscar artículo',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: _busqueda.isEmpty
-                  ? null
-                  : IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  _buscador.clear();
-                  setState(() => _busqueda = '');
-                },
-              ),
-            ),
-            onChanged: (texto) => setState(() => _busqueda = texto),
-          ),
-          if (visibles.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: Text('No hay artículos con ese nombre.')),
-            ),
-          ...filas,
-          const SizedBox(height: 20),
-
-          // Dinero recibido (opcional)
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: const Icon(Icons.payments_outlined),
-                  title: const Text('Anotar el dinero recibido'),
-                  subtitle: const Text(
-                    'Opcional: para saber si la caja cuadra.',
-                  ),
-                  value: _verDinero,
-                  onChanged: (v) => setState(() => _verDinero = v),
-                ),
-                if (_verDinero)
-                  for (final metodo in metodosActivos)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: CampoPesos(
-                        controlador: _controlRecaudo(metodo.id),
-                        etiqueta: metodo.nombre,
-                        onChanged: (_) => setState(() {}),
+                DosColumnas(
+                  anchoLateral: 380,
+                  principal: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _buscador,
+                        decoration: InputDecoration(
+                          hintText: 'Buscar artículo',
+                          prefixIcon: const Icon(Icons.search),
+                          filled: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                          suffixIcon: _busqueda.isEmpty
+                              ? null
+                              : IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _buscador.clear();
+                              setState(() => _busqueda = '');
+                            },
+                          ),
+                        ),
+                        onChanged: (texto) => setState(() => _busqueda = texto),
                       ),
-                    ),
+                      if (visibles.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: Text('No hay artículos con ese nombre.')),
+                        ),
+                      productosPorCategoria,
+                    ],
+                  ),
+                  lateral: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _EstadoHorario(ahora: ahora),
+                      const SizedBox(height: 16),
+                      if (pendientes.length > 1) ...[
+                        Text(
+                          pendientes.length > 2
+                              ? 'Tienes ${pendientes.length} noches sin cerrar. Elige '
+                                  'cuál vas a cerrar:'
+                              : 'Elige qué noche vas a cerrar:',
+                          style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final j in pendientes)
+                              ChoiceChip(
+                                label: Text(formatoFechaCorta(j)),
+                                selected: j == _jornada,
+                                onSelected: (_) => setState(() => _jornada = j),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Text(
+                        nombreJornada(_jornada!),
+                        style: tema.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        'Toca + en cada artículo que se vendió esta noche.',
+                        style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                      ),
+                      if (sinPrecio > 0) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: tema.colorScheme.error.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            '$sinPrecio ${sinPrecio == 1 ? 'producto no tiene' : 'productos no tienen'} '
+                                'precio de venta: no suman al total. Ponles precio en '
+                                'Inventario → Editar producto.',
+                            style: TextStyle(color: tema.colorScheme.error),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+
+                      // Dinero recibido (opcional)
+                      Card(
+                        child: Column(
+                          children: [
+                            SwitchListTile(
+                              secondary: const Icon(Icons.payments_outlined),
+                              title: const Text('Anotar el dinero recibido'),
+                              subtitle: const Text(
+                                'Opcional: para saber si la caja cuadra.',
+                              ),
+                              value: _verDinero,
+                              onChanged: (v) => setState(() => _verDinero = v),
+                            ),
+                            if (_verDinero)
+                              for (final metodo in metodosActivos)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: CampoPesos(
+                                    controlador: _controlRecaudo(metodo.id),
+                                    etiqueta: metodo.nombre,
+                                    onChanged: (_) => setState(() {}),
+                                  ),
+                                ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _nota,
+                        decoration: const InputDecoration(
+                          labelText: 'Nota del cierre (opcional)',
+                          prefixIcon: Icon(Icons.notes),
+                        ),
+                        maxLength: 200,
+                        maxLines: 2,
+                      ),
+                    ],
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _nota,
-            decoration: const InputDecoration(
-              labelText: 'Nota del cierre (opcional)',
-              prefixIcon: Icon(Icons.notes),
-            ),
-            maxLength: 200,
-            maxLines: 2,
-          ),
-        ],
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              _EstadoHorario(ahora: ahora),
+              const SizedBox(height: 16),
+              if (pendientes.length > 1) ...[
+                Text(
+                  pendientes.length > 2
+                      ? 'Tienes ${pendientes.length} noches sin cerrar. Elige '
+                          'cuál vas a cerrar:'
+                      : 'Elige qué noche vas a cerrar:',
+                  style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final j in pendientes)
+                      ChoiceChip(
+                        label: Text(formatoFechaCorta(j)),
+                        selected: j == _jornada,
+                        onSelected: (_) => setState(() => _jornada = j),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                nombreJornada(_jornada!),
+                style: tema.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                'Toca + en cada artículo que se vendió esta noche.',
+                style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+              ),
+              if (sinPrecio > 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: tema.colorScheme.error.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    '$sinPrecio ${sinPrecio == 1 ? 'producto no tiene' : 'productos no tienen'} '
+                        'precio de venta: no suman al total. Ponles precio en '
+                        'Inventario → Editar producto.',
+                    style: TextStyle(color: tema.colorScheme.error),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: _buscador,
+                decoration: InputDecoration(
+                  hintText: 'Buscar artículo',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  suffixIcon: _busqueda.isEmpty
+                      ? null
+                      : IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _buscador.clear();
+                      setState(() => _busqueda = '');
+                    },
+                  ),
+                ),
+                onChanged: (texto) => setState(() => _busqueda = texto),
+              ),
+              if (visibles.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: Text('No hay artículos con ese nombre.')),
+                ),
+              productosPorCategoria,
+              const SizedBox(height: 20),
+
+              // Dinero recibido (opcional)
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.payments_outlined),
+                      title: const Text('Anotar el dinero recibido'),
+                      subtitle: const Text(
+                        'Opcional: para saber si la caja cuadra.',
+                      ),
+                      value: _verDinero,
+                      onChanged: (v) => setState(() => _verDinero = v),
+                    ),
+                    if (_verDinero)
+                      for (final metodo in metodosActivos)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: CampoPesos(
+                            controlador: _controlRecaudo(metodo.id),
+                            etiqueta: metodo.nombre,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _nota,
+                decoration: const InputDecoration(
+                  labelText: 'Nota del cierre (opcional)',
+                  prefixIcon: Icon(Icons.notes),
+                ),
+                maxLength: 200,
+                maxLines: 2,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

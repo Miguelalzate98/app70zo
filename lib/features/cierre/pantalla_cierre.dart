@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/adaptable.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
@@ -68,8 +69,9 @@ class PantallaCierre extends ConsumerWidget {
           final ventaMes =
           delMes.fold<int>(0, (s, r) => s + r.cierre.ventasEsperadas);
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          // La noche en curso, avisos y cifras del mes.
+          final panelNoche = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               IndicadorHorario(ahora: ahora),
               const SizedBox(height: 16),
@@ -107,7 +109,13 @@ class PantallaCierre extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+            ],
+          );
+
+          // Los cierres anteriores.
+          final historial = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
                 'Cierres anteriores',
                 style: tema.textTheme.titleMedium
@@ -122,6 +130,25 @@ class PantallaCierre extends ConsumerWidget {
               else
                 for (final resumen in lista)
                   _FilaCierre(resumen: resumen, esAdmin: esAdmin),
+            ],
+          );
+
+          // Celular: uno debajo del otro. Computador: la noche a la
+          // derecha y la lista de cierres a la izquierda.
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              context.esCompacta ? 16 : 24,
+              8,
+              context.esCompacta ? 16 : 24,
+              32,
+            ),
+            children: [
+              DosColumnas(
+                principal: historial,
+                lateral: panelNoche,
+                lateralPrimero: true,
+                anchoLateral: 400,
+              ),
             ],
           );
         },

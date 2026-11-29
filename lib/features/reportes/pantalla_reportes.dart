@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/adaptable.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../inventario/calculos.dart';
 import 'exportar_reporte.dart';
@@ -303,93 +304,114 @@ class _Contenido extends StatelessWidget {
         : reporte.productos.take(10).toList();
     final totalMetodos = reporte.metodos.values.fold<int>(0, (s, v) => s + v);
 
+    Widget grupo(List<Widget> piezas) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: piezas,
+        );
+
+    // Cada parte del reporte es un grupo: en el celular van uno debajo del
+    // otro (como siempre) y en pantallas grandes, en dos columnas.
+    final grupos = <Widget>[
+      grupo([
+        const SizedBox(height: 12),
+        _Aparecer(
+          orden: 0,
+          child: _TarjetaVentas(reporte: reporte),
+        ),
+        const SizedBox(height: 12),
+        _Aparecer(
+          orden: 1,
+          child: Row(
+            children: [
+              Expanded(
+                child: _Mini(
+                  titulo: 'Compraste',
+                  valor: reporte.totalCompras,
+                  icono: Icons.local_shipping_outlined,
+                  color: _azul,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Mini(
+                  titulo: 'Debes de esas compras',
+                  valor: reporte.deudaCompras,
+                  icono: Icons.schedule_rounded,
+                  color: reporte.deudaCompras > 0 ? _naranja : _verde,
+                  onTap: reporte.deudaCompras > 0
+                      ? () => context.go('/inventario/compras')
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (r.ventas > 0 || reporte.totalCompras > 0) ...[
+          const SizedBox(height: 12),
+          _Aparecer(
+            orden: 2,
+            child: _VentasVsCompras(
+              ventas: r.ventas,
+              compras: reporte.totalCompras,
+            ),
+          ),
+        ],
+      ]),
+      if (reporte.noches.isNotEmpty)
+        grupo([
+          const _Titulo('Venta de cada noche', Icons.bar_chart_rounded),
+          _Aparecer(orden: 3, child: _GraficaNoches(reporte: reporte)),
+        ]),
+      if (reporte.productos.isNotEmpty)
+        grupo([
+          const _Titulo('Lo que más se vendió', Icons.emoji_events_outlined),
+          _Aparecer(
+            orden: 4,
+            child: _Podio(productos: reporte.productos.take(3).toList()),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 3; i < productos.length; i++)
+            _FilaProducto(puesto: i + 1, producto: productos[i]),
+          if (reporte.productos.length > 10)
+            TextButton(
+              onPressed: onVerTodos,
+              child: Text(
+                todosLosProductos
+                    ? 'Ver solo los 10 primeros'
+                    : 'Ver los ${reporte.productos.length} productos',
+              ),
+            ),
+        ]),
+      if (reporte.productos.isNotEmpty)
+        grupo([
+          const _Titulo('Ventas por categoría', Icons.donut_large_rounded),
+          _Categorias(categorias: reporte.categorias, total: r.ventas),
+        ]),
+      if (reporte.proveedores.isNotEmpty)
+        grupo([
+          const _Titulo('Compras por proveedor', Icons.storefront_outlined),
+          for (final p in reporte.proveedores) _FilaProveedor(proveedor: p),
+        ]),
+      if (reporte.metodos.isNotEmpty && totalMetodos > 0)
+        grupo([
+          const _Titulo('Dinero recibido', Icons.payments_outlined),
+          for (final m in reporte.metodos.entries)
+            _FilaSimple(
+              m.key,
+              '${formatoPesos(m.value)} · '
+                  '${formatoPorcentaje(m.value / totalMetodos)}',
+            ),
+        ]),
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 12),
-          _Aparecer(
-            orden: 0,
-            child: _TarjetaVentas(reporte: reporte),
-          ),
-          const SizedBox(height: 12),
-          _Aparecer(
-            orden: 1,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _Mini(
-                    titulo: 'Compraste',
-                    valor: reporte.totalCompras,
-                    icono: Icons.local_shipping_outlined,
-                    color: _azul,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Mini(
-                    titulo: 'Debes de esas compras',
-                    valor: reporte.deudaCompras,
-                    icono: Icons.schedule_rounded,
-                    color: reporte.deudaCompras > 0 ? _naranja : _verde,
-                    onTap: reporte.deudaCompras > 0
-                        ? () => context.go('/inventario/compras')
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (r.ventas > 0 || reporte.totalCompras > 0) ...[
-            const SizedBox(height: 12),
-            _Aparecer(
-              orden: 2,
-              child: _VentasVsCompras(
-                ventas: r.ventas,
-                compras: reporte.totalCompras,
-              ),
-            ),
-          ],
-          if (reporte.noches.isNotEmpty) ...[
-            const _Titulo('Venta de cada noche', Icons.bar_chart_rounded),
-            _Aparecer(orden: 3, child: _GraficaNoches(reporte: reporte)),
-          ],
-          if (reporte.productos.isNotEmpty) ...[
-            const _Titulo('Lo que más se vendió', Icons.emoji_events_outlined),
-            _Aparecer(
-              orden: 4,
-              child: _Podio(productos: reporte.productos.take(3).toList()),
-            ),
-            const SizedBox(height: 8),
-            for (var i = 3; i < productos.length; i++)
-              _FilaProducto(puesto: i + 1, producto: productos[i]),
-            if (reporte.productos.length > 10)
-              TextButton(
-                onPressed: onVerTodos,
-                child: Text(
-                  todosLosProductos
-                      ? 'Ver solo los 10 primeros'
-                      : 'Ver los ${reporte.productos.length} productos',
-                ),
-              ),
-            const _Titulo('Ventas por categoría', Icons.donut_large_rounded),
-            _Categorias(categorias: reporte.categorias, total: r.ventas),
-          ],
-          if (reporte.proveedores.isNotEmpty) ...[
-            const _Titulo('Compras por proveedor', Icons.storefront_outlined),
-            for (final p in reporte.proveedores) _FilaProveedor(proveedor: p),
-          ],
-          if (reporte.metodos.isNotEmpty && totalMetodos > 0) ...[
-            const _Titulo('Dinero recibido', Icons.payments_outlined),
-            for (final m in reporte.metodos.entries)
-              _FilaSimple(
-                m.key,
-                '${formatoPesos(m.value)} · '
-                    '${formatoPorcentaje(m.value / totalMetodos)}',
-              ),
-          ],
-        ],
+      child: RejillaAdaptable(
+        anchoMinimo: 460,
+        maxColumnas: 2,
+        espacio: 24,
+        espacioVertical: 0,
+        children: grupos,
       ),
     );
   }

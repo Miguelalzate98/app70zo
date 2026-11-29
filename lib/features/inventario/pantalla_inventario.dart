@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/adaptable.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
@@ -222,12 +223,22 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: Text('No hay productos con ese filtro.')),
               ),
-            for (final item in filtrados)
-              _TarjetaProducto(
-                item: item,
-                esAdmin: esAdmin,
-                onTap: () => _abrirProducto(item, esAdmin),
-              ),
+            // En el celular, uno debajo del otro; en pantallas grandes, en
+            // columnas.
+            RejillaAdaptable(
+              anchoMinimo: 380,
+              maxColumnas: 3,
+              espacio: 0,
+              espacioVertical: 0,
+              children: [
+                for (final item in filtrados)
+                  _TarjetaProducto(
+                    item: item,
+                    esAdmin: esAdmin,
+                    onTap: () => _abrirProducto(item, esAdmin),
+                  ),
+              ],
+            ),
           ],
         );
       },
