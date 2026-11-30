@@ -269,7 +269,23 @@ class _FormularioState extends ConsumerState<_Formulario> {
     if (valor != null) setState(() => onListo(valor));
   }
 
-  Future<void> _guardar() async {
+  /// Deja el formulario listo para crear otro producto: conserva la
+  /// categoría y cómo se compra (caja o unidad), borra lo demás.
+  void _limpiarParaOtro() {
+    _nombre.clear();
+    _presentacion.clear();
+    _costo.clear();
+    _precio.clear();
+    setState(() {
+      _minimo = 0;
+      _inicial = null;
+      _intentado = false;
+    });
+  }
+
+  /// [otro] = true: después de crear, queda el formulario vacío para
+  /// crear el siguiente producto sin salir.
+  Future<void> _guardar({bool otro = false}) async {
     setState(() => _intentado = true);
     final categoria = _categoria;
     final String? falta;
@@ -330,7 +346,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
           const SnackBar(content: Text('Producto actualizado')),
         );
       }
-      if (mounted) context.pop();
+      if (!mounted) return;
+      if (otro && existente == null) {
+        _limpiarParaOtro();
+      } else {
+        context.pop();
+      }
     } on ErrorValidacion catch (error) {
       mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
     } catch (error) {
@@ -361,19 +382,47 @@ class _FormularioState extends ConsumerState<_Formulario> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: FilledButton.icon(
-              onPressed: _guardando ? null : _guardar,
-              icon: _guardando
-                  ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-                  : Icon(_esNuevo ? Icons.add : Icons.check),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Text(_esNuevo ? 'Crear producto' : 'Guardar cambios'),
-              ),
+            child: Row(
+              children: [
+                if (_esNuevo) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _guardando ? null : () => _guardar(otro: true),
+                      icon: const Icon(Icons.playlist_add),
+                      label: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Text(
+                          'Crear y otro',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _guardando ? null : _guardar,
+                    icon: _guardando
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(_esNuevo ? Icons.add : Icons.check),
+                    label: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(
+                        _esNuevo ? 'Crear producto' : 'Guardar cambios',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
