@@ -283,7 +283,7 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pedido sugerido')),
+      appBar: AppBar(title: const Text('Qué pedir')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [cuerpo],

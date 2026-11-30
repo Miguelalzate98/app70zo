@@ -49,6 +49,7 @@
     #cargando img {
       width: 132px;
       height: 132px;
+      object-fit: contain;
       filter: drop-shadow(0 0 28px rgba(255, 176, 32, .35));
     }
     #cargando .barra {
@@ -78,6 +79,17 @@
     <img src="icons/logo-carga.png" alt="70zo">
     <div class="barra"></div>
   </div>
+
+  <script>
+    // Si en Ajustes se eligió otro logo, la pantalla de carga también lo usa.
+    try {
+      var logo = JSON.parse(localStorage.getItem('70zo/logo.json') || 'null');
+      if (logo && typeof logo.imagen === 'string' && logo.imagen) {
+        document.querySelector('#cargando img').src =
+          'data:image/png;base64,' + logo.imagen;
+      }
+    } catch (e) {}
+  </script>
 
   <script>
     // Guarda la app en el navegador para que abra rápido y sin internet.

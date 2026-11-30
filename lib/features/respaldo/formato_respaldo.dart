@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 
 import '../../core/errores.dart';
+import '../../core/logo_app.dart';
 import '../../core/plataforma/comprimir.dart';
 
 const formatoRespaldo = 1;
@@ -20,6 +21,7 @@ class Respaldo {
     required this.discoteca,
     required this.tablas,
     this.generacion,
+    this.logo,
   });
 
   final DateTime creado;
@@ -36,6 +38,10 @@ class Respaldo {
   /// datos en vez de juntarlos. Los respaldos viejos no la tienen.
   final String? generacion;
 
+  /// El logo elegido en Ajustes (null si nunca se cambió o si el respaldo
+  /// es de antes de poder cambiarlo).
+  final LogoGuardado? logo;
+
   int filas(String tabla) => tablas[tabla]?.length ?? 0;
 
   int get registros => tablas.values.fold(0, (s, filas) => s + filas.length);
@@ -50,6 +56,7 @@ List<int> codificarRespaldo(Respaldo respaldo) {
     'discoteca': respaldo.discoteca,
     'tablas': respaldo.tablas,
     if (respaldo.generacion != null) 'generacion': respaldo.generacion,
+    if (respaldo.logo != null) 'logo': respaldo.logo!.aJson(),
   });
   return comprimirGzip(utf8.encode(json));
 }
@@ -90,6 +97,7 @@ Respaldo decodificarRespaldo(List<int> bytes, {required int esquemaApp}) {
     generacion: datos['generacion'] is String
         ? datos['generacion'] as String
         : null,
+    logo: LogoGuardado.desdeJson(datos['logo']),
     tablas: {
       for (final entrada in tablas.entries)
         entrada.key: [

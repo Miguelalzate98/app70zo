@@ -38,11 +38,11 @@ class _PantallaSalidasState extends ConsumerState<PantallaSalidas> {
     final esAdmin = ref.watch(esAdminProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Salidas registradas')),
+      appBar: AppBar(title: const Text('Cortesías y pérdidas')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.go('/inventario/salidas/nueva'),
         icon: const Icon(Icons.outbox_outlined),
-        label: const Text('Registrar salida'),
+        label: const Text('Registrar'),
       ),
       body: salidas.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -123,7 +123,7 @@ class _PantallaSalidasState extends ConsumerState<PantallaSalidas> {
                   const Padding(
                     padding: EdgeInsets.all(32),
                     child: Text(
-                      'No hay salidas registradas. Cada cortesía, botella rota '
+                      'Todavía no hay registros. Cada cortesía, botella rota '
                           'o consumo del personal se registra aquí para que el '
                           'cierre de la noche cuadre.',
                       textAlign: TextAlign.center,

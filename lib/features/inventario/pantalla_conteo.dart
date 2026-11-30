@@ -141,7 +141,7 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
     final productos = ref.watch(productosConStockProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Conteo de inventario')),
+      appBar: AppBar(title: const Text('Contar inventario')),
       body: productos.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('No se pudo cargar: $error')),

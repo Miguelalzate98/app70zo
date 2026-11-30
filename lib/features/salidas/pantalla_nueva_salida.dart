@@ -243,7 +243,7 @@ class _PantallaNuevaSalidaState extends ConsumerState<PantallaNuevaSalida> {
     final listo = unidades > 0 && _motivo.text.trim().isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Registrar salida')),
+      appBar: AppBar(title: const Text('Cortesía o pérdida')),
       bottomNavigationBar: _BarraResumen(
         unidades: unidades,
         costo: costo,

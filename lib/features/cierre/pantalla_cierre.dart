@@ -34,7 +34,7 @@ class PantallaCierre extends ConsumerWidget {
     final dias = ref.watch(preferenciasAvisosProvider).value?.dias;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cierre de la noche')),
+      appBar: AppBar(title: const Text('Ventas de la noche')),
       body: cierres.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('No se pudo cargar: $error')),
@@ -122,7 +122,7 @@ class PantallaCierre extends ConsumerWidget {
                     cifras,
                     const SizedBox(height: 24),
                     Text(
-                      'Cierres anteriores',
+                      'Noches anteriores',
                       style: tema.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -186,7 +186,7 @@ class PantallaCierre extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Cierres anteriores',
+                                'Noches anteriores',
                                 style: tema.textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w800),
                               ),

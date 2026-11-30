@@ -27,7 +27,9 @@ const _anchoMaximo = 1600.0;
 ///
 /// Celular: barra inferior con un botón central "+" para registrar rápido.
 /// Tableta: menú lateral con íconos y el mismo botón arriba.
-/// Computador: menú lateral completo, con accesos directos y la cuenta.
+/// Computador: menú lateral corto (Inicio, Productos, Ventas de la noche,
+/// Compras, Qué pedir, Reportes y Más), con la cuenta abajo. "Registrar"
+/// está en Inicio.
 class EsqueletoApp extends ConsumerWidget {
   const EsqueletoApp({
     super.key,
@@ -103,16 +105,23 @@ class EsqueletoApp extends ConsumerWidget {
       _Destino(
         Icons.inventory_2_outlined,
         Icons.inventory_2_rounded,
-        'Inventario',
+        'Productos',
         insignia: alertas > 0 ? '$alertas' : null,
       ),
       _Destino(
         Icons.nightlife_outlined,
         Icons.nightlife,
-        'Cierre',
+        'Ventas',
+        largo: 'Ventas de la noche',
         punto: !nocheCerrada || hayAtrasadas || hayRepetidas,
       ),
-      _Destino(Icons.more_horiz, Icons.more_horiz, 'Más', punto: alertaMas),
+      _Destino(
+        Icons.more_horiz,
+        Icons.more_horiz,
+        'Más',
+        largo: 'Más y ajustes',
+        punto: alertaMas,
+      ),
     ];
 
     void abrirAcciones() {
@@ -150,8 +159,8 @@ class EsqueletoApp extends ConsumerWidget {
                 seleccionado: navigationShell.currentIndex,
                 ruta: ruta,
                 esAdmin: esAdmin,
+                porPedir: alertas,
                 onDestino: _ir,
-                onRegistrar: abrirAcciones,
               ),
               const VerticalDivider(width: 1),
               contenido,
@@ -208,6 +217,7 @@ class _Destino {
     this.iconoNormal,
     this.iconoActivo,
     this.texto, {
+    this.largo,
     this.insignia,
     this.punto = false,
   });
@@ -215,6 +225,9 @@ class _Destino {
   final IconData iconoNormal;
   final IconData iconoActivo;
   final String texto;
+
+  /// Nombre completo para el menú lateral del computador.
+  final String? largo;
 
   /// Número rojo sobre el ícono (por ejemplo, productos por agotarse).
   final String? insignia;
@@ -237,32 +250,19 @@ class _Destino {
 // ---------------------------------------------------------------------------
 
 class _Acceso {
-  const _Acceso(this.icono, this.texto, this.ruta, {this.soloAdmin = true});
+  const _Acceso(this.icono, this.texto, this.ruta);
 
   final IconData icono;
   final String texto;
   final String ruta;
-  final bool soloAdmin;
 }
 
-/// Accesos directos del menú lateral: lo que en el celular está dentro de
-/// las pestañas o del botón "+".
+/// Lo que en el celular está dentro de las pestañas o del botón "+", y en
+/// el computador va directo en el menú (solo administrador).
 const _accesos = [
-  _Acceso(Icons.add_shopping_cart, 'Nueva compra', '/inventario/compras/nueva'),
-  _Acceso(Icons.playlist_add_check, 'Pedido sugerido', '/inventario/pedido'),
   _Acceso(Icons.receipt_long_outlined, 'Compras', '/inventario/compras'),
-  _Acceso(
-    Icons.outbox_outlined,
-    'Salidas',
-    '/inventario/salidas',
-    soloAdmin: false,
-  ),
-  _Acceso(Icons.fact_check_outlined, 'Conteo', '/inventario/conteo'),
-  _Acceso(Icons.storefront_outlined, 'Proveedores', '/inventario/proveedores'),
-  _Acceso(Icons.category_outlined, 'Categorías', '/inventario/categorias'),
+  _Acceso(Icons.playlist_add_check, 'Qué pedir', '/inventario/pedido'),
   _Acceso(Icons.insights_rounded, 'Reportes', '/mas/reportes'),
-  _Acceso(Icons.backup_outlined, 'Respaldo', '/mas/respaldo'),
-  _Acceso(Icons.tune_rounded, 'Ajustes', '/mas/ajustes'),
 ];
 
 class _MenuLateral extends ConsumerWidget {
@@ -271,24 +271,22 @@ class _MenuLateral extends ConsumerWidget {
     required this.seleccionado,
     required this.ruta,
     required this.esAdmin,
+    required this.porPedir,
     required this.onDestino,
-    required this.onRegistrar,
   });
 
   final List<_Destino> destinos;
   final int seleccionado;
   final String ruta;
   final bool esAdmin;
+
+  /// Productos por agotarse o agotados (número en "Qué pedir").
+  final int porPedir;
   final ValueChanged<int> onDestino;
-  final VoidCallback onRegistrar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final accesos = [
-      for (final a in _accesos)
-        if (esAdmin || !a.soloAdmin) a,
-    ];
+    final accesos = esAdmin ? _accesos : const <_Acceso>[];
 
     // El acceso abierto se marca (el más largo que coincida con la ruta).
     String? accesoActivo;
@@ -300,63 +298,61 @@ class _MenuLateral extends ConsumerWidget {
       }
     }
 
+    Widget destino(int i) {
+      final d = destinos[i];
+      // En el menú, el número de productos por agotarse va en "Qué pedir".
+      final enProductos = i == 1 && esAdmin;
+      return _ItemMenu(
+        icono: enProductos
+            ? Icon(d.iconoNormal)
+            : d.icono(seleccionado: false),
+        iconoActivo: enProductos
+            ? Icon(d.iconoActivo)
+            : d.icono(seleccionado: true),
+        texto: d.largo ?? d.texto,
+        activo: i == seleccionado && accesoActivo == null,
+        onTap: () => onDestino(i),
+      );
+    }
+
     return Material(
       color: Colores70zo.superficie,
       child: SizedBox(
-        width: 264,
+        width: 248,
         child: SafeArea(
           right: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Padding(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, 20),
+                padding: EdgeInsets.fromLTRB(20, 24, 20, 24),
                 child: _Marca(),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _BotonRegistrar(onTap: onRegistrar),
-              ),
-              const SizedBox(height: 16),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   children: [
-                    for (var i = 0; i < destinos.length; i++)
+                    for (var i = 0; i < destinos.length - 1; i++) destino(i),
+                    for (final a in accesos)
                       _ItemMenu(
-                        icono: destinos[i].icono(seleccionado: false),
-                        iconoActivo: destinos[i].icono(seleccionado: true),
-                        texto: destinos[i].texto,
-                        activo: i == seleccionado && accesoActivo == null,
-                        onTap: () => onDestino(i),
+                        icono: Icon(a.icono),
+                        iconoActivo: Icon(a.icono),
+                        texto: a.texto,
+                        activo: a.ruta == accesoActivo,
+                        insignia: a.ruta == '/inventario/pedido' && porPedir > 0
+                            ? '$porPedir'
+                            : null,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          context.go(a.ruta);
+                        },
                       ),
-                    if (accesos.isNotEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
-                        child: Text(
-                          'ACCESOS',
-                          style: tema.textTheme.labelSmall?.copyWith(
-                            color: tema.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ),
-                      for (final a in accesos)
-                        _ItemMenu(
-                          icono: Icon(a.icono),
-                          iconoActivo: Icon(a.icono),
-                          texto: a.texto,
-                          activo: a.ruta == accesoActivo,
-                          compacto: true,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            context.go(a.ruta);
-                          },
-                        ),
-                    ],
                   ],
                 ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: destino(destinos.length - 1),
               ),
               const Divider(height: 1),
               const _PieCuenta(),
@@ -417,56 +413,6 @@ class _Marca extends ConsumerWidget {
   }
 }
 
-/// Botón dorado "Registrar" (el mismo "+" de la barra del celular).
-class _BotonRegistrar extends StatelessWidget {
-  const _BotonRegistrar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(Radios70zo.pequeno),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
-        onTap: onTap,
-        child: Ink(
-          height: 48,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Radios70zo.pequeno),
-            gradient: const LinearGradient(
-              colors: [Colores70zo.acentoClaro, Colores70zo.acento],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colores70zo.acento.withValues(alpha: 0.3),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.add_rounded, color: Colors.black),
-              SizedBox(width: 8),
-              Text(
-                'Registrar',
-                style: TextStyle(
-                  color: Colors.black,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ItemMenu extends StatelessWidget {
   const _ItemMenu({
     required this.icono,
@@ -474,15 +420,17 @@ class _ItemMenu extends StatelessWidget {
     required this.texto,
     required this.activo,
     required this.onTap,
-    this.compacto = false,
+    this.insignia,
   });
 
   final Widget icono;
   final Widget iconoActivo;
   final String texto;
   final bool activo;
-  final bool compacto;
   final VoidCallback onTap;
+
+  /// Número a la derecha (por ejemplo, cuántos productos hay que pedir).
+  final String? insignia;
 
   @override
   Widget build(BuildContext context) {
@@ -501,14 +449,11 @@ class _ItemMenu extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: compacto ? 9 : 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 IconTheme(
-                  data: IconThemeData(color: color, size: compacto ? 20 : 22),
+                  data: IconThemeData(color: color, size: 22),
                   child: activo ? iconoActivo : icono,
                 ),
                 const SizedBox(width: 14),
@@ -517,15 +462,33 @@ class _ItemMenu extends StatelessWidget {
                     texto,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: (compacto
-                            ? tema.textTheme.bodyMedium
-                            : tema.textTheme.titleSmall)
-                        ?.copyWith(
+                    style: tema.textTheme.titleSmall?.copyWith(
                       color: activo ? tema.colorScheme.primary : null,
                       fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
+                if (insignia != null)
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colores70zo.acento,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      insignia!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -548,19 +511,15 @@ class _PieCuenta extends ConsumerWidget {
     final nombre = (cuenta?.nombre ?? usuario?.nombre ?? '').trim();
     final inicial = nombre.isEmpty ? '?' : nombre.characters.first.toUpperCase();
 
+    // Mensajes tranquilos: los datos siempre quedan guardados en este
+    // equipo; Drive es la copia en la nube.
     final (icono, color, estado) = nube.subiendo
         ? (Icons.cloud_upload_rounded, Colores70zo.azul, 'Guardando...')
-        : nube.error != null
-            ? (
-                Icons.cloud_off_rounded,
-                Colores70zo.naranja,
-                nube.sinPermiso
-                    ? 'Toca para seguir guardando'
-                    : 'Sin guardar en Drive',
-              )
-            : nube.pendiente
-                ? (Icons.cloud_queue_rounded, Colores70zo.textoSecundario, 'Cambios por guardar')
-                : (Icons.cloud_done_rounded, Colores70zo.verde, 'Guardado en Drive');
+        : nube.sinPermiso
+            ? (Icons.cloud_sync_rounded, Colores70zo.acento, 'Toca para sincronizar')
+            : nube.error != null || nube.pendiente
+                ? (Icons.cloud_queue_rounded, Colores70zo.textoSecundario, 'Guardado en este equipo')
+                : (Icons.cloud_done_rounded, Colores70zo.verde, 'Todo guardado');
 
     return InkWell(
       // Si Google pide permiso otra vez (en el navegador dura una hora),
@@ -823,8 +782,8 @@ Future<void> mostrarAccionesRapidas(
       ),
       _Accion(
         Icons.playlist_add_check,
-        'Pedido',
-        'Qué comprar',
+        'Qué pedir',
+        'Lo que se acaba',
         '/inventario/pedido',
         Colores70zo.azul,
       ),
@@ -842,10 +801,26 @@ Future<void> mostrarAccionesRapidas(
       ),
       _Accion(
         Icons.receipt_long_outlined,
-        'Compras realizadas',
+        'Compras',
         '',
         '/inventario/compras',
         Colores70zo.verde,
+      ),
+    ],
+    const _Accion(
+      Icons.outbox_outlined,
+      'Cortesías y pérdidas',
+      '',
+      '/inventario/salidas',
+      Colores70zo.naranja,
+    ),
+    if (esAdmin) ...const [
+      _Accion(
+        Icons.fact_check_outlined,
+        'Contar inventario',
+        '',
+        '/inventario/conteo',
+        Colores70zo.azul,
       ),
       _Accion(
         Icons.storefront_outlined,

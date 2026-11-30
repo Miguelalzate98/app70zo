@@ -35,7 +35,7 @@ class _PantallaComprasState extends ConsumerState<PantallaCompras> {
     final compras = ref.watch(comprasProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Compras realizadas')),
+      appBar: AppBar(title: const Text('Compras')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.go('/inventario/compras/nueva'),
         icon: const Icon(Icons.add_shopping_cart),

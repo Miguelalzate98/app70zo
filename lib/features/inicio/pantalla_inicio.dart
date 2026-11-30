@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/database/database.dart';
 import '../../core/providers.dart';
+import '../../core/router/esqueleto_app.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
@@ -20,6 +21,7 @@ import '../cierre/cierres_repository.dart';
 import '../compras/compras_providers.dart';
 import '../compras/compras_repository.dart';
 import '../cuenta/cuenta_providers.dart';
+import '../pedido/pedido_providers.dart';
 import '../pedido/tarjeta_pedido_inicio.dart';
 
 const _verde = Color(0xFF4ADE80);
@@ -144,6 +146,18 @@ class PantallaInicio extends ConsumerWidget {
                       ],
                     );
 
+                // Computador o tableta: el saludo con "Registrar" a la
+                // derecha; la noche grande y la semana al lado; debajo, lo
+                // pendiente y qué pedir.
+                final hayPedido = esAdmin &&
+                    (ref.watch(pedidoSugeridoProvider).value?.isNotEmpty ??
+                        false);
+                final sinCerrar = porCerrar != null ||
+                    nochesAtrasadas(
+                      actual: actual,
+                      cerradas: cerradas,
+                      dias: dias,
+                    ).isNotEmpty;
                 return ListView(
                   padding: padding,
                   children: [
@@ -151,25 +165,47 @@ class PantallaInicio extends ConsumerWidget {
                       indice: 0,
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 28),
-                        child: encabezado,
+                        child: Row(
+                          children: [
+                            Expanded(child: encabezado),
+                            const SizedBox(width: 20),
+                            FilledButton.icon(
+                              onPressed: () {
+                                HapticFeedback.mediumImpact();
+                                mostrarAccionesRapidas(
+                                  context,
+                                  esAdmin: esAdmin,
+                                  nocheCerrada: !sinCerrar,
+                                );
+                              },
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 14),
+                                child: Text('Registrar'),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          flex: 3,
-                          child: columna([tarjetaNoche, historial], 1),
-                        ),
+                        Expanded(flex: 2, child: columna([tarjetaNoche], 1)),
                         const SizedBox(width: 24),
-                        Expanded(
-                          flex: 2,
-                          child: columna([
-                            if (esAdmin) const _Atajos(),
-                            atencion,
-                            if (esAdmin) const TarjetaPedidoInicio(),
-                          ], 2),
-                        ),
+                        Expanded(child: columna([historial], 2)),
+                      ],
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: columna([atencion], 3)),
+                        if (hayPedido) ...[
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: columna([const TarjetaPedidoInicio()], 4),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -331,7 +367,7 @@ class _Encabezado extends ConsumerWidget {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      'Discoteca',
+                      'Discoteca ',
                       style: GoogleFonts.montserrat(
                         fontSize: 27,
                         fontWeight: FontWeight.w300,
@@ -682,13 +718,13 @@ class _Atajos extends StatelessWidget {
     const atajos = [
       (
       Icons.add_shopping_cart,
-      'Llegó\nmercancía',
+      'Registrar\ncompra',
       '/inventario/compras/nueva',
       _verde,
       ),
       (
       Icons.receipt_long_outlined,
-      'Compras\nrealizadas',
+      'Ver\ncompras',
       '/inventario/compras',
       _azul,
       ),
@@ -785,13 +821,23 @@ class _AtajoState extends State<_Atajo> {
 // ---------------------------------------------------------------------------
 
 class _Aviso {
-  const _Aviso(this.icono, this.color, this.titulo, this.detalle, this.ruta);
+  const _Aviso(
+    this.icono,
+    this.color,
+    this.titulo,
+    this.detalle,
+    this.ruta, {
+    this.alTocar,
+  });
 
   final IconData icono;
   final Color color;
   final String titulo;
   final String detalle;
   final String ruta;
+
+  /// Si está, se hace esto al tocar en vez de abrir [ruta].
+  final VoidCallback? alTocar;
 }
 
 /// Solo lo que hay que resolver: noches sin cerrar, deudas con
@@ -861,12 +907,24 @@ class _Atencion extends ConsumerWidget {
               '${porPagar.length == 1 ? 'factura' : 'facturas'} por pagar',
           '/inventario/compras',
         ),
-      if (nube.error != null)
+      // Los datos siempre quedan en este equipo: el aviso es tranquilo.
+      if (nube.sinPermiso)
+        _Aviso(
+          Icons.cloud_sync_rounded,
+          _azul,
+          'Toca para sincronizar con Google Drive',
+          'Tus datos están guardados en este equipo. Google pide '
+              'confirmar de nuevo para subir la copia.',
+          '/mas',
+          alTocar: () => ref.read(nubeProvider.notifier).subir(pedir: true),
+        )
+      else if (nube.error != null)
         const _Aviso(
-          Icons.cloud_off_rounded,
-          _naranja,
-          'Tus últimos cambios no están en Drive',
-          'Toca para revisar y guardar.',
+          Icons.cloud_queue_rounded,
+          _azul,
+          'Copia en Drive pendiente',
+          'Tus datos están guardados en este equipo. Se suben solos '
+              'cuando vuelva el internet.',
           '/mas',
         ),
     ];
@@ -907,7 +965,11 @@ class _Atencion extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(18),
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  context.go(a.ruta);
+                  if (a.alTocar != null) {
+                    a.alTocar!();
+                  } else {
+                    context.go(a.ruta);
+                  }
                 },
                 child: Padding(
                   padding: const EdgeInsets.all(14),

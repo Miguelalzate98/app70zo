@@ -1125,7 +1125,7 @@ class _ResumenPago extends StatelessWidget {
                       ? 'Agrega productos para ver el total.'
                       : pagadaCompleta
                       ? 'Factura pagada completa.'
-                      : 'Podrás abonar después desde Compras realizadas.',
+                      : 'Podrás abonar después desde Compras.',
                   style: tema.textTheme.bodySmall,
                 ),
               ),
