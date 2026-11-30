@@ -30,6 +30,9 @@ class ProductoConStock {
 
   /// Lo que vale el stock a precio de costo.
   int get valorCosto => stock > 0 ? stock * producto.costoUnitario : 0;
+
+  /// Lo que se recibiría vendiendo todo el stock a su precio de venta.
+  int get valorVenta => stock > 0 ? stock * producto.precioVenta : 0;
 }
 
 /// Lo que se escribe en el formulario de un producto.
