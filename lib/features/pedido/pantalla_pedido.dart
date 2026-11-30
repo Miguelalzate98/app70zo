@@ -623,20 +623,42 @@ class _Ajustes extends StatelessWidget {
               onCobertura(s.first);
             },
           ),
-          const SizedBox(height: 14),
-          etiqueta('Según lo vendido en las últimas'),
-          SegmentedButton<int>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 2, label: Text('2 sem')),
-              ButtonSegment(value: 4, label: Text('4 sem')),
-              ButtonSegment(value: 8, label: Text('8 sem')),
-            ],
-            selected: {historial},
-            onSelectionChanged: (s) {
-              HapticFeedback.selectionClick();
-              onHistorial(s.first);
-            },
+          const SizedBox(height: 6),
+          // El cálculo casi nunca se cambia: queda guardado en "Ajustar".
+          Theme(
+            data: tema.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: Text(
+                'Calculado con lo vendido en las últimas $historial semanas',
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              trailing: Text(
+                'Ajustar',
+                style: tema.textTheme.labelLarge?.copyWith(
+                  color: tema.colorScheme.primary,
+                ),
+              ),
+              children: [
+                SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 2, label: Text('2 semanas')),
+                    ButtonSegment(value: 4, label: Text('4 semanas')),
+                    ButtonSegment(value: 8, label: Text('8 semanas')),
+                  ],
+                  selected: {historial},
+                  onSelectionChanged: (s) {
+                    HapticFeedback.selectionClick();
+                    onHistorial(s.first);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ],
       ),
