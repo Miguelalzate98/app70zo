@@ -90,7 +90,26 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
     final esAdmin = ref.watch(esAdminProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Inventario')),
+      appBar: AppBar(
+        title: const Text('Inventario'),
+        actions: [
+          if (esAdmin && (productos.value?.isNotEmpty ?? false))
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: context.esCompacta
+                  ? IconButton.filledTonal(
+                      tooltip: 'Nuevo producto',
+                      onPressed: () => context.go('/inventario/nuevo'),
+                      icon: const Icon(Icons.add),
+                    )
+                  : FilledButton.tonalIcon(
+                      onPressed: () => context.go('/inventario/nuevo'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Nuevo producto'),
+                    ),
+            ),
+        ],
+      ),
       body: _lista(productos, esAdmin),
     );
   }
