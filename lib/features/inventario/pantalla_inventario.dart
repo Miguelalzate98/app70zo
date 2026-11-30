@@ -91,7 +91,7 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inventario'),
+        title: const Text('Productos'),
         actions: [
           if (esAdmin && (productos.value?.isNotEmpty ?? false))
             Padding(
@@ -108,6 +108,46 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                       label: const Text('Nuevo producto'),
                     ),
             ),
+          // Lo demás del inventario: contar, cortesías y pérdidas, etc.
+          PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (ruta) => context.go(ruta),
+            itemBuilder: (_) => [
+              if (esAdmin)
+                const PopupMenuItem(
+                  value: '/inventario/conteo',
+                  child: ListTile(
+                    leading: Icon(Icons.fact_check_outlined),
+                    title: Text('Contar inventario'),
+                  ),
+                ),
+              const PopupMenuItem(
+                value: '/inventario/salidas',
+                child: ListTile(
+                  leading: Icon(Icons.outbox_outlined),
+                  title: Text('Cortesías y pérdidas'),
+                ),
+              ),
+              if (esAdmin) ...const [
+                PopupMenuItem(
+                  value: '/inventario/categorias',
+                  child: ListTile(
+                    leading: Icon(Icons.category_outlined),
+                    title: Text('Categorías'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: '/inventario/proveedores',
+                  child: ListTile(
+                    leading: Icon(Icons.storefront_outlined),
+                    title: Text('Proveedores'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _lista(productos, esAdmin),
@@ -157,7 +197,7 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 children: [
                   Expanded(
                     child: _TarjetaResumen(
-                      titulo: 'Referencias',
+                      titulo: 'Productos',
                       valor: '${activos.length}',
                       icono: Icons.liquor_outlined,
                     ),
