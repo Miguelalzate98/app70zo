@@ -53,6 +53,23 @@ class _App70zoState extends ConsumerState<App70zo> {
     });
   }
 
+  DateTime? _ultimoPermiso;
+
+  /// En el navegador el permiso de Google Drive dura una hora. Si venció y
+  /// hay algo por guardar, el siguiente toque en cualquier parte de la app
+  /// lo renueva solo (Google solo puede mostrar su ventana justo después de
+  /// un toque) y se guarda lo pendiente.
+  void _alTocar(PointerDownEvent _) {
+    if (!kIsWeb) return;
+    final nube = ref.read(nubeProvider);
+    if (!nube.sinPermiso || nube.subiendo) return;
+    final ahora = DateTime.now();
+    final ultimo = _ultimoPermiso;
+    if (ultimo != null && ahora.difference(ultimo).inSeconds < 60) return;
+    _ultimoPermiso = ahora;
+    ref.read(nubeProvider.notifier).subir(pedir: true);
+  }
+
   void _alVolver() {
     // Vuelve a programar los avisos (pudo pasar la noche).
     ref.invalidate(programadorAvisosProvider);
@@ -113,7 +130,11 @@ class _App70zoState extends ConsumerState<App70zo> {
               maxScaleFactor: 1.2,
             ),
           ),
-          child: ConBloqueo(child: child ?? const SizedBox()),
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _alTocar,
+            child: ConBloqueo(child: child ?? const SizedBox()),
+          ),
         );
       },
     );
