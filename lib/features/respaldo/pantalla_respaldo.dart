@@ -333,42 +333,58 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
             ),
             const SizedBox(height: 24),
           ]),
-          Seccion([
-            _CopiasDrive(
-              habilitado: !_trabajando,
-              onRestaurar: _restaurarNoche,
-            ),
-            const SizedBox(height: 24),
-          ]),
-          Seccion([
-            Text(
-              'Guardadas en este dispositivo',
-              style: tema.textTheme.titleMedium,
-            ),
-            Text(
-              'Por si no hay internet. Cada día se guarda una automática (se '
-              'conservan las últimas $respaldosAutomaticosGuardados) y las '
-              'manuales (las últimas $respaldosManualesGuardados).',
-              style: tema.textTheme.bodySmall?.copyWith(color: gris),
-            ),
-            const SizedBox(height: 8),
-            locales.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Text('No se pudieron leer: $error'),
-              data: (lista) => lista.isEmpty
-                  ? const Text('Todavía no hay respaldos.')
-                  : Column(
-                      children: [
-                        for (final archivo in lista)
-                          _FilaRespaldo(
-                            archivo: archivo,
-                            habilitado: !_trabajando,
-                            onCompartir: () => _servicio.compartir(archivo),
-                            onRestaurar: () => _restaurarLocal(archivo),
-                            onBorrar: () => _borrar(archivo),
+          // Lo que casi nunca se necesita, guardado en un solo lugar.
+          Seccion.ancha([
+            Theme(
+              data: tema.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(Icons.tune_rounded),
+                title: const Text('Opciones avanzadas'),
+                subtitle: Text(
+                  'Copias de cada noche y copias guardadas en este equipo.',
+                  style: tema.textTheme.bodySmall?.copyWith(color: gris),
+                ),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                childrenPadding: const EdgeInsets.only(bottom: 16),
+                children: [
+                  _CopiasDrive(
+                    habilitado: !_trabajando,
+                    onRestaurar: _restaurarNoche,
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Guardadas en este equipo',
+                    style: tema.textTheme.titleMedium,
+                  ),
+                  Text(
+                    'Por si no hay internet. Cada día se guarda una automática '
+                    '(se conservan las últimas $respaldosAutomaticosGuardados) '
+                    'y las manuales (las últimas $respaldosManualesGuardados).',
+                    style: tema.textTheme.bodySmall?.copyWith(color: gris),
+                  ),
+                  const SizedBox(height: 8),
+                  locales.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text('No se pudieron leer: $error'),
+                    data: (lista) => lista.isEmpty
+                        ? const Text('Todavía no hay copias en este equipo.')
+                        : Column(
+                            children: [
+                              for (final archivo in lista)
+                                _FilaRespaldo(
+                                  archivo: archivo,
+                                  habilitado: !_trabajando,
+                                  onCompartir: () =>
+                                      _servicio.compartir(archivo),
+                                  onRestaurar: () => _restaurarLocal(archivo),
+                                  onBorrar: () => _borrar(archivo),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
+                  ),
+                ],
+              ),
             ),
           ]),
         ],
@@ -485,7 +501,7 @@ class _CopiasSeguridadDriveState extends ConsumerState<_CopiasSeguridadDrive> {
           children: [
             Expanded(
               child: Text(
-                'Copias en tu Google Drive',
+                'Copias de seguridad',
                 style: tema.textTheme.titleMedium,
               ),
             ),
