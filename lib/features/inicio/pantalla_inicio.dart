@@ -76,6 +76,7 @@ class PantallaInicio extends ConsumerWidget {
               _Encabezado(discoteca: c.nombreDiscoteca, ahora: ahora);
           final tarjetaNoche = _TarjetaNoche(
             noche: noche,
+            actual: actual,
             cierre: cierreNoche,
             ahora: ahora,
             esAdmin: esAdmin,
@@ -471,12 +472,16 @@ class _Encabezado extends ConsumerWidget {
 class _TarjetaNoche extends StatelessWidget {
   const _TarjetaNoche({
     required this.noche,
+    required this.actual,
     required this.cierre,
     required this.ahora,
     required this.esAdmin,
   });
 
   final DateTime noche;
+
+  /// La noche de hoy (puede ser otra si falta cerrar la anterior).
+  final DateTime actual;
   final CierreResumen? cierre;
   final DateTime ahora;
   final bool esAdmin;
@@ -486,6 +491,9 @@ class _TarjetaNoche extends StatelessWidget {
     final tema = Theme.of(context);
     final abierta = discotecaAbierta(ahora);
     final cerrada = cierre != null;
+    // Falta cerrar una noche que ya terminó (por ejemplo, la de ayer): la
+    // tarjeta habla de esa noche y no mezcla el estado de la de hoy.
+    final pendiente = !cerrada && noche != actual;
     final colores = cerrada
         ? const [Color(0xFF2E7D5B), Color(0xFF173D2E)]
         : const [Color(0xFF8E5CFF), Color(0xFF3F1F8C)];
@@ -512,10 +520,33 @@ class _TarjetaNoche extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Estado(abierta: abierta),
+              if (pendiente)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'FALTA CERRARLA',
+                    style: TextStyle(
+                      color: _naranja,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                      fontSize: 12,
+                    ),
+                  ),
+                )
+              else
+                _Estado(abierta: abierta),
               const Spacer(),
               Text(
-                textoProximoCambio(ahora),
+                pendiente
+                    ? 'Hoy: ${abierta ? 'abierta' : 'cerrada'}'
+                    : textoProximoCambio(ahora),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.85),
                   fontSize: 12,
@@ -537,8 +568,11 @@ class _TarjetaNoche extends StatelessWidget {
             cerrada
                 ? 'Cerrada por ${cierre!.usuario ?? 'alguien'} · '
                 '${formatoFechaHora(cierre!.cierre.fecha)}'
-                : 'Al terminar, anota lo que se vendió y el inventario se '
-                'actualiza solo.',
+                : pendiente
+                    ? 'Esta noche ya terminó. Anota lo que se vendió y el '
+                        'inventario se actualiza solo.'
+                    : 'Al terminar, anota lo que se vendió y el inventario '
+                        'se actualiza solo.',
             style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
           ),
           if (cerrada) ...[
@@ -1145,7 +1179,7 @@ class _Semana extends StatelessWidget {
               ),
               Text(
                 estaSemana.isEmpty
-                    ? 'Todavía no hay noches cerradas esta semana.'
+                    ? 'Sin noches cerradas todavía.'
                     : 'Ganancia ${formatoPesos(ganancia)} · '
                     '${estaSemana.length} '
                     '${estaSemana.length == 1 ? 'noche' : 'noches'}'
@@ -1154,6 +1188,37 @@ class _Semana extends StatelessWidget {
                     ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 18),
+              // Sin noches cerradas, en vez de barras vacías se explica
+              // qué va a aparecer aquí.
+              if (estaSemana.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: tema.colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.bar_chart_rounded,
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Cierra tu primera noche de la semana para ver aquí '
+                          'cuánto vendiste cada día.',
+                          style: tema.textTheme.bodyMedium?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
               SizedBox(
                 height: 120,
                 child: Row(
