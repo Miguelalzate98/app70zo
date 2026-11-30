@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
+import '../../core/logo_app.dart';
 import '../../core/plataforma/almacen_texto.dart';
 import '../../core/providers.dart';
 import '../../core/utils/jornada.dart';
@@ -545,6 +546,10 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
       }
     }
 
+    // El logo era de la otra cuenta: se usa el de la cuenta nueva (o el de
+    // siempre si no tiene).
+    if (anterior != null) await olvidarLogo();
+
     if (bytes != null) {
       final datos = await servicio.leer(bytes);
       await servicio.restaurar(datos);
@@ -566,6 +571,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
 
   /// Deja la app como recién instalada.
   Future<void> _limpiar() async {
+    await olvidarLogo();
     await _db.customStatement('PRAGMA foreign_keys = OFF');
     try {
       await _db.transaction(() async {
@@ -765,8 +771,11 @@ class NubeNotifier extends Notifier<EstadoNube> {
   EstadoNube build() {
     final db = ref.read(baseDatosProvider);
     final cambios = db.tableUpdates().listen((_) => _huboCambio());
+    // Cambiar el logo en Ajustes también se guarda en el Drive.
+    cambiosDelLogo.addListener(_huboCambio);
     _revision = Timer.periodic(_cadaCuantoRevisar, (_) => sincronizar());
     ref.onDispose(() {
+      cambiosDelLogo.removeListener(_huboCambio);
       cambios.cancel();
       _reloj?.cancel();
       _revision?.cancel();
@@ -1127,6 +1136,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
         discoteca: configuracion?.nombreDiscoteca ?? '',
         tablas: tablas,
         generacion: generacion,
+        logo: logoParaGuardar(),
       ),
     );
   }
