@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../core/bitacora/bitacora.dart';
 import '../../core/database/database.dart';
 import '../../core/database/ids.dart';
+import '../../core/logo_app.dart';
 import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/plataforma/copias_guardadas.dart';
 import '../../core/utils/formato.dart';
@@ -108,6 +109,7 @@ class ServicioRespaldo {
       esquema: _db.schemaVersion,
       discoteca: configuracion?.nombreDiscoteca ?? '',
       tablas: tablas,
+      logo: logoParaGuardar(),
     );
   }
 
@@ -260,6 +262,9 @@ class ServicioRespaldo {
       await _db.ajustarDatos(respaldo.esquema);
     }
 
+    // El logo del respaldo (si lo tiene) vuelve también.
+    await aplicarLogo(respaldo.logo, siempre: true);
+
     await _bitacora.registrar(
       entidad: 'respaldo',
       accion: 'restaurar',
@@ -332,6 +337,10 @@ class ServicioRespaldo {
       await _db.customStatement('PRAGMA foreign_keys = ON');
     }
     if (cambiadas > 0) _db.markTablesUpdated(_db.allTables);
+
+    // El logo: gana el cambio más reciente.
+    if (await aplicarLogo(remoto.logo)) cambiadas++;
+    if (logoMasNuevoQue(remoto.logo)) faltan++;
     return ResultadoCombinar(recibidas: cambiadas, faltanEnDrive: faltan);
   }
 
