@@ -790,7 +790,11 @@ Future<void> mostrarAccionesRapidas(
     ],
   ];
 
+  // En el computador estas consultas ya están en el menú lateral.
+  final enComputador = context.tamanoPantalla == TamanoPantalla.amplia;
   final consultas = [
+    // (Quien no es administrador no tiene esos accesos en el menú.)
+    if (!enComputador || !esAdmin) ...[
     if (esAdmin) ...const [
       _Accion(
         Icons.insights_rounded,
@@ -836,6 +840,7 @@ Future<void> mostrarAccionesRapidas(
         '/inventario/categorias',
         Colores70zo.morado,
       ),
+    ],
     ],
   ];
 
