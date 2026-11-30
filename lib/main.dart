@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
+import 'core/logo_app.dart';
 import 'core/theme/tema.dart';
 
 Future<void> main() async {
@@ -25,5 +26,7 @@ Future<void> main() async {
     ),
   );
   await initializeDateFormatting('es');
+  // El logo elegido en Ajustes (si hay), antes de mostrar cualquier pantalla.
+  await cargarLogo();
   runApp(const ProviderScope(child: App70zo()));
 }
