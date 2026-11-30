@@ -77,50 +77,48 @@ class _PantallaQuietosState extends ConsumerState<PantallaQuietos> {
                         'hagas cierres, aquí verás lo que no se vende.',
                   );
                 }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Resumen(reporte: r),
-                    if (r.todoRota)
-                      const _Mensaje(
+                final mensajeTodoBien = r.todoRota
+                    ? const _Mensaje(
                         icono: Icons.celebration_rounded,
                         texto: '¡Todo se está vendiendo bien! No hay '
                             'productos quietos.',
+                      )
+                    : null;
+                final listas = <Widget>[
+                  if (r.sinVentas.isNotEmpty) ...[
+                    _Titulo(
+                      'Sin ventas en ${r.dias} días',
+                      Icons.block_rounded,
+                      Colores70zo.peligro,
+                    ),
+                    for (final p in r.sinVentas)
+                      _Fila(
+                        producto: p,
+                        detalle: p.dato.ultimaVenta == null
+                            ? 'Nunca se ha vendido'
+                            : 'Última venta: '
+                                '${formatoFechaCorta(p.dato.ultimaVenta!)}',
+                        color: Colores70zo.peligro,
                       ),
-                    if (r.sinVentas.isNotEmpty) ...[
-                      _Titulo(
-                        'Sin ventas en ${r.dias} días',
-                        Icons.block_rounded,
-                        Colores70zo.peligro,
+                  ],
+                  if (r.lentos.isNotEmpty) ...[
+                    _Titulo(
+                      'Se venden poco',
+                      Icons.hourglass_bottom_rounded,
+                      Colores70zo.naranja,
+                    ),
+                    for (final p in r.lentos)
+                      _Fila(
+                        producto: p,
+                        detalle: 'Vendiste ${separarMiles(p.dato.vendido)} '
+                            'en ${r.dias} días · alcanza para '
+                            '${textoDuracion(p.diasQueAlcanza!)}',
+                        color: Colores70zo.naranja,
                       ),
-                      for (final p in r.sinVentas)
-                        _Fila(
-                          producto: p,
-                          detalle: p.dato.ultimaVenta == null
-                              ? 'Nunca se ha vendido'
-                              : 'Última venta: '
-                                  '${formatoFechaCorta(p.dato.ultimaVenta!)}',
-                          color: Colores70zo.peligro,
-                        ),
-                    ],
-                    if (r.lentos.isNotEmpty) ...[
-                      _Titulo(
-                        'Se venden poco',
-                        Icons.hourglass_bottom_rounded,
-                        Colores70zo.naranja,
-                      ),
-                      for (final p in r.lentos)
-                        _Fila(
-                          producto: p,
-                          detalle: 'Vendiste ${separarMiles(p.dato.vendido)} '
-                              'en ${r.dias} días · alcanza para '
-                              '${textoDuracion(p.diasQueAlcanza!)}',
-                          color: Colores70zo.naranja,
-                        ),
-                    ],
-                    if (!r.todoRota) const _Ideas(),
-                    if (r.nuevos > 0)
-                      Padding(
+                  ],
+                ];
+                final notaNuevos = r.nuevos > 0
+                    ? Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: Text(
                           r.nuevos == 1
@@ -132,8 +130,54 @@ class _PantallaQuietosState extends ConsumerState<PantallaQuietos> {
                             color: tema.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                  ],
+                      )
+                    : null;
+
+                return LayoutBuilder(
+                  builder: (context, medidas) {
+                    // Celular: todo en una columna, como siempre.
+                    if (medidas.maxWidth < 760) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Resumen(reporte: r),
+                          if (mensajeTodoBien != null) mensajeTodoBien,
+                          ...listas,
+                          if (!r.todoRota) const _Ideas(),
+                          if (notaNuevos != null) notaNuevos,
+                        ],
+                      );
+                    }
+                    // Computador o tableta: el resumen y las ideas a la
+                    // izquierda; las listas de productos a la derecha.
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _Resumen(reporte: r),
+                              if (!r.todoRota) const _Ideas(),
+                              if (notaNuevos != null) notaNuevos,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 32),
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (mensajeTodoBien != null) mensajeTodoBien,
+                              ...listas,
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 );
               },
             ),
