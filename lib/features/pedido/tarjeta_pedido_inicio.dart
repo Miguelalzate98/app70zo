@@ -129,7 +129,7 @@ class TarjetaPedidoInicio extends ConsumerWidget {
                     child: Text(
                       restantes > 0
                           ? 'Y $restantes más · ver pedido completo'
-                          : 'Ver pedido sugerido',
+                          : 'Ver qué pedir',
                       style: TextStyle(
                         color: color,
                         fontWeight: FontWeight.w800,
