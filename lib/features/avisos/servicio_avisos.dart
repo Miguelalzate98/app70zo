@@ -468,18 +468,10 @@ class SeccionAvisos extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ListTile(
-            leading: Icon(Icons.notifications_off_outlined),
-            title: Text('Avisos'),
-            subtitle: Text(
-              'En la versión web no llegan avisos. Los avisos de "no se ha '
-              'cerrado la noche" llegan en la app del celular.',
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Text(
-              'Noches que abre la discoteca',
+              'Días que abre la discoteca',
               style: tema.textTheme.labelLarge,
             ),
           ),
@@ -514,7 +506,7 @@ class SeccionAvisos extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Text(
-              'Noches que abre la discoteca',
+              'Días que abre la discoteca',
               style: tema.textTheme.labelLarge,
             ),
           ),
