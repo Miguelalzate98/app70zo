@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,28 +45,27 @@ class PantallaAjustes extends ConsumerWidget {
                   ),
                   ListTile(
                     leading: const Icon(Icons.schedule),
-                    title: const Text('Hora de corte de la jornada'),
+                    title: const Text('La noche empieza a las'),
                     subtitle: Text(
-                      '${etiquetaHora(c.horaCorteJornada)}. Lo que pase antes '
-                          'de esa hora cuenta para la noche anterior.',
+                      '${etiquetaHora(c.horaCorteJornada)}. Lo que se registre '
+                          'antes de esa hora cuenta para la noche anterior.',
                     ),
                     trailing: const Icon(Icons.edit_outlined),
                     onTap: () =>
                         _elegirHoraCorte(context, ref, c.horaCorteJornada),
                   ),
-                  const ListTile(
-                    leading: Icon(Icons.attach_money),
-                    title: Text('Moneda'),
-                    subtitle: Text('Pesos colombianos (COP)'),
-                  ),
+                  // En el navegador no llegan avisos: aquí solo quedan los
+                  // días que abre la discoteca.
+                  if (kIsWeb) const SeccionAvisos(),
                 ],
               ),
             ),
           ]),
-          Seccion([
-            const _Encabezado('Avisos'),
-            const SeccionAvisos(),
-          ]),
+          if (!kIsWeb)
+            Seccion([
+              const _Encabezado('Avisos'),
+              const SeccionAvisos(),
+            ]),
           Seccion([
             const _Encabezado('Métodos de pago'),
             const Padding(
@@ -142,7 +142,7 @@ class PantallaAjustes extends ConsumerWidget {
     final hora = await showDialog<int>(
       context: context,
       builder: (contextoDialogo) => SimpleDialog(
-        title: const Text('¿A qué hora termina la noche?'),
+        title: const Text('¿A qué hora empieza la noche?'),
         children: [
           for (final h in horasCortePermitidas)
             SimpleDialogOption(
@@ -164,7 +164,7 @@ class PantallaAjustes extends ConsumerWidget {
     await ejecutarConAviso(
       context,
           () => ref.read(configuracionRepositoryProvider).cambiarHoraCorte(hora),
-      mensajeExito: 'Hora de corte actualizada',
+      mensajeExito: 'Hora actualizada',
     );
   }
 
