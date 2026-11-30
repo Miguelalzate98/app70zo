@@ -180,7 +180,18 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
         final agotados = contar(
               (i) => !i.sinConteoInicial && i.estado == EstadoStock.agotado,
         );
-        final valor = activos.fold<int>(0, (s, i) => s + i.valorCosto);
+        // Plata en bodega (a costo), lo que entraría si se vende todo y la
+        // ganancia que eso deja. La ganancia solo cuenta los productos que
+        // tienen precio de venta.
+        final conStock = activos.where((i) => i.stock > 0).toList();
+        final valor = conStock.fold<int>(0, (s, i) => s + i.valorCosto);
+        final venta = conStock.fold<int>(0, (s, i) => s + i.valorVenta);
+        final conPrecio = conStock.where((i) => i.producto.precioVenta > 0);
+        final ganancia = conPrecio.fold<int>(
+          0,
+          (s, i) => s + i.valorVenta - i.valorCosto,
+        );
+        final sinPrecio = conStock.length - conPrecio.length;
 
         // Categorías que tienen productos visibles, en su orden.
         final categorias = <String, String>{};
@@ -193,26 +204,65 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _TarjetaResumen(
+              child: LayoutBuilder(
+                builder: (context, medidas) {
+                  final tarjetas = <Widget>[
+                    _TarjetaResumen(
                       titulo: 'Productos',
                       valor: '${activos.length}',
                       icono: Icons.liquor_outlined,
+                      detalle: '${conStock.length} con unidades',
                     ),
-                  ),
-                  if (esAdmin) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TarjetaResumen(
-                        titulo: 'Costo total',
+                    if (esAdmin) ...[
+                      _TarjetaResumen(
+                        titulo: 'Plata en bodega',
                         valor: formatoPesos(valor),
                         icono: Icons.savings_outlined,
+                        detalle: 'Lo que te costó lo que tienes',
                       ),
-                    ),
-                  ],
-                ],
+                      _TarjetaResumen(
+                        titulo: 'Si vendes todo',
+                        valor: formatoPesos(venta),
+                        icono: Icons.point_of_sale_outlined,
+                        detalle: sinPrecio == 0
+                            ? 'A tu precio de venta'
+                            : sinPrecio == 1
+                                ? '1 producto sin precio de venta'
+                                : '$sinPrecio productos sin precio de venta',
+                      ),
+                      _TarjetaResumen(
+                        titulo: 'Ganancia esperada',
+                        valor: formatoPesos(ganancia),
+                        icono: Icons.trending_up_rounded,
+                        detalle: 'Venta menos costo',
+                      ),
+                    ],
+                  ];
+                  // Una fila en pantallas anchas; de a dos en el celular.
+                  final porFila = medidas.maxWidth >= 760 ? 4 : 2;
+                  return Column(
+                    children: [
+                      for (var i = 0; i < tarjetas.length; i += porFila) ...[
+                        if (i > 0) const SizedBox(height: 12),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var j = i; j < i + porFila; j++) ...[
+                                if (j > i) const SizedBox(width: 12),
+                                Expanded(
+                                  child: j < tarjetas.length
+                                      ? tarjetas[j]
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
             Padding(
@@ -366,11 +416,15 @@ class _TarjetaResumen extends StatelessWidget {
     required this.titulo,
     required this.valor,
     required this.icono,
+    this.detalle,
   });
 
   final String titulo;
   final String valor;
   final IconData icono;
+
+  /// Línea pequeña que explica de dónde sale el número.
+  final String? detalle;
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +462,17 @@ class _TarjetaResumen extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
+          if (detalle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              detalle!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -547,11 +612,27 @@ class _TarjetaProducto extends StatelessWidget {
                         children: [
                           _PildoraStock(item: item),
                           const Spacer(),
-                          if (esAdmin && producto.costoUnitario > 0)
-                            Text(
-                              formatoPesos(producto.costoUnitario),
-                              style: tema.textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
+                          // Lo que cuesta y a cómo se vende cada unidad.
+                          if (esAdmin &&
+                              (producto.costoUnitario > 0 ||
+                                  producto.precioVenta > 0))
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (producto.precioVenta > 0)
+                                  Text(
+                                    'Venta c/u ${formatoPesos(producto.precioVenta)}',
+                                    style: tema.textTheme.titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                if (producto.costoUnitario > 0)
+                                  Text(
+                                    'Costo c/u ${formatoPesos(producto.costoUnitario)}',
+                                    style: tema.textTheme.bodySmall?.copyWith(
+                                      color: tema.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
                         ],
                       ),
@@ -753,7 +834,9 @@ class _HojaProductoState extends ConsumerState<_HojaProducto> {
               [
                 if (producto.presentacion.isNotEmpty) producto.presentacion,
                 if (widget.esAdmin && producto.costoUnitario > 0)
-                  'costo ${formatoPesos(producto.costoUnitario)}',
+                  'costo c/u ${formatoPesos(producto.costoUnitario)}',
+                if (widget.esAdmin && producto.precioVenta > 0)
+                  'venta c/u ${formatoPesos(producto.precioVenta)}',
               ].join(' · '),
               style: tema.textTheme.titleMedium
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
