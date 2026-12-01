@@ -4,8 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/database/database.dart';
+import 'core/providers.dart';
 import 'core/router/router.dart';
 import 'core/theme/tema.dart';
+import 'core/utils/jornada.dart';
+import 'features/ajustes/ajustes_en_equipo.dart';
+import 'features/ajustes/ajustes_providers.dart';
 import 'features/avisos/servicio_avisos.dart';
 import 'features/cuenta/bloqueo.dart';
 import 'features/cuenta/cuenta_providers.dart';
@@ -70,6 +75,52 @@ class _App70zoState extends ConsumerState<App70zo> {
     ref.read(nubeProvider.notifier).subir(pedir: true);
   }
 
+  Future<void> _colaAjustes = Future.value();
+
+  /// Versión web: cada vez que cambian el nombre o la hora de la noche se
+  /// guarda una copia al instante en el navegador; si la base de datos
+  /// quedó con unos más viejos (no alcanzó a guardarse antes de cerrar o
+  /// recargar la app), se vuelven a poner. Ver ajustes_en_equipo.dart.
+  void _alCambiarAjustes() {
+    if (!kIsWeb) return;
+    _colaAjustes = _colaAjustes.then((_) async {
+      try {
+        await _revisarAjustes();
+      } catch (_) {
+        // Si algo falla, quedan los ajustes como estén.
+      }
+    });
+  }
+
+  Future<void> _revisarAjustes() async {
+    final db = ref.read(baseDatosProvider);
+    // Base vacía (recién abierta, antes de traer los datos del Drive): sus
+    // ajustes son los de fábrica y no cuentan.
+    if (!await hayDatos(db)) return;
+    final repositorio = ref.read(configuracionRepositoryProvider);
+    final actual = await repositorio.leerSiExiste();
+    if (actual == null) return;
+    final String? correo;
+    try {
+      correo = (await ref.read(cuentaProvider.future))?.correo;
+    } catch (_) {
+      return;
+    }
+    final guardados = await leerAjustesDelEquipo();
+    if (guardados != null &&
+        hayQueReponerAjustes(guardados, actual, correo: correo)) {
+      await repositorio.reponer(
+            nombre: guardados.nombre,
+            hora: horasCortePermitidas.contains(guardados.hora)
+                ? guardados.hora
+                : actual.horaCorteJornada,
+            cambiado: guardados.cambiado,
+          );
+      return;
+    }
+    await recordarAjustesDelEquipo(actual, correo: correo);
+  }
+
   void _alVolver() {
     // Vuelve a programar los avisos (pudo pasar la noche).
     ref.invalidate(programadorAvisosProvider);
@@ -106,6 +157,10 @@ class _App70zoState extends ConsumerState<App70zo> {
     ref.watch(programadorAvisosProvider);
     // Mantiene activo el guardado automático en Google Drive.
     ref.listen(nubeProvider, (anterior, siguiente) {});
+    // Copia instantánea del nombre y la hora de la noche (versión web).
+    ref.listen<AsyncValue<Configuracion>>(configuracionProvider, (_, valor) {
+      if (valor.hasValue) _alCambiarAjustes();
+    });
     final tema = construirTema();
 
     return MaterialApp.router(
