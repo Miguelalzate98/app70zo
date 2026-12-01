@@ -85,6 +85,9 @@ class PantallaCierre extends ConsumerWidget {
               : _TarjetaHoy(
                   jornada: porCerrar ?? actual,
                   cerrada: porCerrar == null,
+                  // Falta cerrar una noche que ya terminó (por ejemplo, la
+                  // de ayer): la tarjeta lo dice claro.
+                  pendiente: porCerrar != null && porCerrar != actual,
                   puedeCerrar: pendientes.isNotEmpty,
                 );
           final cifras = Row(
@@ -114,11 +117,12 @@ class PantallaCierre extends ConsumerWidget {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
-                    horario,
-                    const SizedBox(height: 16),
+                    // Lo que hay que hacer va primero; el horario, debajo.
                     ...avisos,
                     if (hoy != null) hoy,
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    horario,
+                    const SizedBox(height: 12),
                     cifras,
                     const SizedBox(height: 24),
                     Text(
@@ -394,7 +398,7 @@ class _IndicadorHorarioState extends State<IndicadorHorario>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  abierta ? 'ABIERTA' : 'CERRADA',
+                  abierta ? 'ABIERTA AHORA' : 'CERRADA AHORA',
                   style: TextStyle(
                     color: color,
                     fontWeight: FontWeight.w900,
@@ -421,11 +425,15 @@ class _TarjetaHoy extends StatelessWidget {
     required this.jornada,
     required this.cerrada,
     required this.puedeCerrar,
+    this.pendiente = false,
   });
 
   final DateTime jornada;
   final bool cerrada;
   final bool puedeCerrar;
+
+  /// Es una noche que ya terminó y no se ha cerrado.
+  final bool pendiente;
 
   @override
   Widget build(BuildContext context) {
@@ -447,6 +455,25 @@ class _TarjetaHoy extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (pendiente) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                'FALTA CERRARLA',
+                style: TextStyle(
+                  color: Colores70zo.naranja,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Icon(
@@ -469,6 +496,9 @@ class _TarjetaHoy extends StatelessWidget {
           Text(
             cerrada
                 ? 'Esta noche ya está cerrada.'
+                : pendiente
+                ? 'Esta noche ya terminó. Anota cuánto se vendió de cada '
+                'artículo y el inventario se actualiza solo.'
                 : 'Al terminar la noche, anota cuánto se vendió de cada '
                 'artículo. La app calcula el total y descuenta el '
                 'inventario.',
