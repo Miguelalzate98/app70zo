@@ -17,6 +17,7 @@ import '../../core/providers.dart';
 import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
 import '../acceso/rol.dart';
+import '../ajustes/ajustes_en_equipo.dart';
 import '../respaldo/formato_respaldo.dart';
 import '../respaldo/respaldo_providers.dart';
 import '../respaldo/tablas_respaldo.dart';
@@ -572,6 +573,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
   /// Deja la app como recién instalada.
   Future<void> _limpiar() async {
     await olvidarLogo();
+    await olvidarAjustesDelEquipo();
     await _db.customStatement('PRAGMA foreign_keys = OFF');
     try {
       await _db.transaction(() async {
@@ -965,7 +967,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
 
     var faltanEnDrive = 0;
     if (!await hayDatos(db) || otraLinea) {
-      await servicio.restaurar(remoto);
+      await servicio.restaurar(remoto, conservarAjustesDelEquipo: !otraLinea);
       await ref.read(cuentaProvider.notifier).reabrirSesion();
     } else {
       faltanEnDrive = (await servicio.combinar(remoto)).faltanEnDrive;
