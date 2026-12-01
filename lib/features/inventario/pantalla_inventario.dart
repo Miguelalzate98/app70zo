@@ -284,9 +284,10 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: TextField(
+            // Buscar y filtrar: en el computador, en una sola barra.
+            LayoutBuilder(
+              builder: (context, medidas) {
+                final buscador = TextField(
                 controller: _buscador,
                 decoration: InputDecoration(
                   hintText: 'Buscar producto',
@@ -307,10 +308,8 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                   ),
                 ),
                 onChanged: (texto) => setState(() => _busqueda = texto),
-              ),
-            ),
-            _FilaChips(
-              children: [
+              );
+                final chips = <Widget>[
                 _chipFiltro('Todas', _Filtro.todos, null),
                 _chipFiltro(
                   'Por agotarse',
@@ -334,7 +333,34 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                       setState(() => _verInactivos = valor);
                     },
                   ),
-              ],
+              ];
+                if (medidas.maxWidth >= 1000) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: buscador),
+                        const SizedBox(width: 16),
+                        for (final chip in chips)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: chip,
+                          ),
+                      ],
+                    ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: buscador,
+                    ),
+                    _FilaChips(children: chips),
+                  ],
+                );
+              },
             ),
             if (categorias.length > 1)
               _FilaChips(
@@ -351,22 +377,34 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: Text('No hay productos con ese filtro.')),
               ),
-            // En el celular, uno debajo del otro; en pantallas grandes, en
-            // columnas.
-            RejillaAdaptable(
-              anchoMinimo: 380,
-              maxColumnas: 3,
-              espacio: 0,
-              espacioVertical: 0,
-              children: [
-                for (final item in filtrados)
-                  _TarjetaProducto(
-                    item: item,
-                    esAdmin: esAdmin,
-                    onTap: () => _abrirProducto(item, esAdmin),
-                  ),
-              ],
-            ),
+            // Computador: una tabla ordenada, fácil de recorrer con la
+            // vista. Celular y tableta: tarjetas.
+            if (filtrados.isNotEmpty)
+              LayoutBuilder(
+                builder: (context, medidas) {
+                  if (medidas.maxWidth >= 1000) {
+                    return _TablaProductos(
+                      items: filtrados,
+                      esAdmin: esAdmin,
+                      onTap: (item) => _abrirProducto(item, esAdmin),
+                    );
+                  }
+                  return RejillaAdaptable(
+                    anchoMinimo: 380,
+                    maxColumnas: 2,
+                    espacio: 0,
+                    espacioVertical: 0,
+                    children: [
+                      for (final item in filtrados)
+                        _TarjetaProducto(
+                          item: item,
+                          esAdmin: esAdmin,
+                          onTap: () => _abrirProducto(item, esAdmin),
+                        ),
+                    ],
+                  );
+                },
+              ),
           ],
         );
       },
@@ -580,7 +618,7 @@ class _TarjetaProducto extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
-                    Icons.liquor,
+                    iconoCategoria(item.categoria.nombre),
                     color: colorCategoria,
                     size: 32,
                   ),
@@ -999,6 +1037,235 @@ class _Contador extends StatelessWidget {
             icon: const Icon(Icons.add_circle_outline),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Computador: los productos en una tabla, con lo que cuesta, a cómo se
+/// vende y cuánto se gana de cada uno.
+class _TablaProductos extends StatelessWidget {
+  const _TablaProductos({
+    required this.items,
+    required this.esAdmin,
+    required this.onTap,
+  });
+
+  final List<ProductoConStock> items;
+  final bool esAdmin;
+  final ValueChanged<ProductoConStock> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final estiloTitulo = tema.textTheme.labelMedium?.copyWith(
+      color: tema.colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
+    );
+    Widget celda(int flex, Widget hijo, {bool derecha = false}) => Expanded(
+          flex: flex,
+          child: Align(
+            alignment: derecha ? Alignment.centerRight : Alignment.centerLeft,
+            child: hijo,
+          ),
+        );
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: tema.colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            color: tema.colorScheme.surfaceContainer,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: Row(
+              children: [
+                celda(5, Text('PRODUCTO', style: estiloTitulo)),
+                celda(3, Text('CATEGORÍA', style: estiloTitulo)),
+                celda(3, Text('HAY', style: estiloTitulo)),
+                if (esAdmin) ...[
+                  celda(2, Text('COSTO C/U', style: estiloTitulo),
+                      derecha: true),
+                  celda(2, Text('VENTA C/U', style: estiloTitulo),
+                      derecha: true),
+                  celda(2, Text('GANAS C/U', style: estiloTitulo),
+                      derecha: true),
+                ],
+                const SizedBox(width: 32),
+              ],
+            ),
+          ),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, color: tema.colorScheme.outlineVariant),
+            _FilaTabla(
+              item: items[i],
+              esAdmin: esAdmin,
+              celda: celda,
+              onTap: () => onTap(items[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaTabla extends StatelessWidget {
+  const _FilaTabla({
+    required this.item,
+    required this.esAdmin,
+    required this.celda,
+    required this.onTap,
+  });
+
+  final ProductoConStock item;
+  final bool esAdmin;
+  final Widget Function(int flex, Widget hijo, {bool derecha}) celda;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final producto = item.producto;
+    final color = _colorCategoria(item);
+    final ganancia = producto.precioVenta - producto.costoUnitario;
+    final conGanancia =
+        producto.precioVenta > 0 && producto.costoUnitario > 0;
+    const verde = Color(0xFF4ADE80);
+    final apagado = tema.colorScheme.onSurfaceVariant;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+        child: Row(
+          children: [
+            celda(
+              5,
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      iconoCategoria(item.categoria.nombre),
+                      color: color,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          producto.nombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: producto.activo ? null : tema.disabledColor,
+                          ),
+                        ),
+                        Text(
+                          [
+                            if (producto.presentacion.isNotEmpty)
+                              producto.presentacion,
+                            if (producto.unidadesPorCaja > 1)
+                              'caja x${producto.unidadesPorCaja}',
+                            if (!producto.activo) 'Desactivado',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.bodySmall
+                              ?.copyWith(color: apagado),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            celda(
+              3,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.circle, size: 9, color: color),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      item.categoria.nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            celda(3, _PildoraStock(item: item)),
+            if (esAdmin) ...[
+              celda(
+                2,
+                Text(
+                  producto.costoUnitario == 0
+                      ? '—'
+                      : formatoPesos(producto.costoUnitario),
+                  style: TextStyle(color: apagado),
+                ),
+                derecha: true,
+              ),
+              celda(
+                2,
+                Text(
+                  producto.precioVenta == 0
+                      ? 'Sin precio'
+                      : formatoPesos(producto.precioVenta),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: producto.precioVenta == 0
+                        ? tema.colorScheme.error
+                        : null,
+                  ),
+                ),
+                derecha: true,
+              ),
+              celda(
+                2,
+                Text(
+                  conGanancia
+                      ? '${formatoPesos(ganancia)} · '
+                          '${(ganancia * 100 / producto.precioVenta).round()} %'
+                      : '—',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: !conGanancia
+                        ? apagado
+                        : ganancia < 0
+                            ? tema.colorScheme.error
+                            : verde,
+                  ),
+                ),
+                derecha: true,
+              ),
+            ],
+            SizedBox(
+              width: 32,
+              child: Icon(Icons.chevron_right, color: apagado),
+            ),
+          ],
+        ),
       ),
     );
   }
