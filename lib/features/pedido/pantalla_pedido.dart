@@ -283,7 +283,12 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Qué pedir')),
+      appBar: AppBar(
+        // En el computador "Qué pedir" está en el menú lateral: sin flecha.
+        automaticallyImplyLeading:
+            context.tamanoPantalla != TamanoPantalla.amplia,
+        title: const Text('Qué pedir'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [cuerpo],
@@ -374,10 +379,8 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
             child: _Nota(
               icono: Icons.info_outline_rounded,
               color: Colores70zo.azul,
-              texto: 'Todavía no hay noches cerradas en estas semanas. Por '
-                  'ahora solo se sugiere lo que está agotado o bajo el '
-                  'mínimo. Al cerrar noches, el pedido tendrá en cuenta lo '
-                  'que se vende.',
+              texto: 'Sin noches cerradas todavía: por ahora solo se sugiere '
+                  'lo agotado o bajo el mínimo.',
             ),
           ),
         if (items.isEmpty)
@@ -438,11 +441,9 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
             child: Text(
-              'Usa − y + para cambiar la cantidad, o toca el número para '
-                  'escribirla. El proveedor es el de la última compra de cada '
-                  'producto: toca el nombre del proveedor para elegir otro para '
-                  'todo el grupo, o el nombre de un producto para cambiarlo '
-                  'solo a él.',
+              'Toca el número para escribir la cantidad. Toca el proveedor '
+                  'para cambiarlo en todo el grupo, o un producto para '
+                  'cambiarlo solo a él.',
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),
