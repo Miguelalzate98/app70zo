@@ -25,6 +25,13 @@ class ConfiguracionRepository {
     return consulta.getSingle();
   }
 
+  /// Los ajustes, o null si todavía no existen.
+  Future<Configuracion?> leerSiExiste() {
+    final consulta = _db.select(_db.configuraciones)
+      ..where((t) => t.id.equals(idConfiguracion));
+    return consulta.getSingleOrNull();
+  }
+
   Future<void> cambiarNombre(String nombre) async {
     final limpio = nombre.trim();
     if (limpio.isEmpty) {
@@ -79,6 +86,26 @@ class ConfiguracionRepository {
         },
       );
     });
+  }
+
+  /// Vuelve a poner el nombre y la hora que quedaron guardados en este
+  /// equipo (ver ajustes_en_equipo.dart), con la fecha en que se cambiaron
+  /// de verdad, para que se suban al Drive y ganen en los otros equipos.
+  Future<void> reponer({
+    required String nombre,
+    required int hora,
+    required DateTime cambiado,
+  }) async {
+    final actualizacion = _db.update(_db.configuraciones)
+      ..where((t) => t.id.equals(idConfiguracion));
+    await actualizacion.write(
+      ConfiguracionesCompanion(
+        nombreDiscoteca: Value(nombre),
+        horaCorteJornada: Value(hora),
+        actualizadoEn: Value(cambiado.toLocal()),
+        pendienteSync: const Value(true),
+      ),
+    );
   }
 
   Future<void> _escribir(ConfiguracionesCompanion cambios) async {
