@@ -465,21 +465,15 @@ class SeccionAvisos extends ConsumerWidget {
     // En el navegador no llegan avisos programados, pero los días que abre
     // la discoteca sí se usan (para saber qué noches quedaron sin cerrar).
     if (!servicio.disponible) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(
-              'Días que abre la discoteca',
-              style: tema.textTheme.labelLarge,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: selectorDias,
-          ),
-        ],
+      // Igual que las demás filas de Ajustes (ícono, título y debajo los
+      // días), alineado con ellas.
+      return ListTile(
+        leading: const Icon(Icons.event_available_outlined),
+        title: const Text('Días que abre la discoteca'),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(alignment: Alignment.centerLeft, child: selectorDias),
+        ),
       );
     }
 
