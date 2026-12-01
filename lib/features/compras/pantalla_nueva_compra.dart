@@ -1284,9 +1284,10 @@ class _BarraTotal extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
+                    // Es una guía de lo que falta, no un error: sin rojo.
                     falta!,
                     style: TextStyle(
-                      color: tema.colorScheme.error,
+                      color: tema.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
