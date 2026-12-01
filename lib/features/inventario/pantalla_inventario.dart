@@ -238,7 +238,26 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                       ),
                     ],
                   ];
-                  // Una fila en pantallas anchas; de a dos en el celular.
+                  // Celular: una sola fila que se desliza de lado, para que
+                  // la lista de productos se vea sin bajar tanto.
+                  if (medidas.maxWidth < 600 && tarjetas.length > 2) {
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < tarjetas.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 10),
+                              SizedBox(width: 168, child: tarjetas[i]),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  // Una fila en pantallas anchas; de a dos en la tableta.
                   final porFila = medidas.maxWidth >= 760 ? 4 : 2;
                   return Column(
                     children: [
