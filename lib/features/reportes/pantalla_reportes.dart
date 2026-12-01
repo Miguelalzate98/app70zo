@@ -128,6 +128,9 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
 
     return Scaffold(
       appBar: AppBar(
+        // En el computador "Reportes" está en el menú lateral: sin flecha.
+        automaticallyImplyLeading:
+            context.tamanoPantalla != TamanoPantalla.amplia,
         title: const Text('Reportes'),
         actions: [
           if (reporte.value != null && !reporte.value!.vacio)
