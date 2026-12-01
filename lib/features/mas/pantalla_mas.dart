@@ -506,27 +506,20 @@ class _EstadoDatos extends ConsumerWidget {
       alTocar: (context) => _abrir(context, '/mas/respaldo'),
     );
 
-    // Avisos de las 4 am (en el navegador no llegan: solo en el celular).
+    // Avisos de las 4 am (en el navegador no llegan: solo en el celular,
+    // así que en la web no se muestran).
     final avisosActivos = avisos?.activos ?? true;
-    final aviso = kIsWeb
-        ? _Chequeo(
-            icono: Icons.notifications_none_rounded,
-            titulo: 'Avisos',
-            detalle: 'En el celular',
-            nivel: _Nivel.neutro,
-            alTocar: (context) => _abrir(context, '/mas/ajustes'),
-          )
-        : _Chequeo(
-            icono: avisosActivos
-                ? Icons.notifications_active_rounded
-                : Icons.notifications_off_rounded,
-            titulo: 'Avisos',
-            detalle: avisosActivos ? 'Activos' : 'Apagados',
-            nivel: avisosActivos ? _Nivel.bien : _Nivel.atencion,
-            alTocar: (context) => _abrir(context, '/mas/ajustes'),
-          );
+    final aviso = _Chequeo(
+      icono: avisosActivos
+          ? Icons.notifications_active_rounded
+          : Icons.notifications_off_rounded,
+      titulo: 'Avisos',
+      detalle: avisosActivos ? 'Activos' : 'Apagados',
+      nivel: avisosActivos ? _Nivel.bien : _Nivel.atencion,
+      alTocar: (context) => _abrir(context, '/mas/ajustes'),
+    );
 
-    final chequeos = [drive, celular, aviso];
+    final chequeos = [drive, celular, if (!kIsWeb) aviso];
     final porRevisar =
         chequeos.where((c) => c.nivel == _Nivel.atencion).length;
     final todoBien = porRevisar == 0;
@@ -821,10 +814,10 @@ class _FilaAdministrar extends ConsumerWidget {
     final activosMetodos = metodos?.where((m) => m.activo).length;
     final textoAjustes = config == null
         ? 'Cargando...'
-        : 'Corte ${etiquetaHora(config.horaCorteJornada)}';
+        : 'La noche empieza ${etiquetaHora(config.horaCorteJornada)}';
     final ayudaAjustes = activosMetodos == null
-        ? 'Discoteca, avisos y pagos'
-        : '$activosMetodos formas de pago, avisos';
+        ? 'Discoteca y formas de pago'
+        : '$activosMetodos formas de pago';
 
     final activosProveedores = proveedores?.where((p) => p.activo).length;
     final textoProveedores = activosProveedores == null
