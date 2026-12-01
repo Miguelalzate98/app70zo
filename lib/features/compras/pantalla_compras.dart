@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/adaptable.dart';
+import '../../core/widgets/estado_vacio.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
 
@@ -419,26 +420,21 @@ class _SinCompras extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.local_shipping_outlined,
-              size: 56,
-              color: tema.colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Todavía no hay compras.\nCada vez que llegue mercancía de un '
-                  'proveedor, regístrala aquí: se suma sola al inventario.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 100),
+      child: EstadoVacio(
+        icono: Icons.local_shipping_outlined,
+        titulo: 'Todavía no hay compras',
+        texto: 'Cada vez que llegue mercancía de un proveedor, regístrala '
+            'aquí: se suma sola al inventario y queda claro cuánto debes.',
+        pasos: const [
+          'Elige a quién le compraste.',
+          'Agrega los productos que llegaron, con cantidad y precio.',
+          'Di si la pagaste, quedó fiada o hiciste un abono.',
+        ],
+        accion: 'Registrar la primera compra',
+        iconoAccion: Icons.add_shopping_cart,
+        onAccion: () => context.go('/inventario/compras/nueva'),
       ),
     );
   }
