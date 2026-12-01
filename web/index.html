@@ -92,6 +92,13 @@
   </script>
 
   <script>
+    // Pide al navegador que no borre los datos de la app para liberar
+    // espacio (sobre todo en iPhone).
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+    } catch (e) {}
     // Guarda la app en el navegador para que abra rápido y sin internet.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
