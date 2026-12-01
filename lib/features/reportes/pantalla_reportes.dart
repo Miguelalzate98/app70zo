@@ -9,6 +9,7 @@ import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
+import '../../core/widgets/estado_vacio.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../inventario/calculos.dart';
 import 'exportar_reporte.dart';
@@ -270,19 +271,19 @@ class _Vacio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        children: [
-          Icon(Icons.insights_outlined, size: 56, color: tema.disabledColor),
-          const SizedBox(height: 12),
-          const Text(
-            'No hay noches cerradas ni compras en estas fechas.',
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+    return EstadoVacio(
+      icono: Icons.insights_outlined,
+      titulo: 'No hay datos en estas fechas',
+      texto: 'Los reportes se arman solos con las noches que cierres y las '
+          'compras que registres. Prueba con otras fechas o empieza hoy.',
+      pasos: const [
+        'Al terminar cada noche, ciérrala en "Ventas de la noche".',
+        'Registra en "Compras" lo que llega de los proveedores.',
+        'Vuelve aquí: verás ventas, ganancia y lo que más se vende.',
+      ],
+      accion: 'Ir a Ventas de la noche',
+      iconoAccion: Icons.nightlife,
+      onAccion: () => context.go('/cierre'),
     );
   }
 }
