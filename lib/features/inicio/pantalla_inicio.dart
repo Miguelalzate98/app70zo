@@ -21,6 +21,8 @@ import '../cierre/cierres_repository.dart';
 import '../compras/compras_providers.dart';
 import '../compras/compras_repository.dart';
 import '../cuenta/cuenta_providers.dart';
+import '../inventario/calculos.dart';
+import '../inventario/inventario_providers.dart';
 import '../pedido/pedido_providers.dart';
 import '../pedido/tarjeta_pedido_inicio.dart';
 
@@ -200,7 +202,12 @@ class PantallaInicio extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: columna([atencion], 3)),
+                        Expanded(
+                          child: columna([
+                            atencion,
+                            if (esAdmin) const _ResumenBodega(),
+                          ], 3),
+                        ),
                         if (hayPedido) ...[
                           const SizedBox(width: 24),
                           Expanded(
@@ -1385,6 +1392,85 @@ class _UltimaNoche extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Computador: cuánta plata hay en la bodega y qué se está acabando, para
+/// no tener que entrar a Productos a mirarlo.
+class _ResumenBodega extends ConsumerWidget {
+  const _ResumenBodega();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final lista = ref.watch(productosConStockProvider).value;
+    if (lista == null) return const SizedBox.shrink();
+    final activos = lista.where((i) => i.producto.activo).toList();
+    if (activos.isEmpty) return const SizedBox.shrink();
+    final costo = activos.fold<int>(0, (s, i) => s + i.valorCosto);
+    final venta = activos.fold<int>(0, (s, i) => s + i.valorVenta);
+    final porAcabarse = activos
+        .where(
+          (i) => !i.sinConteoInicial && i.estado != EstadoStock.normal,
+        )
+        .length;
+
+    Widget cifra(String titulo, String valor, Color color) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  valor,
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Titulo(
+          'Tu bodega',
+          accion: 'Ver productos',
+          onAccion: () => context.go('/inventario'),
+        ),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: tema.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              cifra('Plata en bodega', formatoPesos(costo), Colors.white),
+              const SizedBox(width: 12),
+              cifra('Si vendes todo', formatoPesos(venta), _verde),
+              const SizedBox(width: 12),
+              cifra(
+                'Por acabarse',
+                porAcabarse == 1 ? '1 producto' : '$porAcabarse productos',
+                porAcabarse == 0 ? Colors.white : _naranja,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
