@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/estado_vacio.dart';
 import '../ajustes/ajustes_providers.dart';
 import 'quietos.dart';
 import 'reportes_providers.dart';
@@ -71,10 +72,13 @@ class _PantallaQuietosState extends ConsumerState<PantallaQuietos> {
               ),
               data: (r) {
                 if (r.sinCierres) {
-                  return const _Mensaje(
-                    icono: Icons.nightlife_rounded,
-                    texto: 'No hay noches cerradas en estos días. Cuando '
-                        'hagas cierres, aquí verás lo que no se vende.',
+                  return const EstadoVacio(
+                    icono: Icons.hourglass_empty_rounded,
+                    titulo: 'Todavía no hay noches cerradas',
+                    texto: 'Cuando cierres noches, aquí verás qué productos '
+                        'casi no se venden, para no seguir comprándolos y '
+                        'no tener plata quieta en la bodega.',
+                    color: Colores70zo.naranja,
                   );
                 }
                 final mensajeTodoBien = r.todoRota
