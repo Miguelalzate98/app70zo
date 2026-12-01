@@ -99,3 +99,20 @@ class EncabezadoGrupo extends StatelessWidget {
     );
   }
 }
+
+/// Un ícono que se parece a lo que hay en la categoría.
+IconData iconoCategoria(String nombreCategoria) {
+  final n = nombreCategoria.toLowerCase();
+  if (n.contains('cerve')) return Icons.sports_bar;
+  if (n.contains('vino') || n.contains('champ')) return Icons.wine_bar;
+  if (n.contains('agua') ||
+      n.contains('gaseosa') ||
+      n.contains('jugo') ||
+      n.contains('soda')) {
+    return Icons.local_drink;
+  }
+  if (n.contains('energ')) return Icons.bolt;
+  if (n.contains('cigar')) return Icons.smoking_rooms;
+  if (n.contains('hielo')) return Icons.ac_unit;
+  return Icons.liquor;
+}
