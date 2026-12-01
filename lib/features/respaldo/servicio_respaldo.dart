@@ -9,6 +9,7 @@ import '../../core/logo_app.dart';
 import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/plataforma/copias_guardadas.dart';
 import '../../core/utils/formato.dart';
+import '../ajustes/ajustes_en_equipo.dart';
 import 'tablas_respaldo.dart';
 import 'formato_respaldo.dart';
 
@@ -215,7 +216,15 @@ class ServicioRespaldo {
 
   /// Reemplaza todos los datos del celular por los del respaldo. Antes
   /// guarda un respaldo de lo que había, por si acaso.
-  Future<void> restaurar(Respaldo respaldo) async {
+  ///
+  /// [conservarAjustesDelEquipo]: solo cuando se traen los datos del Drive
+  /// porque este equipo quedó vacío; ahí el nombre y la hora que se habían
+  /// cambiado aquí (y quizá no alcanzaron a subir) siguen valiendo.
+  Future<void> restaurar(
+    Respaldo respaldo, {
+    bool conservarAjustesDelEquipo = false,
+  }) async {
+    if (!conservarAjustesDelEquipo) await olvidarAjustesDelEquipo();
     await crear(automatico: false, antesDeRestaurar: true);
 
     await _db.customStatement('PRAGMA foreign_keys = OFF');
