@@ -138,7 +138,7 @@ class _PantallaComprasState extends ConsumerState<PantallaCompras> {
                         ? null
                         : () {
                       HapticFeedback.selectionClick();
-                      setState(() => _soloPorPagar = !_soloPorPagar);
+                      context.go('/inventario/compras/deudas');
                     },
                     onProveedor: (nombre) {
                       HapticFeedback.selectionClick();
@@ -374,7 +374,7 @@ class _TarjetaDeuda extends StatelessWidget {
                   ),
                   Text(
                     '$facturas ${facturas == 1 ? 'factura' : 'facturas'} '
-                        'por pagar · toca para verlas',
+                        'por pagar · toca para ver fechas',
                     style:
                     TextStyle(color: Colors.white.withValues(alpha: 0.85)),
                   ),
