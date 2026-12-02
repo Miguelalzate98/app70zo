@@ -42,7 +42,10 @@ class _PantallaComprasState extends ConsumerState<PantallaCompras> {
             context.tamanoPantalla != TamanoPantalla.amplia,
         title: const Text('Compras'),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      // Sin compras, el botón ya está en el centro de la pantalla.
+      floatingActionButton: (compras.value?.isEmpty ?? true)
+          ? null
+          : FloatingActionButton.extended(
         onPressed: () => context.go('/inventario/compras/nueva'),
         icon: const Icon(Icons.add_shopping_cart),
         label: const Text('Registrar compra'),
