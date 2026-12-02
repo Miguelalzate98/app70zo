@@ -6,6 +6,7 @@ import '../../core/utils/formato.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/campos.dart';
 import '../../core/widgets/dialogos.dart';
+import '../../core/widgets/guardado.dart';
 import '../../core/widgets/adaptable.dart';
 import '../inventario/calculos.dart';
 import 'compras_providers.dart';
@@ -88,6 +89,7 @@ class _Contenido extends ConsumerWidget {
           'Quedas debiendo ${formatoPesos(detalle.debe - valor)}.',
     );
     HapticFeedback.mediumImpact();
+    if (context.mounted) celebrarGuardado(context);
   }
 
   Future<void> _borrarPago(
