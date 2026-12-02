@@ -414,9 +414,18 @@ class _TarjetaHoy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    // También falta cerrarla si la noche de hoy ya terminó (es de mañana y
+    // la discoteca está cerrada).
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final pendiente = this.pendiente ||
+        (!cerrada && !discotecaAbierta(ahora) && hoy.isAfter(jornada));
+    // Verde: cerrada. Naranja: falta cerrarla. Morado: la noche en curso.
     final colores = cerrada
         ? Colores70zo.nocheCerrada
-        : Colores70zo.nocheAbierta;
+        : pendiente
+            ? const [Color(0xFFD9772B), Color(0xFF6B2E0C)]
+            : Colores70zo.nocheAbierta;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -439,9 +448,9 @@ class _TarjetaHoy extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text(
-                'FALTA CERRARLA',
+                'TERMINÓ · FALTA CERRARLA',
                 style: TextStyle(
-                  color: Colores70zo.naranja,
+                  color: Colors.white,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.2,
                   fontSize: 12,
