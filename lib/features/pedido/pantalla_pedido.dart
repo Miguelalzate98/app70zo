@@ -25,7 +25,8 @@ import 'pedido_providers.dart';
 import 'pedido_repository.dart';
 
 /// Degradado de la tarjeta principal (azul = compras y proveedores).
-const _degradadoPedido = [Color(0xFF2563EB), Color(0xFF1E3A8A)];
+// Naranja: es algo pendiente (lo que hay que comprar).
+const _degradadoPedido = [Color(0xFFD9772B), Color(0xFF6B2E0C)];
 
 /// Proveedor elegido a mano para cada producto del pedido (id del producto
 /// -> id del proveedor). Se mantiene mientras la app está abierta; cuando
