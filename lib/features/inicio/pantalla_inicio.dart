@@ -21,6 +21,7 @@ import '../cierre/cierre_providers.dart';
 import '../cierre/cierres_repository.dart';
 import '../compras/compras_providers.dart';
 import '../compras/compras_repository.dart';
+import '../compras/pantalla_deudas.dart';
 import '../cuenta/cuenta_providers.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
@@ -919,6 +920,9 @@ class _Atencion extends ConsumerWidget {
         : const <CompraResumen>[];
     final porPagar = compras.where((r) => r.debe > 0).toList();
     final deuda = porPagar.fold<int>(0, (s, r) => s + r.debe);
+    final viejas =
+        porPagar.where((r) => diasSinPagar(r) >= diasDeudaVieja).toList();
+    final deudaVieja = viejas.fold<int>(0, (s, r) => s + r.debe);
 
     // Noches anteriores que quedaron sin cerrar (todas, no solo la de
     // ayer). Solo de los días que abre la discoteca (Ajustes > Avisos), sin
@@ -950,14 +954,26 @@ class _Atencion extends ConsumerWidget {
               'quede al día.',
           '/cierre/nuevo',
         ),
-      if (deuda > 0)
+      if (viejas.isNotEmpty)
+        _Aviso(
+          Icons.warning_amber_rounded,
+          _rojo,
+          viejas.length == 1
+              ? '1 factura lleva más de $diasDeudaVieja días sin pagar'
+              : '${viejas.length} facturas llevan más de $diasDeudaVieja '
+                  'días sin pagar',
+          'Suman ${formatoPesos(deudaVieja)}. En total les debes '
+              '${formatoPesos(deuda)} a proveedores.',
+          '/inventario/compras/deudas',
+        )
+      else if (deuda > 0)
         _Aviso(
           Icons.schedule_rounded,
           _naranja,
           'Les debes ${formatoPesos(deuda)} a proveedores',
           '${porPagar.length} '
               '${porPagar.length == 1 ? 'factura' : 'facturas'} por pagar',
-          '/inventario/compras',
+          '/inventario/compras/deudas',
         ),
       // Los datos siempre quedan en este equipo: el aviso es tranquilo.
       // En el computador ya se ve abajo en el menú lateral.
