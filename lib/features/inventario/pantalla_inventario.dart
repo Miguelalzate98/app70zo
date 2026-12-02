@@ -9,6 +9,7 @@ import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import 'calculos.dart';
+import 'fotos_productos.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
 import 'widgets_inventario.dart';
@@ -339,7 +340,7 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                     },
                   ),
               ];
-                if (medidas.maxWidth >= 1000) {
+                if (medidas.maxWidth >= 900) {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                     child: Row(
@@ -387,7 +388,7 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
             if (filtrados.isNotEmpty)
               LayoutBuilder(
                 builder: (context, medidas) {
-                  if (medidas.maxWidth >= 1000) {
+                  if (medidas.maxWidth >= 900) {
                     return _TablaProductos(
                       items: filtrados,
                       esAdmin: esAdmin,
@@ -615,17 +616,21 @@ class _TarjetaProducto extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: colorCategoria.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    iconoCategoria(item.categoria.nombre),
-                    color: colorCategoria,
-                    size: 32,
+                FotoProducto(
+                  productoId: producto.id,
+                  lado: 64,
+                  sinFoto: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: colorCategoria.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      iconoCategoria(item.categoria.nombre),
+                      color: colorCategoria,
+                      size: 32,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1249,17 +1254,21 @@ class _FilaTabla extends StatelessWidget {
               5,
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      iconoCategoria(item.categoria.nombre),
-                      color: color,
-                      size: 22,
+                  FotoProducto(
+                    productoId: producto.id,
+                    lado: 40,
+                    sinFoto: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        iconoCategoria(item.categoria.nombre),
+                        color: color,
+                        size: 22,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
