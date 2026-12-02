@@ -75,8 +75,9 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
     });
   }
 
-  Future<void> _exportar(Reporte reporte) async {
-    final formato = await showModalBottomSheet<String>(
+  /// [elegido]: 'pdf' o 'excel'. Si es null, se pregunta.
+  Future<void> _exportar(Reporte reporte, [String? elegido]) async {
+    final formato = elegido ?? await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (contexto) => SafeArea(
@@ -85,12 +86,14 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
           children: [
             ListTile(
               leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: const Text('Compartir en PDF'),
+              title: const Text('PDF'),
+              subtitle: const Text('Para imprimir o enviar por WhatsApp'),
               onTap: () => Navigator.of(contexto).pop('pdf'),
             ),
             ListTile(
               leading: const Icon(Icons.table_chart_outlined),
-              title: const Text('Compartir en Excel'),
+              title: const Text('Excel'),
+              subtitle: const Text('Para sacar cuentas en el computador'),
               onTap: () => Navigator.of(contexto).pop('excel'),
             ),
             const SizedBox(height: 8),
@@ -183,6 +186,29 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
                     ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
               ),
             ),
+            if (reporte.value != null && !reporte.value!.vacio)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _exportar(reporte.value!, 'pdf'),
+                        icon: const Icon(Icons.picture_as_pdf_outlined),
+                        label: const Text('Descargar PDF'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _exportar(reporte.value!, 'excel'),
+                        icon: const Icon(Icons.table_chart_outlined),
+                        label: const Text('Descargar Excel'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: reporte.when(
