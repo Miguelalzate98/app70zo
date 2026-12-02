@@ -207,11 +207,15 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
               child: LayoutBuilder(
                 builder: (context, medidas) {
                   final tarjetas = <Widget>[
+                    // Lo que importa del conteo: cuántos hay que comprar.
                     _TarjetaResumen(
-                      titulo: 'Productos',
-                      valor: '${activos.length}',
-                      icono: Icons.liquor_outlined,
-                      detalle: '${conStock.length} con unidades',
+                      titulo: 'Por agotarse',
+                      valor: '${porAgotarse + agotados}',
+                      icono: Icons.warning_amber_rounded,
+                      detalle: agotados > 0
+                          ? '$agotados agotados · de ${activos.length} '
+                              'productos'
+                          : 'De ${activos.length} productos',
                     ),
                     if (esAdmin) ...[
                       _TarjetaResumen(
