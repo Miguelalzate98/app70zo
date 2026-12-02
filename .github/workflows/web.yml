@@ -30,6 +30,8 @@ jobs:
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
       - run: |
           bash tool/web/preparar_web.sh build/web
+          python3 -m pip install --quiet pillow
+          python3 tool/web/iconos.py build/web
           touch build/web/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
