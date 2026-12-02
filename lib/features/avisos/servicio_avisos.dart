@@ -363,7 +363,8 @@ final programadorAvisosProvider = Provider<void>((ref) {
 class SeccionAvisos extends ConsumerWidget {
   const SeccionAvisos({super.key});
 
-  static const _letras = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  // Tres letras: con una sola, martes y miércoles quedaban iguales (M).
+  static const _letras = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   static const _nombres = [
     'lunes',
     'martes',
@@ -446,7 +447,10 @@ class SeccionAvisos extends ConsumerWidget {
             message: _nombres[d - 1],
             child: ChoiceChip(
               label: Text(_letras[d - 1]),
-              showCheckmark: false,
+              // Más grande para tocarlo fácil con el dedo.
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              showCheckmark: true,
               selected: preferencias.dias.contains(d),
               onSelected: (marcado) {
                 final dias = {...preferencias.dias};
