@@ -9,6 +9,7 @@ import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
+import '../../core/widgets/estado_vacio.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
@@ -239,41 +240,16 @@ class _SinCierres extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: tema.colorScheme.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.nightlife_outlined,
-              size: 30,
-              color: tema.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Todavía no hay cierres',
-            style: tema.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Cuando cierres la primera noche, aquí verás cada cierre con lo '
-            'vendido y el cuadre de caja.',
-            textAlign: TextAlign.center,
-            style: tema.textTheme.bodyMedium?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
+    return const EstadoVacio(
+      icono: Icons.nightlife_outlined,
+      titulo: 'Todavía no hay cierres',
+      texto: 'Cada noche cerrada queda aquí, con lo vendido y el cuadre de '
+          'caja.',
+      pasos: [
+        'Al terminar la noche toca "Cerrar la noche".',
+        'Anota cuánto se vendió de cada producto.',
+        'La app descuenta el inventario y cuadra la caja sola.',
+      ],
     );
   }
 }
