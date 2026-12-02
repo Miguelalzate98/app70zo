@@ -257,6 +257,10 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
 
   /// Qué falta para poder guardar (null si ya se puede).
   String? _falta() {
+    // Sin empezar todavía: una guía, no un "falta".
+    if (_proveedorId == null && _lineas.isEmpty) {
+      return 'Sigue los pasos 1, 2 y 3 para guardar';
+    }
     if (_proveedorId == null) return 'Elige el proveedor';
     if (_lineas.isEmpty) return 'Agrega al menos un producto';
     if (_lineas.any((l) => l.unidades == 0)) {
