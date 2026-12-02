@@ -792,7 +792,7 @@ Future<void> mostrarAccionesRapidas(
         'Qué pedir',
         'Se acaba',
         '/inventario/pedido',
-        Colores70zo.azul,
+        Colores70zo.naranja,
       ),
     ],
   ];
