@@ -12,14 +12,17 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/guardado.dart';
 import '../../core/widgets/lector_codigo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
 import '../cuenta/cuenta_providers.dart';
 import '../inventario/codigos_barras.dart';
+import '../inventario/fotos_productos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
+import '../inventario/widgets_inventario.dart' show iconoCategoria;
 import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'widgets_cierre.dart';
@@ -426,6 +429,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         nota: _nota.text,
       );
       HapticFeedback.mediumImpact();
+      if (mounted) celebrarGuardado(context);
       // Se guarda ya en el Drive para que los otros dispositivos lo vean.
       unawaited(nube.subir());
       mensajero.showSnackBar(
@@ -961,7 +965,7 @@ class _FilaVenta extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       decoration: BoxDecoration(
         color: elegido
             ? _verde.withValues(alpha: 0.10)
@@ -969,10 +973,28 @@ class _FilaVenta extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: elegido ? _verde.withValues(alpha: 0.6) : Colors.transparent,
+          width: 1.5,
         ),
       ),
       child: Row(
         children: [
+          FotoProducto(
+            productoId: producto.id,
+            lado: 52,
+            sinFoto: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: tema.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                iconoCategoria(item.categoria.nombre),
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -981,7 +1003,8 @@ class _FilaVenta extends StatelessWidget {
                   _nombreProducto(item),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: tema.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -1003,14 +1026,21 @@ class _FilaVenta extends StatelessWidget {
                     style: const TextStyle(
                       color: _verde,
                       fontWeight: FontWeight.w800,
+                      fontSize: 15,
                     ),
                   ),
               ],
             ),
           ),
-          IconButton(
-            onPressed: elegido ? onMenos : null,
-            icon: const Icon(Icons.remove_circle_outline),
+          // Botones grandes: se usan de noche, rápido y con poca luz.
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton.outlined(
+              onPressed: elegido ? onMenos : null,
+              tooltip: 'Una menos',
+              icon: const Icon(Icons.remove_rounded, size: 26),
+            ),
           ),
           GestureDetector(
             onTap: onEscribir,
@@ -1020,21 +1050,34 @@ class _FilaVenta extends StatelessWidget {
                   ScaleTransition(scale: animacion, child: hijo),
               child: SizedBox(
                 key: ValueKey(vendidas),
-                width: 40,
-                child: Text(
-                  '$vendidas',
-                  textAlign: TextAlign.center,
-                  style: tema.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: elegido ? _verde : tema.colorScheme.onSurfaceVariant,
+                width: 56,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$vendidas',
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color:
+                          elegido ? _verde : tema.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          IconButton.filledTonal(
-            onPressed: onMas,
-            icon: const Icon(Icons.add),
+          SizedBox(
+            width: 56,
+            height: 56,
+            child: IconButton.filled(
+              onPressed: onMas,
+              tooltip: 'Una más',
+              style: IconButton.styleFrom(
+                backgroundColor: _verde,
+                foregroundColor: Colors.black,
+              ),
+              icon: const Icon(Icons.add_rounded, size: 30),
+            ),
           ),
         ],
       ),
