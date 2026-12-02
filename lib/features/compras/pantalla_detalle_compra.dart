@@ -95,31 +95,14 @@ class _Contenido extends ConsumerWidget {
       WidgetRef ref,
       PagoConUsuario pago,
       ) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (contexto) => AlertDialog(
-        title: const Text('¿Borrar este pago?'),
-        content: Text(
-          'Se borrará el pago de ${formatoPesos(pago.pago.valor)} y la '
-              'factura volverá a deber ese valor.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexto).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(contexto).pop(true),
-            child: const Text('Borrar'),
-          ),
-        ],
-      ),
-    );
-    if (confirmar != true || !context.mounted) return;
-    await ejecutarConAviso(
+    // Sin pregunta: se borra y aparece "Deshacer" por si fue sin querer.
+    HapticFeedback.mediumImpact();
+    final repositorio = ref.read(comprasRepositoryProvider);
+    await ejecutarConDeshacer(
       context,
-          () => ref.read(comprasRepositoryProvider).eliminarPago(pago.pago),
-      mensajeExito: 'Pago borrado.',
+      () => repositorio.eliminarPago(pago.pago),
+      mensaje: 'Se borró el pago de ${formatoPesos(pago.pago.valor)}',
+      deshacer: () => repositorio.restaurarPago(pago.pago),
     );
   }
 
