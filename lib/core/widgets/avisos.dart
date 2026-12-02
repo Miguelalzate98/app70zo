@@ -25,3 +25,48 @@ Future<void> ejecutarConAviso(
     );
   }
 }
+
+/// Ejecuta una acción de borrar y muestra "Se borró · Deshacer". Si la
+/// persona toca Deshacer, se ejecuta [deshacer].
+Future<void> ejecutarConDeshacer(
+  BuildContext context,
+  Future<void> Function() accion, {
+  required String mensaje,
+  required Future<void> Function() deshacer,
+}) async {
+  final mensajero = ScaffoldMessenger.of(context);
+  try {
+    await accion();
+  } on ErrorValidacion catch (error) {
+    mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
+    return;
+  } catch (error) {
+    mensajero.showSnackBar(
+      SnackBar(content: Text('No se pudo borrar: $error')),
+    );
+    return;
+  }
+  mensajero
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () async {
+            try {
+              await deshacer();
+              mensajero.showSnackBar(
+                const SnackBar(content: Text('Listo, quedó como estaba.')),
+              );
+            } catch (error) {
+              mensajero.showSnackBar(
+                SnackBar(content: Text('No se pudo deshacer: $error')),
+              );
+            }
+          },
+        ),
+      ),
+    );
+}
