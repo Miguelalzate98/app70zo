@@ -184,6 +184,30 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
     }
   }
 
+  /// Quita una línea y deja "Deshacer" por si fue sin querer.
+  void _quitarLinea(int indice) {
+    HapticFeedback.selectionClick();
+    final quitada = _lineas[indice];
+    setState(() => _lineas.removeAt(indice));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text('Se quitó ${quitada.item.producto.nombre}'),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () {
+              if (!mounted) return;
+              setState(
+                () => _lineas.insert(indice.clamp(0, _lineas.length), quitada),
+              );
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> _agregarProducto(List<ProductoConStock> productos) async {
     final item = await elegirProducto(
       context,
@@ -396,10 +420,7 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
                 linea: _lineas[i],
                 esCompra: _esCompra,
                 onCambio: (nueva) => setState(() => _lineas[i] = nueva),
-                onQuitar: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _lineas.removeAt(i));
-                },
+                onQuitar: () => _quitarLinea(i),
               ),
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
