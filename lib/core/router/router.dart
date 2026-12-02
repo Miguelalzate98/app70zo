@@ -11,6 +11,7 @@ import '../../features/cierre/pantalla_detalle_cierre.dart';
 import '../../features/cierre/pantalla_nuevo_cierre.dart';
 import '../../features/compras/compras_repository.dart';
 import '../../features/compras/pantalla_compras.dart';
+import '../../features/compras/pantalla_deudas.dart';
 import '../../features/compras/pantalla_detalle_compra.dart';
 import '../../features/compras/pantalla_nueva_compra.dart';
 import '../../features/compras/pantalla_proveedores.dart';
@@ -144,6 +145,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                               ? state.extra! as PedidoInicial
                               : null,
                         )),
+                      ),
+                      GoRoute(
+                        path: 'deudas',
+                        builder: (context, state) => AtrasInteligente(child: const PantallaDeudas()),
                       ),
                       GoRoute(
                         path: ':compraId',
