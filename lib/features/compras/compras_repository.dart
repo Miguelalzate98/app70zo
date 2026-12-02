@@ -658,6 +658,27 @@ class ComprasRepository {
     });
   }
 
+  /// Devuelve un pago borrado (cuando se toca "Deshacer").
+  Future<void> restaurarPago(PagoCompra pago) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.pagosCompra)..where((t) => t.id.equals(pago.id)))
+          .write(
+        PagosCompraCompanion(
+          eliminadoEn: const Value(null),
+          actualizadoEn: Value(DateTime.now()),
+          pendienteSync: const Value(true),
+        ),
+      );
+      await _bitacora.registrar(
+        entidad: 'compra',
+        entidadId: pago.compraId,
+        accion: 'restaurar_pago',
+        descripcion: 'Deshizo el borrado del pago de '
+            '${formatoPesos(pago.valor)}',
+      );
+    });
+  }
+
   Future<int> _pagado(String compraId) async {
     final pagos = _db.pagosCompra;
     final suma = pagos.valor.sum();
