@@ -12,6 +12,7 @@ import '../../core/theme/tema.dart';
 import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/utils/whatsapp.dart';
 import '../../core/widgets/campos.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../compras/compras_providers.dart';
@@ -414,6 +415,27 @@ class _PantallaPedidoState extends ConsumerState<PantallaPedido> {
                   _elegirProveedor(grupos[clave]!, proveedores[clave]),
               onProveedorDeProducto: (p) =>
                   _elegirProveedor([p], proveedores[clave]),
+              onWhatsApp: numeroWhatsApp(proveedores[clave]?.telefono) == null
+                  ? null
+                  : () async {
+                final lista = grupos[clave]!.where(_incluido).toList();
+                if (lista.isEmpty) return;
+                final mensajero = ScaffoldMessenger.of(context);
+                final abrio = await abrirWhatsApp(
+                  numeroWhatsApp(proveedores[clave]?.telefono)!,
+                  _textoPedido(discoteca, proveedores[clave], lista),
+                );
+                if (!abrio) {
+                  mensajero.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'No se pudo abrir WhatsApp. Usa el botón de '
+                        'compartir.',
+                      ),
+                    ),
+                  );
+                }
+              },
               onEnviar: () {
                 final lista = grupos[clave]!.where(_incluido).toList();
                 if (lista.isEmpty) return;
@@ -756,6 +778,7 @@ class _TarjetaProveedor extends StatelessWidget {
     required this.onElegirProveedor,
     required this.onProveedorDeProducto,
     required this.onEnviar,
+    required this.onWhatsApp,
     required this.onComprar,
   });
 
@@ -770,6 +793,9 @@ class _TarjetaProveedor extends StatelessWidget {
   final VoidCallback onElegirProveedor;
   final void Function(ItemPedido) onProveedorDeProducto;
   final VoidCallback onEnviar;
+
+  /// Abre WhatsApp con el pedido escrito (null si no tiene teléfono).
+  final VoidCallback? onWhatsApp;
   final VoidCallback onComprar;
 
   @override
@@ -890,12 +916,28 @@ class _TarjetaProveedor extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: onEnviar,
-                    icon: const Icon(Icons.send_rounded, size: 18),
-                    label: const Text('Enviar pedido'),
-                  ),
+                  child: onWhatsApp == null
+                      ? FilledButton.tonalIcon(
+                          onPressed: onEnviar,
+                          icon: const Icon(Icons.send_rounded, size: 18),
+                          label: const Text('Enviar pedido'),
+                        )
+                      : FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF25D366),
+                            foregroundColor: Colors.black,
+                          ),
+                          onPressed: onWhatsApp,
+                          icon: const Icon(Icons.chat_rounded, size: 18),
+                          label: const Text('WhatsApp'),
+                        ),
                 ),
+                if (onWhatsApp != null)
+                  IconButton(
+                    tooltip: 'Compartir de otra forma',
+                    onPressed: onEnviar,
+                    icon: const Icon(Icons.share_rounded),
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
