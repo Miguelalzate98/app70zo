@@ -7,6 +7,7 @@ import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/guardado.dart';
 import '../inventario/calculos.dart';
 import '../inventario/codigos_barras.dart';
 import '../inventario/inventario_providers.dart';
@@ -256,6 +257,7 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
         pagado: _esCompra ? _pagado : 0,
       );
       HapticFeedback.mediumImpact();
+      if (mounted) celebrarGuardado(context);
       final debe = _total - _pagado;
       mensajero.showSnackBar(
         SnackBar(
@@ -515,7 +517,7 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
 
           // Computador: proveedor y productos a la izquierda; el pago a la
           // derecha, siempre a la vista.
-          if (limites.maxWidth >= 960) {
+          if (limites.maxWidth >= 860) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
