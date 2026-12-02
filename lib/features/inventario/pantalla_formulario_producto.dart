@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +11,10 @@ import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/guardado.dart';
 import '../../core/widgets/lector_codigo.dart';
 import 'codigos_barras.dart';
+import 'fotos_productos.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
 
@@ -122,6 +127,10 @@ class _FormularioState extends ConsumerState<_Formulario> {
 
   /// Código de barras que tenía el producto al abrir el formulario.
   String _codigoGuardado = '';
+
+  /// Foto del producto (opcional) y si se cambió en este formulario.
+  Uint8List? _foto;
+  bool _fotoCambiada = false;
   late final TextEditingController _costo;
   late final TextEditingController _precio;
 
@@ -168,6 +177,11 @@ class _FormularioState extends ConsumerState<_Formulario> {
     }
     _minimo = p?.stockMinimo ?? 0;
     if (p != null) {
+      ref.read(fotosProductosProvider.future).then((fotos) {
+        final foto = fotos[p.id];
+        if (!mounted || foto == null || _fotoCambiada) return;
+        setState(() => _foto = foto);
+      });
       ref.read(codigosBarrasProvider.future).then((codigos) {
         final guardado = codigos[p.id] ?? '';
         if (!mounted || guardado.isEmpty || _codigo.text.isNotEmpty) return;
@@ -293,6 +307,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
     _presentacion.clear();
     _codigo.clear();
     _codigoGuardado = '';
+    _foto = null;
+    _fotoCambiada = false;
     _costo.clear();
     _precio.clear();
     setState(() {
@@ -365,6 +381,13 @@ class _FormularioState extends ConsumerState<_Formulario> {
             codigo,
           );
         }
+        if (_foto != null) {
+          await guardarFotoProducto(
+            ref.read(baseDatosProvider),
+            producto.id,
+            _foto,
+          );
+        }
         final inicial = _inicial;
         if (inicial != null) {
           await ref
@@ -372,6 +395,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
               .registrarConteo({producto.id: inicial});
         }
         HapticFeedback.mediumImpact();
+        if (mounted) celebrarGuardado(context);
         mensajero.showSnackBar(
           SnackBar(
             content: Text(
@@ -390,7 +414,15 @@ class _FormularioState extends ConsumerState<_Formulario> {
             codigo,
           );
         }
+        if (_fotoCambiada) {
+          await guardarFotoProducto(
+            ref.read(baseDatosProvider),
+            existente.id,
+            _foto,
+          );
+        }
         HapticFeedback.mediumImpact();
+        if (mounted) celebrarGuardado(context);
         mensajero.showSnackBar(
           const SnackBar(content: Text('Producto actualizado')),
         );
@@ -409,6 +441,27 @@ class _FormularioState extends ConsumerState<_Formulario> {
       );
     } finally {
       if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  Future<void> _elegirFoto() async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final archivos = await FilePicker.pickFiles(type: FileType.image);
+    if (archivos.isEmpty || !mounted) return;
+    try {
+      final foto =
+          await prepararFotoProducto(await archivos.first.readAsBytes());
+      if (!mounted) return;
+      setState(() {
+        _foto = foto;
+        _fotoCambiada = true;
+      });
+    } on FormatException catch (error) {
+      mensajero.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      mensajero.showSnackBar(
+        SnackBar(content: Text('No se pudo leer la imagen: $error')),
+      );
     }
   }
 
@@ -483,6 +536,64 @@ class _FormularioState extends ConsumerState<_Formulario> {
       ayuda: 'Cómo se llama, de qué tamaño y qué tipo de bebida es.',
       listo: _nombre.text.trim().isNotEmpty && categoria != null,
       children: [
+        Row(
+          children: [
+            Material(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _elegirFoto,
+                child: SizedBox(
+                  width: 76,
+                  height: 76,
+                  child: _foto == null
+                      ? Icon(Icons.add_a_photo_outlined, color: color)
+                      : Image.memory(_foto!, fit: BoxFit.cover),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Foto (opcional)',
+                    style: tema.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    'Ayuda a encontrarlo rápido al cerrar la noche.',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        onPressed: _elegirFoto,
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(_foto == null ? 'Elegir foto' : 'Cambiar'),
+                      ),
+                      if (_foto != null)
+                        TextButton.icon(
+                          onPressed: () => setState(() {
+                            _foto = null;
+                            _fotoCambiada = true;
+                          }),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Quitar'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         _Titulo(
           icono: Icons.edit_outlined,
           texto: '¿Cómo se llama?',
@@ -901,7 +1012,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         // Computador o tableta acostada: el formulario a la izquierda y, a
         // la derecha, cómo va quedando el producto con los botones (siempre
         // a la vista).
-        if (limites.maxWidth >= 960) {
+        if (limites.maxWidth >= 860) {
           Widget dato(String titulo, String valor, {Color? colorValor}) =>
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),
