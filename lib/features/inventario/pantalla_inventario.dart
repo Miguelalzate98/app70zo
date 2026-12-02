@@ -1049,7 +1049,7 @@ class _Contador extends StatelessWidget {
 
 /// Computador: los productos en una tabla, con lo que cuesta, a cómo se
 /// vende y cuánto se gana de cada uno.
-class _TablaProductos extends StatelessWidget {
+class _TablaProductos extends StatefulWidget {
   const _TablaProductos({
     required this.items,
     required this.esAdmin,
@@ -1061,8 +1061,64 @@ class _TablaProductos extends StatelessWidget {
   final ValueChanged<ProductoConStock> onTap;
 
   @override
+  State<_TablaProductos> createState() => _TablaProductosState();
+}
+
+/// Por qué columna se ordena la tabla.
+enum _Columna { producto, categoria, hay, costo, venta, ganas }
+
+class _TablaProductosState extends State<_TablaProductos> {
+  /// null = el orden de siempre (por categoría).
+  _Columna? _orden;
+  bool _ascendente = true;
+
+  void _ordenarPor(_Columna columna) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_orden != columna) {
+        _orden = columna;
+        // Texto de la A a la Z; números del más grande al más pequeño.
+        _ascendente =
+            columna == _Columna.producto || columna == _Columna.categoria;
+      } else if (_ascendente ==
+          (columna == _Columna.producto || columna == _Columna.categoria)) {
+        _ascendente = !_ascendente;
+      } else {
+        // Tercer toque: vuelve al orden de siempre.
+        _orden = null;
+      }
+    });
+  }
+
+  List<ProductoConStock> get _ordenados {
+    final orden = _orden;
+    if (orden == null) return widget.items;
+    int comparar(ProductoConStock a, ProductoConStock b) => switch (orden) {
+          _Columna.producto => a.producto.nombre
+              .toLowerCase()
+              .compareTo(b.producto.nombre.toLowerCase()),
+          _Columna.categoria => a.categoria.nombre
+              .toLowerCase()
+              .compareTo(b.categoria.nombre.toLowerCase()),
+          _Columna.hay => a.stock.compareTo(b.stock),
+          _Columna.costo =>
+            a.producto.costoUnitario.compareTo(b.producto.costoUnitario),
+          _Columna.venta =>
+            a.producto.precioVenta.compareTo(b.producto.precioVenta),
+          _Columna.ganas => (a.producto.precioVenta -
+                  a.producto.costoUnitario)
+              .compareTo(b.producto.precioVenta - b.producto.costoUnitario),
+        };
+    final lista = [...widget.items]
+      ..sort((a, b) => _ascendente ? comparar(a, b) : comparar(b, a));
+    return lista;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final esAdmin = widget.esAdmin;
+    final items = _ordenados;
     final estiloTitulo = tema.textTheme.labelMedium?.copyWith(
       color: tema.colorScheme.onSurfaceVariant,
       fontWeight: FontWeight.w700,
@@ -1075,6 +1131,46 @@ class _TablaProductos extends StatelessWidget {
             child: hijo,
           ),
         );
+    Widget titulo(
+      int flex,
+      String texto,
+      _Columna columna, {
+      bool derecha = false,
+    }) {
+      final activa = _orden == columna;
+      final color =
+          activa ? tema.colorScheme.primary : estiloTitulo?.color;
+      return celda(
+        flex,
+        derecha: derecha,
+        Tooltip(
+          message: 'Ordenar por ${texto.toLowerCase()}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _ordenarPor(columna),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(texto, style: estiloTitulo?.copyWith(color: color)),
+                  const SizedBox(width: 2),
+                  Icon(
+                    activa
+                        ? (_ascendente
+                            ? Icons.arrow_upward_rounded
+                            : Icons.arrow_downward_rounded)
+                        : Icons.unfold_more_rounded,
+                    size: 14,
+                    color: activa ? color : color?.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -1088,19 +1184,16 @@ class _TablaProductos extends StatelessWidget {
         children: [
           Container(
             color: tema.colorScheme.surfaceContainer,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            padding: const EdgeInsets.fromLTRB(16, 10, 20, 10),
             child: Row(
               children: [
-                celda(5, Text('PRODUCTO', style: estiloTitulo)),
-                celda(3, Text('CATEGORÍA', style: estiloTitulo)),
-                celda(3, Text('HAY', style: estiloTitulo)),
+                titulo(5, 'PRODUCTO', _Columna.producto),
+                titulo(3, 'CATEGORÍA', _Columna.categoria),
+                titulo(3, 'HAY', _Columna.hay),
                 if (esAdmin) ...[
-                  celda(2, Text('COSTO C/U', style: estiloTitulo),
-                      derecha: true),
-                  celda(2, Text('VENTA C/U', style: estiloTitulo),
-                      derecha: true),
-                  celda(2, Text('GANAS C/U', style: estiloTitulo),
-                      derecha: true),
+                  titulo(2, 'COSTO C/U', _Columna.costo, derecha: true),
+                  titulo(2, 'VENTA C/U', _Columna.venta, derecha: true),
+                  titulo(2, 'GANAS C/U', _Columna.ganas, derecha: true),
                 ],
                 const SizedBox(width: 32),
               ],
@@ -1113,7 +1206,7 @@ class _TablaProductos extends StatelessWidget {
               item: items[i],
               esAdmin: esAdmin,
               celda: celda,
-              onTap: () => onTap(items[i]),
+              onTap: () => widget.onTap(items[i]),
             ),
           ],
         ],
