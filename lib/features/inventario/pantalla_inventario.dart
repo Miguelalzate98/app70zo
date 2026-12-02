@@ -213,9 +213,10 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                       valor: '${porAgotarse + agotados}',
                       icono: Icons.warning_amber_rounded,
                       detalle: agotados > 0
-                          ? '$agotados agotados · de ${activos.length} '
-                              'productos'
-                          : 'De ${activos.length} productos',
+                          ? '$agotados agotados · de ${activos.length}'
+                          : activos.length == 1
+                              ? 'De 1 producto'
+                              : 'De ${activos.length} productos',
                     ),
                     if (esAdmin) ...[
                       _TarjetaResumen(
