@@ -1025,8 +1025,9 @@ class _Version extends StatelessWidget {
           Text.rich(
             TextSpan(
               children: [
+                // Es el nombre de la app, no el de la discoteca.
                 TextSpan(
-                  text: 'Discoteca',
+                  text: 'App ',
                   style: GoogleFonts.montserrat(
                     fontSize: 16,
                     fontWeight: FontWeight.w300,
@@ -1046,7 +1047,7 @@ class _Version extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            kIsWeb ? 'Versión 1.2 · web' : 'Versión 1.2',
+            kIsWeb ? 'Versión 1.3 · web' : 'Versión 1.3',
             style: GoogleFonts.montserrat(
               fontSize: 11,
               fontWeight: FontWeight.w500,
