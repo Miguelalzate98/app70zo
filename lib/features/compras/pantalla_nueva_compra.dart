@@ -8,6 +8,7 @@ import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
 import '../inventario/calculos.dart';
+import '../inventario/codigos_barras.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
 import 'compras_providers.dart';
@@ -188,6 +189,7 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
       context,
       productos: productos,
       excluir: {for (final l in _lineas) l.item.producto.id},
+      codigos: ref.read(codigosBarrasProvider).value ?? const {},
     );
     if (item == null || !mounted) return;
     HapticFeedback.selectionClick();
