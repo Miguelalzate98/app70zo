@@ -44,10 +44,9 @@ class EsqueletoApp extends ConsumerWidget {
 
   void _ir(int rama) {
     HapticFeedback.selectionClick();
-    navigationShell.goBranch(
-      rama,
-      initialLocation: rama == navigationShell.currentIndex,
-    );
+    // Cada opción del menú abre siempre su pantalla principal (no la
+    // última que se abrió dentro de ella).
+    navigationShell.goBranch(rama, initialLocation: true);
   }
 
   @override
@@ -200,9 +199,17 @@ class EsqueletoApp extends ConsumerWidget {
       );
     }
 
+    // En los formularios (crear, registrar, cerrar la noche, contar) la
+    // barra de abajo se esconde: así no queda pegada al botón de guardar.
+    final enFormulario = ruta.endsWith('/nuevo') ||
+        ruta.endsWith('/nueva') ||
+        ruta.contains('/editar/') ||
+        ruta == '/inventario/conteo';
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: _BarraInferior(
+      bottomNavigationBar: enFormulario
+          ? null
+          : _BarraInferior(
         destinos: destinos,
         seleccionado: navigationShell.currentIndex,
         onDestino: _ir,
@@ -769,79 +776,45 @@ Future<void> mostrarAccionesRapidas(
       _Accion(
         Icons.add_shopping_cart,
         'Compra',
-        'Llegó mercancía',
+        'Lo que llegó',
         '/inventario/compras/nueva',
         Colores70zo.verde,
       ),
       _Accion(
         Icons.liquor_outlined,
         'Producto',
-        'Crear uno nuevo',
+        'Uno nuevo',
         '/inventario/nuevo',
         Colores70zo.acento,
       ),
       _Accion(
         Icons.playlist_add_check,
         'Qué pedir',
-        'Lo que se acaba',
+        'Se acaba',
         '/inventario/pedido',
         Colores70zo.azul,
       ),
     ],
   ];
 
-  // En el computador estas consultas ya están en el menú lateral.
-  final enComputador = context.tamanoPantalla == TamanoPantalla.amplia;
+  // Otras cosas que se registran (las consultas están en Más, en
+  // Productos y en el menú lateral).
   final consultas = [
-    // (Quien no es administrador no tiene esos accesos en el menú.)
-    if (!enComputador || !esAdmin) ...[
-    if (esAdmin) ...const [
-      _Accion(
-        Icons.insights_rounded,
-        'Reportes',
-        '',
-        '/mas/reportes',
-        Colores70zo.acento,
-      ),
-      _Accion(
-        Icons.receipt_long_outlined,
-        'Compras',
-        '',
-        '/inventario/compras',
-        Colores70zo.verde,
-      ),
-    ],
     const _Accion(
       Icons.outbox_outlined,
-      'Cortesías y pérdidas',
+      'Cortesía o pérdida',
       '',
-      '/inventario/salidas',
+      '/inventario/salidas/nueva',
       Colores70zo.naranja,
     ),
-    if (esAdmin) ...const [
-      _Accion(
+    if (esAdmin)
+      const _Accion(
         Icons.fact_check_outlined,
         'Contar inventario',
         '',
         '/inventario/conteo',
         Colores70zo.azul,
       ),
-      _Accion(
-        Icons.storefront_outlined,
-        'Proveedores',
-        '',
-        '/inventario/proveedores',
-        Colores70zo.azul,
-      ),
-      _Accion(
-        Icons.category_outlined,
-        'Categorías',
-        '',
-        '/inventario/categorias',
-        Colores70zo.morado,
-      ),
-    ],
-    ],
   ];
 
   return showModalBottomSheet<void>(
@@ -908,7 +881,7 @@ Future<void> mostrarAccionesRapidas(
                 _Aparecer(
                   orden: 5,
                   child: Text(
-                    'CONSULTAR',
+                    'TAMBIÉN',
                     style: tema.textTheme.labelMedium?.copyWith(
                       color: tema.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -1053,7 +1026,7 @@ class _TarjetaNoche extends StatelessWidget {
                   Text(
                     cerrada
                         ? 'Toca para ver el cierre y lo vendido'
-                        : 'Cuenta lo que quedó y la app calcula lo vendido',
+                        : 'Anota lo que se vendió y el inventario se descuenta',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
