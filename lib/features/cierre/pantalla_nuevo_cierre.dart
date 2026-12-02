@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/providers.dart';
 import '../../core/utils/formato.dart';
@@ -47,6 +48,9 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
   String _busqueda = '';
   DateTime? _jornada;
   bool _verDinero = false;
+
+  /// Se pone en true si se intentó cerrar con la caja descuadrada y sin nota.
+  bool _faltaNota = false;
   bool _guardando = false;
 
   @override
@@ -77,6 +81,60 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
       if (entrada.value.text.isNotEmpty)
         entrada.key: leerEntero(entrada.value.text) ?? 0,
   };
+
+  /// Tarjeta del dinero recibido con el cuadre en vivo, y la nota del cierre.
+  /// Si la caja no cuadra, la nota se vuelve obligatoria.
+  List<Widget> _seccionDinero(List<MetodoPago> metodosActivos, int venta) {
+    final recaudos = _valoresRecaudo();
+    final recibido = recaudos.values.fold<int>(0, (s, v) => s + v);
+    final descuadre = recaudos.isNotEmpty && recibido != venta;
+    final error = _faltaNota && descuadre && _nota.text.trim().isEmpty;
+    return [
+      Card(
+        child: Column(
+          children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.payments_outlined),
+              title: const Text('Anotar el dinero recibido'),
+              subtitle: const Text('Para saber si la caja cuadra.'),
+              value: _verDinero,
+              onChanged: (v) => setState(() => _verDinero = v),
+            ),
+            if (_verDinero) ...[
+              for (final metodo in metodosActivos)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: CampoPesos(
+                    controlador: _controlRecaudo(metodo.id),
+                    etiqueta: metodo.nombre,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              if (recaudos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: CuadreCaja(esperado: venta, recibido: recibido),
+                ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _nota,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: descuadre
+              ? 'Nota: ¿por qué no cuadra la caja? (obligatoria)'
+              : 'Nota del cierre (opcional)',
+          prefixIcon: const Icon(Icons.notes),
+          errorText: error ? 'Escribe qué pasó con la diferencia' : null,
+        ),
+        maxLength: 200,
+        maxLines: 2,
+      ),
+    ];
+  }
 
   void _cambiar(ProductoConStock item, int delta) {
     final id = item.producto.id;
@@ -164,6 +222,22 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     final recaudos = _valoresRecaudo();
     final recaudado = recaudos.values.fold<int>(0, (s, v) => s + v);
     final diferencia = diferenciaCaja(recaudado: recaudado, esperado: venta);
+    final anotoDinero = recaudos.isNotEmpty;
+    if (anotoDinero && diferencia != 0 && _nota.text.trim().isEmpty) {
+      HapticFeedback.heavyImpact();
+      setState(() => _faltaNota = true);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'La caja no cuadra (${textoDiferencia(diferencia)}). '
+              'Escribe en la nota qué pasó antes de cerrar.',
+            ),
+          ),
+        );
+      return;
+    }
 
     final confirmar = await showModalBottomSheet<bool>(
       context: context,
@@ -226,13 +300,19 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                     destacado: true,
                     color: _verde,
                   ),
-                  if (recaudado > 0) ...[
-                    FilaValor('Dinero recibido', formatoPesos(recaudado)),
-                    FilaValor(
-                      'Diferencia',
-                      textoDiferencia(diferencia),
-                      color: colorCaja(contexto, estadoCaja(diferencia)),
-                    ),
+                  if (anotoDinero) ...[
+                    const SizedBox(height: 12),
+                    CuadreCaja(esperado: venta, recibido: recaudado),
+                    if (_nota.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Nota: ${_nota.text.trim()}',
+                        style: TextStyle(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
                   ],
                   if (esAdmin)
                     FilaValor('Ganancia', formatoPesos(venta - costo)),
@@ -582,42 +662,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                       ],
                       const SizedBox(height: 20),
 
-                      // Dinero recibido (opcional)
-                      Card(
-                        child: Column(
-                          children: [
-                            SwitchListTile(
-                              secondary: const Icon(Icons.payments_outlined),
-                              title: const Text('Anotar el dinero recibido'),
-                              subtitle: const Text(
-                                'Opcional: para saber si la caja cuadra.',
-                              ),
-                              value: _verDinero,
-                              onChanged: (v) => setState(() => _verDinero = v),
-                            ),
-                            if (_verDinero)
-                              for (final metodo in metodosActivos)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                  child: CampoPesos(
-                                    controlador: _controlRecaudo(metodo.id),
-                                    etiqueta: metodo.nombre,
-                                    onChanged: (_) => setState(() {}),
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _nota,
-                        decoration: const InputDecoration(
-                          labelText: 'Nota del cierre (opcional)',
-                          prefixIcon: Icon(Icons.notes),
-                        ),
-                        maxLength: 200,
-                        maxLines: 2,
-                      ),
+                      ..._seccionDinero(metodosActivos, venta),
                     ],
                   ),
                 ),
@@ -709,42 +754,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
               productosPorCategoria,
               const SizedBox(height: 20),
 
-              // Dinero recibido (opcional)
-              Card(
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      secondary: const Icon(Icons.payments_outlined),
-                      title: const Text('Anotar el dinero recibido'),
-                      subtitle: const Text(
-                        'Opcional: para saber si la caja cuadra.',
-                      ),
-                      value: _verDinero,
-                      onChanged: (v) => setState(() => _verDinero = v),
-                    ),
-                    if (_verDinero)
-                      for (final metodo in metodosActivos)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: CampoPesos(
-                            controlador: _controlRecaudo(metodo.id),
-                            etiqueta: metodo.nombre,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _nota,
-                decoration: const InputDecoration(
-                  labelText: 'Nota del cierre (opcional)',
-                  prefixIcon: Icon(Icons.notes),
-                ),
-                maxLength: 200,
-                maxLines: 2,
-              ),
+              ..._seccionDinero(metodosActivos, venta),
             ],
           );
         },
