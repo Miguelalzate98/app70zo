@@ -11,6 +11,7 @@ import '../../core/router/esqueleto_app.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/logo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
@@ -418,6 +419,8 @@ class _Encabezado extends ConsumerWidget {
             ],
           ),
         ),
+        // En el computador la cuenta ya está abajo en el menú lateral.
+        if (context.tamanoPantalla != TamanoPantalla.amplia) ...[
         const SizedBox(width: 8),
         GestureDetector(
           onTap: () => context.go('/mas'),
@@ -465,6 +468,7 @@ class _Encabezado extends ConsumerWidget {
             ],
           ),
         ),
+        ],
       ],
     );
   }
@@ -500,10 +504,17 @@ class _TarjetaNoche extends StatelessWidget {
     final cerrada = cierre != null;
     // Falta cerrar una noche que ya terminó (por ejemplo, la de ayer): la
     // tarjeta habla de esa noche y no mezcla el estado de la de hoy.
-    final pendiente = !cerrada && noche != actual;
+    // También cuando la noche de hoy ya terminó (es de mañana y la
+    // discoteca está cerrada) y nadie la ha cerrado.
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final pendiente = !cerrada &&
+        (noche != actual || (!abierta && hoy.isAfter(noche)));
+    // Verde: cerrada. Naranja: falta cerrarla. Morado: la noche en curso.
     final colores = cerrada
         ? const [Color(0xFF2E7D5B), Color(0xFF173D2E)]
-        : const [Color(0xFF8E5CFF), Color(0xFF3F1F8C)];
+        : pendiente
+            ? const [Color(0xFFD9772B), Color(0xFF6B2E0C)]
+            : const [Color(0xFF8E5CFF), Color(0xFF3F1F8C)];
 
     return Container(
       decoration: BoxDecoration(
@@ -538,9 +549,9 @@ class _TarjetaNoche extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
-                    'FALTA CERRARLA',
+                    'TERMINÓ · FALTA CERRARLA',
                     style: TextStyle(
-                      color: _naranja,
+                      color: Colors.white,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2,
                       fontSize: 12,
@@ -551,7 +562,7 @@ class _TarjetaNoche extends StatelessWidget {
                 _Estado(abierta: abierta),
               const Spacer(),
               Text(
-                pendiente
+                noche != actual
                     ? 'Hoy: ${abierta ? 'abierta' : 'cerrada'}'
                     : textoProximoCambio(ahora),
                 style: TextStyle(
@@ -733,7 +744,7 @@ class _EstadoState extends State<_Estado> with SingleTickerProviderStateMixin {
           ),
           const SizedBox(width: 7),
           Text(
-            widget.abierta ? 'ABIERTA' : 'CERRADA',
+            widget.abierta ? 'ABIERTA AHORA' : 'CERRADA AHORA',
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w900,
@@ -949,7 +960,9 @@ class _Atencion extends ConsumerWidget {
           '/inventario/compras',
         ),
       // Los datos siempre quedan en este equipo: el aviso es tranquilo.
-      if (nube.sinPermiso)
+      // En el computador ya se ve abajo en el menú lateral.
+      if (nube.sinPermiso) ...[
+        if (context.tamanoPantalla != TamanoPantalla.amplia)
         _Aviso(
           Icons.cloud_sync_rounded,
           _azul,
@@ -958,7 +971,8 @@ class _Atencion extends ConsumerWidget {
               'confirmar de nuevo para subir la copia.',
           '/mas',
           alTocar: () => ref.read(nubeProvider.notifier).subir(pedir: true),
-        )
+        ),
+      ]
       else if (nube.error != null)
         const _Aviso(
           Icons.cloud_queue_rounded,
@@ -1108,7 +1122,7 @@ class _Semana extends StatelessWidget {
       0,
           (m, c) => c.ventasEsperadas > m ? c.ventasEsperadas : m,
     );
-    const letras = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    const letras = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1463,7 +1477,7 @@ class _ResumenBodega extends ConsumerWidget {
               cifra('Si vendes todo', formatoPesos(venta), _verde),
               const SizedBox(width: 12),
               cifra(
-                'Por acabarse',
+                'Por agotarse',
                 porAcabarse == 1 ? '1 producto' : '$porAcabarse productos',
                 porAcabarse == 0 ? Colors.white : _naranja,
               ),
