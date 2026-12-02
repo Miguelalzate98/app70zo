@@ -766,7 +766,14 @@ class _EstadoHorario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final abierta = discotecaAbierta(ahora);
-    final color = abierta ? _verde : _rojo;
+    // De madrugada o de día, con la discoteca cerrada, la noche ya terminó:
+    // es justo el momento de cerrarla.
+    final termino = !abierta && ahora.hour < horaApertura;
+    final color = abierta
+        ? _verde
+        : termino
+            ? const Color(0xFFFF8A4C)
+            : _rojo;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       padding: const EdgeInsets.all(16),
@@ -784,7 +791,11 @@ class _EstadoHorario extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  abierta ? 'ABIERTA' : 'CERRADA',
+                  abierta
+                      ? 'ABIERTA AHORA'
+                      : termino
+                          ? 'LA NOCHE YA TERMINÓ'
+                          : 'CERRADA AHORA',
                   style: TextStyle(
                     color: color,
                     fontWeight: FontWeight.w900,
@@ -793,8 +804,10 @@ class _EstadoHorario extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Horario: 4:00 p. m. a 4:00 a. m. · '
-                      '${textoProximoCambio(ahora)}',
+                  termino
+                      ? 'Es buen momento para cerrarla: anota lo que se vendió.'
+                      : 'Horario: 4:00 p. m. a 4:00 a. m. · '
+                          '${textoProximoCambio(ahora)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -1067,4 +1080,4 @@ class _BarraVenta extends StatelessWidget {
       ),
     );
   }
-}
+}
