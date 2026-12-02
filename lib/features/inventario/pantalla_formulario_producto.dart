@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
+import '../../core/providers.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/lector_codigo.dart';
+import 'codigos_barras.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
 
@@ -115,6 +118,10 @@ class _Formulario extends ConsumerStatefulWidget {
 class _FormularioState extends ConsumerState<_Formulario> {
   late final TextEditingController _nombre;
   late final TextEditingController _presentacion;
+  final _codigo = TextEditingController();
+
+  /// Código de barras que tenía el producto al abrir el formulario.
+  String _codigoGuardado = '';
   late final TextEditingController _costo;
   late final TextEditingController _precio;
 
@@ -160,12 +167,23 @@ class _FormularioState extends ConsumerState<_Formulario> {
       _unidadesPorCaja = p.unidadesPorCaja;
     }
     _minimo = p?.stockMinimo ?? 0;
+    if (p != null) {
+      ref.read(codigosBarrasProvider.future).then((codigos) {
+        final guardado = codigos[p.id] ?? '';
+        if (!mounted || guardado.isEmpty || _codigo.text.isNotEmpty) return;
+        setState(() {
+          _codigoGuardado = guardado;
+          _codigo.text = guardado;
+        });
+      });
+    }
   }
 
   @override
   void dispose() {
     _nombre.dispose();
     _presentacion.dispose();
+    _codigo.dispose();
     _costo.dispose();
     _precio.dispose();
     super.dispose();
@@ -273,6 +291,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
   void _limpiarParaOtro() {
     _nombre.clear();
     _presentacion.clear();
+    _codigo.clear();
+    _codigoGuardado = '';
     _costo.clear();
     _precio.clear();
     setState(() {
@@ -305,6 +325,22 @@ class _FormularioState extends ConsumerState<_Formulario> {
       return;
     }
 
+    // El mismo código no puede quedar en dos productos.
+    final codigo = normalizarCodigo(_codigo.text);
+    if (codigo.isNotEmpty) {
+      final codigos = ref.read(codigosBarrasProvider).value ?? const {};
+      final dueno = productoConCodigo(codigos, codigo);
+      if (dueno != null && dueno != widget.existente?.id) {
+        HapticFeedback.heavyImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ese código de barras ya es de otro producto.'),
+          ),
+        );
+        return;
+      }
+    }
+
     final datos = DatosProducto(
       nombre: _nombre.text,
       categoriaId: categoria.id,
@@ -322,6 +358,13 @@ class _FormularioState extends ConsumerState<_Formulario> {
       final existente = widget.existente;
       if (existente == null) {
         final producto = await repositorio.crear(datos);
+        if (codigo.isNotEmpty) {
+          await guardarCodigoBarras(
+            ref.read(baseDatosProvider),
+            producto.id,
+            codigo,
+          );
+        }
         final inicial = _inicial;
         if (inicial != null) {
           await ref
@@ -340,6 +383,13 @@ class _FormularioState extends ConsumerState<_Formulario> {
         );
       } else {
         await repositorio.actualizar(existente, datos);
+        if (codigo != _codigoGuardado) {
+          await guardarCodigoBarras(
+            ref.read(baseDatosProvider),
+            existente.id,
+            codigo,
+          );
+        }
         HapticFeedback.mediumImpact();
         mensajero.showSnackBar(
           const SnackBar(content: Text('Producto actualizado')),
@@ -515,6 +565,29 @@ class _FormularioState extends ConsumerState<_Formulario> {
               onPressed: _nuevaCategoria,
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        const _Titulo(
+          icono: Icons.qr_code_2_rounded,
+          texto: 'Código de barras (opcional)',
+        ),
+        TextField(
+          controller: _codigo,
+          keyboardType: TextInputType.number,
+          maxLength: 40,
+          decoration: InputDecoration(
+            hintText: 'Toca la cámara para leerlo',
+            helperText: 'Sirve para buscarlo con la cámara al cerrar la '
+                'noche y al registrar compras.',
+            helperMaxLines: 2,
+            isDense: true,
+            prefixIcon: const Icon(Icons.qr_code_rounded),
+            suffixIcon: BotonLeerCodigo(
+              onCodigo: (leido) =>
+                  setState(() => _codigo.text = normalizarCodigo(leido)),
+            ),
+          ),
+          onChanged: (_) => setState(() {}),
         ),
       ],
     );
