@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/guardado.dart';
 import '../../core/widgets/adaptable.dart';
 import '../acceso/acceso_providers.dart';
 import '../inventario/inventario_providers.dart';
@@ -185,6 +186,7 @@ class _PantallaNuevaSalidaState extends ConsumerState<PantallaNuevaSalida> {
         ],
       );
       HapticFeedback.mediumImpact();
+      if (mounted) celebrarGuardado(context);
       mensajero.showSnackBar(
         SnackBar(content: Text('${_tipo.etiqueta} registrada.')),
       );
