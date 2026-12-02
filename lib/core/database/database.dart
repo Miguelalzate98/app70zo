@@ -119,8 +119,23 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (detalles) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await _asegurarCodigoBarras();
     },
   );
+
+  /// Columna del código de barras de cada producto. Se agrega aquí (y no
+  /// con una versión nueva del esquema) para que los equipos con la app
+  /// anterior sigan sincronizando: para ellos la columna simplemente no
+  /// existe y la ignoran.
+  Future<void> _asegurarCodigoBarras() async {
+    final columnas =
+        await customSelect('PRAGMA table_info(productos)').get();
+    if (columnas.isEmpty) return;
+    if (columnas.any((c) => c.data['name'] == 'codigo_barras')) return;
+    await customStatement(
+      'ALTER TABLE productos ADD COLUMN codigo_barras TEXT',
+    );
+  }
 
   /// Arreglos de datos al pasar de una versión vieja a la actual. Se usa
   /// al actualizar la app y al restaurar un respaldo viejo. Se puede
