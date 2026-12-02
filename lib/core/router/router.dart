@@ -27,6 +27,7 @@ import '../../features/respaldo/pantalla_respaldo.dart';
 import '../../features/salidas/pantalla_detalle_salida.dart';
 import '../../features/salidas/pantalla_nueva_salida.dart';
 import '../../features/salidas/pantalla_salidas.dart';
+import 'atras_inteligente.dart';
 import 'esqueleto_app.dart';
 
 /// Rutas que solo puede abrir un administrador.
@@ -93,70 +94,70 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'nuevo',
-                    builder: (context, state) =>
-                    const PantallaFormularioProducto(),
+                    builder: (context, state) => AtrasInteligente(child:
+                    const PantallaFormularioProducto()),
                   ),
                   GoRoute(
                     path: 'categorias',
-                    builder: (context, state) => const PantallaCategorias(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaCategorias()),
                   ),
                   GoRoute(
                     path: 'conteo',
-                    builder: (context, state) => const PantallaConteo(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaConteo()),
                   ),
                   GoRoute(
                     path: 'salidas',
-                    builder: (context, state) => const PantallaSalidas(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaSalidas()),
                     routes: [
                       GoRoute(
                         path: 'nueva',
-                        builder: (context, state) =>
-                        const PantallaNuevaSalida(),
+                        builder: (context, state) => AtrasInteligente(child:
+                        const PantallaNuevaSalida()),
                       ),
                       GoRoute(
                         path: ':salidaId',
-                        builder: (context, state) => PantallaDetalleSalida(
+                        builder: (context, state) => AtrasInteligente(child: PantallaDetalleSalida(
                           salidaId: state.pathParameters['salidaId']!,
-                        ),
+                        )),
                       ),
                     ],
                   ),
                   GoRoute(
                     path: 'pedido',
-                    builder: (context, state) => const PantallaPedido(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaPedido()),
                   ),
                   GoRoute(
                     path: 'proveedores',
-                    builder: (context, state) => const PantallaProveedores(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaProveedores()),
                   ),
                   GoRoute(
                     path: 'compras',
-                    builder: (context, state) => const PantallaCompras(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaCompras()),
                     routes: [
                       GoRoute(
                         path: 'nueva',
-                        builder: (context, state) => PantallaNuevaCompra(
+                        builder: (context, state) => AtrasInteligente(child: PantallaNuevaCompra(
                           tipo: TipoCompra.desdeCodigo(
                             state.uri.queryParameters['tipo'] ?? 'compra',
                           ),
                           inicial: state.extra is PedidoInicial
                               ? state.extra! as PedidoInicial
                               : null,
-                        ),
+                        )),
                       ),
                       GoRoute(
                         path: ':compraId',
-                        builder: (context, state) => PantallaDetalleCompra(
+                        builder: (context, state) => AtrasInteligente(child: PantallaDetalleCompra(
                           compraId: state.pathParameters['compraId']!,
-                        ),
+                        )),
                       ),
                     ],
                   ),
                   GoRoute(
                     path: 'editar/:id',
-                    builder: (context, state) => PantallaFormularioProducto(
+                    builder: (context, state) => AtrasInteligente(child: PantallaFormularioProducto(
                       productoId: state.pathParameters['id'],
-                    ),
+                    )),
                   ),
                   // La ficha con historial ya no se usa: vuelve al inventario.
                   GoRoute(
@@ -175,13 +176,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'nuevo',
-                    builder: (context, state) => const PantallaNuevoCierre(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaNuevoCierre()),
                   ),
                   GoRoute(
                     path: ':cierreId',
-                    builder: (context, state) => PantallaDetalleCierre(
+                    builder: (context, state) => AtrasInteligente(child: PantallaDetalleCierre(
                       cierreId: state.pathParameters['cierreId']!,
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -195,21 +196,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'respaldo',
-                    builder: (context, state) => const PantallaRespaldo(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaRespaldo()),
                   ),
                   GoRoute(
                     path: 'reportes',
-                    builder: (context, state) => const PantallaReportes(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaReportes()),
                     routes: [
                       GoRoute(
                         path: 'quietos',
-                        builder: (context, state) => const PantallaQuietos(),
+                        builder: (context, state) => AtrasInteligente(child: const PantallaQuietos()),
                       ),
                     ],
                   ),
                   GoRoute(
                     path: 'ajustes',
-                    builder: (context, state) => const PantallaAjustes(),
+                    builder: (context, state) => AtrasInteligente(child: const PantallaAjustes()),
                   ),
                 ],
               ),
