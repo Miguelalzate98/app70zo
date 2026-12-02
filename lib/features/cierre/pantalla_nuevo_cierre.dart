@@ -12,10 +12,12 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/lector_codigo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
 import '../cuenta/cuenta_providers.dart';
+import '../inventario/codigos_barras.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
 import 'calculos_cierre.dart';
@@ -134,6 +136,40 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         maxLines: 2,
       ),
     ];
+  }
+
+  /// Leyó un código con la cámara: suma 1 vendida a ese producto.
+  void _sumarPorCodigo(String codigo, List<ProductoConStock> requeridos) {
+    final codigos = ref.read(codigosBarrasProvider).value ?? const {};
+    final id = productoConCodigo(codigos, codigo);
+    ProductoConStock? item;
+    for (final r in requeridos) {
+      if (r.producto.id == id) item = r;
+    }
+    final mensajero = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (item == null) {
+      HapticFeedback.heavyImpact();
+      mensajero.showSnackBar(
+        SnackBar(
+          content: Text(
+            'El código $codigo no es de ningún producto. Agrégalo en '
+            'Inventario → Editar producto.',
+          ),
+        ),
+      );
+      return;
+    }
+    final antes = _vendidas[item.producto.id] ?? 0;
+    _cambiar(item, 1);
+    final ahora = _vendidas[item.producto.id] ?? 0;
+    if (ahora > antes) {
+      mensajero.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text('+1 ${_nombreProducto(item)} · van $ahora'),
+        ),
+      );
+    }
   }
 
   void _cambiar(ProductoConStock item, int delta) {
@@ -588,7 +624,10 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                             borderSide: BorderSide.none,
                           ),
                           suffixIcon: _busqueda.isEmpty
-                              ? null
+                              ? BotonLeerCodigo(
+                                  onCodigo: (c) =>
+                                      _sumarPorCodigo(c, requeridos),
+                                )
                               : IconButton(
                             icon: const Icon(Icons.close),
                             onPressed: () {
@@ -735,7 +774,9 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                     borderSide: BorderSide.none,
                   ),
                   suffixIcon: _busqueda.isEmpty
-                      ? null
+                      ? BotonLeerCodigo(
+                          onCodigo: (c) => _sumarPorCodigo(c, requeridos),
+                        )
                       : IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () {
