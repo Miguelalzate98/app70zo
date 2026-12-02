@@ -20,7 +20,8 @@ abstract final class Colores70zo {
   static const acento = Color(0xFFFFB020);
   static const acentoClaro = Color(0xFFFFC94D);
   static const texto = Color(0xFFF2F2F5);
-  static const textoSecundario = Color(0xFFA3A3B2);
+  // Gris de los textos de ayuda: claro para que se lea bien en el negro.
+  static const textoSecundario = Color(0xFFB8B8C6);
   static const peligro = Color(0xFFFF5C5C);
 
   static const verde = Color(0xFF4ADE80);
@@ -85,6 +86,9 @@ ThemeData construirTema() {
     base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     labelLarge:
     base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+    // Los textos pequeños de ayuda, un poco más grandes y legibles.
+    bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 13, height: 1.35),
+    labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
   );
 
   const redondoPequeno = RoundedRectangleBorder(
