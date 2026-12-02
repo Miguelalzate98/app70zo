@@ -11,7 +11,6 @@ import '../../core/widgets/logo.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
-import '../../core/widgets/adaptable.dart';
 import '../avisos/servicio_avisos.dart';
 import 'ajustes_providers.dart';
 
@@ -23,96 +22,260 @@ class PantallaAjustes extends ConsumerWidget {
     final configuracion = ref.watch(configuracionProvider);
     final metodos = ref.watch(metodosPagoProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
-      body: ListaPorSecciones(
-        padding: const EdgeInsets.only(bottom: 32),
-        secciones: [
-          Seccion([
-            const _Encabezado('Discoteca'),
-            configuracion.when(
-              loading: () => const _Cargando(),
-              error: (error, _) => _ErrorCarga('$error'),
-              data: (c) => Column(
-                children: [
-                  const _FilaLogo(),
-                  ListTile(
-                    leading: const Icon(Icons.storefront_outlined),
-                    title: const Text('Nombre'),
-                    subtitle: Text(c.nombreDiscoteca),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () => _editarNombre(context, ref, c.nombreDiscoteca),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.schedule),
-                    title: const Text('La noche empieza a las'),
-                    subtitle: Text(
-                      '${etiquetaHora(c.horaCorteJornada)}. Lo que se registre '
-                          'antes de esa hora cuenta para la noche anterior.',
-                    ),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () =>
-                        _elegirHoraCorte(context, ref, c.horaCorteJornada),
-                  ),
-                  // En el navegador no llegan avisos: aquí solo quedan los
-                  // días que abre la discoteca.
-                  if (kIsWeb) const SeccionAvisos(),
-                ],
-              ),
-            ),
-          ]),
-          if (!kIsWeb)
-            Seccion([
-              const _Encabezado('Avisos'),
-              const SeccionAvisos(),
-            ]),
-          Seccion([
-            const _Encabezado('Métodos de pago'),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Se usan al cerrar la noche para registrar cuánto dinero entró '
-                    'por cada medio. Toca uno para cambiarle el nombre.',
-              ),
-            ),
-            metodos.when(
-              loading: () => const _Cargando(),
-              error: (error, _) => _ErrorCarga('$error'),
-              data: (lista) => Column(
-                children: [
-                  for (final metodo in lista)
-                    ListTile(
-                      leading: Icon(
-                        Icons.payments_outlined,
-                        color: metodo.activo
-                            ? null
-                            : Theme.of(context).disabledColor,
+    final tema = Theme.of(context);
+
+    final identidad = configuracion.when(
+      loading: () => const _Cargando(),
+      error: (error, _) => _ErrorCarga('$error'),
+      data: (c) => _FilaLogo(
+        nombre: c.nombreDiscoteca,
+        onNombre: () => _editarNombre(context, ref, c.nombreDiscoteca),
+      ),
+    );
+
+    final horario = _Tarjeta(
+      icono: Icons.schedule_rounded,
+      titulo: kIsWeb ? 'Horario' : 'Horario y avisos',
+      ayuda: 'Cuándo empieza cada noche y qué días abre la discoteca.',
+      children: [
+        configuracion.when(
+          loading: () => const _Cargando(),
+          error: (error, _) => _ErrorCarga('$error'),
+          data: (c) => Material(
+            color: tema.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _elegirHoraCorte(context, ref, c.horaCorteJornada),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'La noche empieza a las',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Lo que se registre antes cuenta para la noche '
+                            'anterior.',
+                            style: tema.textTheme.bodySmall?.copyWith(
+                              color: tema.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                      title: Text(metodo.nombre),
-                      subtitle: metodo.activo ? null : const Text('Desactivado'),
-                      onTap: () => _renombrarMetodo(context, ref, metodo),
-                      trailing: Switch(
-                        value: metodo.activo,
-                        onChanged: (activo) => ejecutarConAviso(
-                          context,
-                              () => ref
-                              .read(metodosPagoRepositoryProvider)
-                              .cambiarActivo(metodo, activo),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tema.colorScheme.primary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        etiquetaHora(c.horaCorteJornada),
+                        style: TextStyle(
+                          color: tema.colorScheme.primary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
                         ),
                       ),
                     ),
-                  ListTile(
-                    leading: const Icon(Icons.add),
-                    title: const Text('Agregar método de pago'),
-                    onTap: () => _agregarMetodo(context, ref),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right,
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const SeccionAvisos(),
+      ],
+    );
+
+    final pagos = _Tarjeta(
+      icono: Icons.payments_rounded,
+      titulo: 'Formas de pago',
+      ayuda: 'Al cerrar la noche anotas cuánto entró por cada una. Toca una '
+          'para cambiarle el nombre.',
+      children: [
+        metodos.when(
+          loading: () => const _Cargando(),
+          error: (error, _) => _ErrorCarga('$error'),
+          data: (lista) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final metodo in lista)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: tema.colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _renombrarMetodo(context, ref, metodo),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: _colorMetodo(metodo.nombre)
+                                    .withValues(
+                                  alpha: metodo.activo ? 0.18 : 0.06,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                _iconoMetodo(metodo.nombre),
+                                color: metodo.activo
+                                    ? _colorMetodo(metodo.nombre)
+                                    : tema.disabledColor,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    metodo.nombre,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: metodo.activo
+                                          ? null
+                                          : tema.disabledColor,
+                                    ),
+                                  ),
+                                  Text(
+                                    metodo.activo
+                                        ? 'Se usa al cerrar la noche'
+                                        : 'Desactivado',
+                                    style: tema.textTheme.bodySmall?.copyWith(
+                                      color: tema.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: metodo.activo,
+                              onChanged: (activo) => ejecutarConAviso(
+                                context,
+                                () => ref
+                                    .read(metodosPagoRepositoryProvider)
+                                    .cambiarActivo(metodo, activo),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
+                ),
+              const SizedBox(height: 4),
+              OutlinedButton.icon(
+                onPressed: () => _agregarMetodo(context, ref),
+                icon: const Icon(Icons.add),
+                label: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Agregar forma de pago'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ajustes')),
+      body: LayoutBuilder(
+        builder: (context, limites) {
+          // Computador: la discoteca y el horario a la izquierda; las formas
+          // de pago a la derecha.
+          if (limites.maxWidth >= 900) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [identidad, const SizedBox(height: 16), horario],
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(child: pagos),
+                ],
+              ),
+            );
+          }
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  identidad,
+                  const SizedBox(height: 16),
+                  horario,
+                  const SizedBox(height: 16),
+                  pagos,
                 ],
               ),
             ),
-          ]),
-        ],
+          );
+        },
       ),
     );
+  }
+
+  static IconData _iconoMetodo(String nombre) {
+    final n = nombre.toLowerCase();
+    if (n.contains('efectivo')) return Icons.payments_outlined;
+    if (n.contains('tarjeta') || n.contains('dat')) {
+      return Icons.credit_card_rounded;
+    }
+    if (n.contains('nequi') || n.contains('davi') || n.contains('plata')) {
+      return Icons.phone_iphone_rounded;
+    }
+    if (n.contains('transfer') || n.contains('banc')) {
+      return Icons.account_balance_rounded;
+    }
+    return Icons.account_balance_wallet_outlined;
+  }
+
+  static Color _colorMetodo(String nombre) {
+    final n = nombre.toLowerCase();
+    if (n.contains('efectivo')) return const Color(0xFF4ADE80);
+    if (n.contains('tarjeta') || n.contains('dat')) {
+      return const Color(0xFF60A5FA);
+    }
+    if (n.contains('nequi') || n.contains('davi') || n.contains('plata')) {
+      return const Color(0xFFE879F9);
+    }
+    if (n.contains('transfer') || n.contains('banc')) {
+      return const Color(0xFFFF8A4C);
+    }
+    return const Color(0xFFFFB020);
   }
 
   Future<void> _editarNombre(
@@ -204,27 +367,6 @@ class PantallaAjustes extends ConsumerWidget {
   }
 }
 
-class _Encabezado extends StatelessWidget {
-  const _Encabezado(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        texto.toUpperCase(),
-        style: tema.textTheme.labelLarge?.copyWith(
-          color: tema.colorScheme.primary,
-          letterSpacing: 1.2,
-        ),
-      ),
-    );
-  }
-}
-
 class _Cargando extends StatelessWidget {
   const _Cargando();
 
@@ -256,7 +398,10 @@ class _ErrorCarga extends StatelessWidget {
 /// El logo de toda la app: se ve en Inicio, en el menú, en la entrada, en
 /// la pantalla de carga, en Más y en los PDF.
 class _FilaLogo extends StatefulWidget {
-  const _FilaLogo();
+  const _FilaLogo({required this.nombre, required this.onNombre});
+
+  final String nombre;
+  final VoidCallback onNombre;
 
   @override
   State<_FilaLogo> createState() => _FilaLogoState();
@@ -370,28 +515,188 @@ class _FilaLogoState extends State<_FilaLogo> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
     return ValueListenableBuilder<Uint8List?>(
       valueListenable: logoActual,
-      builder: (context, propio, _) => ListTile(
-        leading: const SizedBox(
-          width: 40,
-          height: 40,
-          child: Logo70zo(tamano: 40),
+      builder: (context, propio, _) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: tema.colorScheme.outlineVariant),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              tema.colorScheme.primary.withValues(alpha: 0.20),
+              tema.colorScheme.surfaceContainerLow,
+            ],
+          ),
         ),
-        title: const Text('Logo'),
-        subtitle: Text(
-          propio == null
-              ? 'El de 70zo. Toca para poner el de tu discoteca.'
-              : 'Personalizado. Se ve en toda la app.',
+        child: Row(
+          children: [
+            Tooltip(
+              message: 'Cambiar logo',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _trabajando ? null : _opciones,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Logo70zo(tamano: 88, brillo: true),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: tema.colorScheme.primary,
+                          border: Border.all(
+                            color: tema.colorScheme.surface,
+                            width: 2,
+                          ),
+                        ),
+                        child: _trabajando
+                            ? SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: tema.colorScheme.onPrimary,
+                                ),
+                              )
+                            : Icon(
+                                Icons.photo_camera_rounded,
+                                size: 15,
+                                color: tema.colorScheme.onPrimary,
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'TU DISCOTECA',
+                    style: tema.textTheme.labelSmall?.copyWith(
+                      letterSpacing: 1.4,
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.nombre,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    propio == null
+                        ? 'Con el logo de 70zo. Pon el tuyo y se verá en toda '
+                            'la app.'
+                        : 'Tu logo se ve en toda la app.',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: widget.onNombre,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Cambiar nombre'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _trabajando ? null : _opciones,
+                        icon: const Icon(Icons.image_outlined, size: 18),
+                        label: const Text('Cambiar logo'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        trailing: _trabajando
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.edit_outlined),
-        onTap: _trabajando ? null : _opciones,
+      ),
+    );
+  }
+}
+
+/// Una parte de Ajustes, en su propia tarjeta con ícono.
+class _Tarjeta extends StatelessWidget {
+  const _Tarjeta({
+    required this.icono,
+    required this.titulo,
+    required this.ayuda,
+    required this.children,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String ayuda;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: tema.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tema.colorScheme.primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icono, color: tema.colorScheme.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: tema.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      ayuda,
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ...children,
+        ],
       ),
     );
   }
