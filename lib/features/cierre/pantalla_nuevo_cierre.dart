@@ -130,7 +130,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           labelText: descuadre
-              ? 'Nota: ¿por qué no cuadra la caja? (obligatoria)'
+              ? 'Nota obligatoria: ¿qué pasó?'
               : 'Nota del cierre (opcional)',
           prefixIcon: const Icon(Icons.notes),
           errorText: error ? 'Escribe qué pasó con la diferencia' : null,
