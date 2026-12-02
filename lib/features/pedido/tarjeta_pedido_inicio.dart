@@ -27,7 +27,8 @@ class TarjetaPedidoInicio extends ConsumerWidget {
     final agotados =
         items.where((p) => p.motivo == MotivoPedido.agotado).length;
     final urgente = agotados > 0;
-    final color = urgente ? Colores70zo.rojo : Colores70zo.azul;
+    // Naranja: pendiente. Rojo: ya hay productos agotados.
+    final color = urgente ? Colores70zo.rojo : Colores70zo.naranja;
     final visibles = items.take(3).toList();
     final restantes = items.length - visibles.length;
 
