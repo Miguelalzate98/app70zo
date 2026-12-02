@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/lector_codigo.dart';
+import '../inventario/codigos_barras.dart';
 import '../inventario/productos_repository.dart';
 
 /// Pantalla completa para buscar y elegir un producto activo.
@@ -7,6 +9,7 @@ Future<ProductoConStock?> elegirProducto(
   BuildContext context, {
   required List<ProductoConStock> productos,
   Set<String> excluir = const {},
+  Map<String, String> codigos = const {},
 }) {
   return showDialog<ProductoConStock>(
     context: context,
@@ -15,15 +18,19 @@ Future<ProductoConStock?> elegirProducto(
         productos: productos
             .where((p) => p.producto.activo && !excluir.contains(p.producto.id))
             .toList(),
+        codigos: codigos,
       ),
     ),
   );
 }
 
 class _Selector extends StatefulWidget {
-  const _Selector({required this.productos});
+  const _Selector({required this.productos, required this.codigos});
 
   final List<ProductoConStock> productos;
+
+  /// Código de barras de cada producto (id -> código).
+  final Map<String, String> codigos;
 
   @override
   State<_Selector> createState() => _SelectorState();
@@ -31,6 +38,26 @@ class _Selector extends StatefulWidget {
 
 class _SelectorState extends State<_Selector> {
   String _busqueda = '';
+
+  void _porCodigo(String codigo) {
+    final id = productoConCodigo(widget.codigos, codigo);
+    for (final item in widget.productos) {
+      if (item.producto.id == id) {
+        Navigator.of(context).pop(item);
+        return;
+      }
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          id == null
+              ? 'El código $codigo no es de ningún producto. Agrégalo en '
+                  'Editar producto.'
+              : 'Ese producto ya está en la compra.',
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +80,7 @@ class _SelectorState extends State<_Selector> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        actions: [BotonLeerCodigo(onCodigo: _porCodigo)],
       ),
       body: Column(
         children: [
