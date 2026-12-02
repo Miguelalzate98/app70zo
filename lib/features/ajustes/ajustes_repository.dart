@@ -161,7 +161,7 @@ class MetodosPagoRepository {
         entidad: 'metodo_pago',
         entidadId: id,
         accion: 'crear',
-        descripcion: 'Agregó el método de pago "$limpio"',
+        descripcion: 'Agregó la forma de pago "$limpio"',
         detalle: {'nombre': limpio},
       );
     });
@@ -179,7 +179,7 @@ class MetodosPagoRepository {
         entidadId: metodo.id,
         accion: 'actualizar',
         descripcion:
-            'Renombró el método de pago "${metodo.nombre}" a "$limpio"',
+            'Renombró la forma de pago "${metodo.nombre}" a "$limpio"',
         detalle: {'antes': metodo.nombre, 'despues': limpio},
       );
     });
@@ -195,7 +195,7 @@ class MetodosPagoRepository {
             .get();
         if (activos.length <= 1) {
           throw const ErrorValidacion(
-            'Debe quedar al menos un método de pago activo.',
+            'Debe quedar al menos una forma de pago activa.',
           );
         }
       }
@@ -205,7 +205,7 @@ class MetodosPagoRepository {
         entidad: 'metodo_pago',
         entidadId: metodo.id,
         accion: activo ? 'activar' : 'desactivar',
-        descripcion: '${activo ? 'Activó' : 'Desactivó'} el método de pago '
+        descripcion: '${activo ? 'Activó' : 'Desactivó'} la forma de pago '
             '"${metodo.nombre}"',
       );
     });
@@ -234,7 +234,7 @@ class MetodosPagoRepository {
     }
     final existentes = await consulta.get();
     if (existentes.isNotEmpty) {
-      throw ErrorValidacion('Ya existe un método de pago llamado "$nombre".');
+      throw ErrorValidacion('Ya existe una forma de pago llamada "$nombre".');
     }
   }
 
