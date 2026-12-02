@@ -334,7 +334,7 @@ class PantallaAjustes extends ConsumerWidget {
   Future<void> _agregarMetodo(BuildContext context, WidgetRef ref) async {
     final nombre = await pedirTexto(
       context,
-      titulo: 'Nuevo método de pago',
+      titulo: 'Nueva forma de pago',
       etiqueta: 'Nombre (por ejemplo, Daviplata)',
       largoMaximo: 30,
     );
@@ -342,7 +342,7 @@ class PantallaAjustes extends ConsumerWidget {
     await ejecutarConAviso(
       context,
           () => ref.read(metodosPagoRepositoryProvider).crear(nombre),
-      mensajeExito: 'Método de pago agregado',
+      mensajeExito: 'Forma de pago agregada',
     );
   }
 
@@ -353,7 +353,7 @@ class PantallaAjustes extends ConsumerWidget {
       ) async {
     final nombre = await pedirTexto(
       context,
-      titulo: 'Renombrar método de pago',
+      titulo: 'Cambiar nombre',
       inicial: metodo.nombre,
       etiqueta: 'Nombre',
       largoMaximo: 30,
@@ -362,7 +362,7 @@ class PantallaAjustes extends ConsumerWidget {
     await ejecutarConAviso(
       context,
           () => ref.read(metodosPagoRepositoryProvider).renombrar(metodo, nombre),
-      mensajeExito: 'Método de pago actualizado',
+      mensajeExito: 'Forma de pago actualizada',
     );
   }
 }
