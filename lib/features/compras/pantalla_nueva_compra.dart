@@ -7,7 +7,6 @@ import '../../core/database/database.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
-import '../../core/widgets/adaptable.dart';
 import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../inventario/productos_repository.dart';
@@ -304,15 +303,15 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
         forma: _esCompra && _lineas.isNotEmpty ? _forma : null,
         pagado: _pagado,
       ),
-      body: ListaPorSecciones(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        secciones: [
-          Seccion([
+      body: LayoutBuilder(
+        builder: (context, limites) {
+          final paso1 = _Tarjeta(
+            numero: 1,
+            titulo: _esCompra
+                ? '¿A quién le compraste?'
+                : '¿A quién le devuelves?',
+            children: [
             // 1. Proveedor
-            _Titulo(
-              numero: 1,
-              texto: _esCompra ? '¿A quién le compraste?' : '¿A quién le devuelves?',
-            ),
             SizedBox(
               height: 92,
               child: ListView(
@@ -348,17 +347,17 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
               ),
             ],
             const SizedBox(height: 16),
-          ]),
-          Seccion([
+          ],
+          );
+          final paso2 = _Tarjeta(
+            numero: 2,
+            titulo: _esCompra ? '¿Qué llegó?' : '¿Qué devuelves?',
+            detalle: _lineas.isEmpty
+                ? null
+                : '${_lineas.length} '
+                    '${_lineas.length == 1 ? 'producto' : 'productos'}',
+            children: [
             // 2. Productos
-            _Titulo(
-              numero: 2,
-              texto: _esCompra ? '¿Qué llegó?' : '¿Qué devuelves?',
-              detalle: _lineas.isEmpty
-                  ? null
-                  : '${_lineas.length} '
-                  '${_lineas.length == 1 ? 'producto' : 'productos'}',
-            ),
             if (_lineas.isEmpty)
               Container(
                 padding: const EdgeInsets.all(20),
@@ -407,12 +406,14 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
               ),
             ),
             const SizedBox(height: 16),
-          ]),
-          Seccion([
+          ],
+          );
+          final paso3 = _Tarjeta(
+            numero: 3,
+            titulo: _esCompra ? '¿Cómo la pagaste?' : 'Motivo',
+            children: [
             // 3. Pago
             if (_esCompra) ...[
-              const SizedBox(height: 8),
-              const _Titulo(numero: 3, texto: '¿Cómo la pagaste?'),
               Row(
                 children: [
                   for (final forma in FormaPago.values) ...[
@@ -482,8 +483,43 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
                   label: const Text('Agregar una nota'),
                 ),
               ),
-          ]),
-        ],
+          ],
+          );
+
+          // Computador: proveedor y productos a la izquierda; el pago a la
+          // derecha, siempre a la vista.
+          if (limites.maxWidth >= 960) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 12, 32),
+                    children: [paso1, paso2],
+                  ),
+                ),
+                SizedBox(
+                  width: 420,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 24, 32),
+                    children: [paso3],
+                  ),
+                ),
+              ],
+            );
+          }
+          // Celular y tableta: un paso debajo del otro.
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [paso1, paso2, paso3],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1315,6 +1351,42 @@ class _BarraTotal extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Un paso de la compra, en su propia tarjeta.
+class _Tarjeta extends StatelessWidget {
+  const _Tarjeta({
+    required this.numero,
+    required this.titulo,
+    required this.children,
+    this.detalle,
+  });
+
+  final int numero;
+  final String titulo;
+  final String? detalle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: tema.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Titulo(numero: numero, texto: titulo, detalle: detalle),
+          ...children,
+        ],
       ),
     );
   }
