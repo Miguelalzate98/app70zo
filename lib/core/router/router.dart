@@ -187,6 +187,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':cierreId',
                     builder: (context, state) => AtrasInteligente(child: PantallaDetalleCierre(
                       cierreId: state.pathParameters['cierreId']!,
+                      recien: state.uri.queryParameters['recien'] == '1',
                     )),
                   ),
                 ],
