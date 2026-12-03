@@ -42,29 +42,11 @@ void main() {
     expect(inicial, 20);
   });
 
-  group('caja', () {
-    test('faltante cuando entra menos dinero', () {
-      final d = diferenciaCaja(recaudado: 950000, esperado: 1000000);
-      expect(d, -50000);
-      expect(estadoCaja(d), EstadoCaja.faltante);
-    });
-
-    test('sobrante cuando entra más dinero', () {
-      final d = diferenciaCaja(recaudado: 1020000, esperado: 1000000);
-      expect(estadoCaja(d), EstadoCaja.sobrante);
-    });
-
-    test('cuadra exacto', () {
-      expect(estadoCaja(0), EstadoCaja.cuadra);
-      expect(etiquetaCaja(EstadoCaja.cuadra), 'Cuadra');
-    });
-  });
-
   test('jornadaAnterior cruza el cambio de mes', () {
     expect(jornadaAnterior(DateTime(2026, 11, 1)), DateTime(2026, 10, 31));
   });
 
-  test('el texto para WhatsApp trae ventas, recaudo y diferencia', () {
+  test('el texto para WhatsApp trae lo vendido de la noche', () {
     final fecha = DateTime(2026, 10, 24, 4, 15);
     final jornada = DateTime(2026, 10, 23);
     final cierre = Cierre(
@@ -77,8 +59,8 @@ void main() {
       unidadesVendidas: 18,
       ventasEsperadas: 180000,
       costoVendido: 90000,
-      recaudado: 170000,
-      diferencia: -10000,
+      recaudado: 0,
+      diferencia: 0,
       anulado: false,
     );
     final producto = Producto(
@@ -113,16 +95,6 @@ void main() {
       precioVenta: 10000,
       costoUnitario: 5000,
     );
-    final recaudo = RecaudoCierre(
-      id: 'r1',
-      creadoEn: fecha,
-      actualizadoEn: fecha,
-      pendienteSync: true,
-      cierreId: 'c1',
-      metodoPagoId: 'm1',
-      nombreMetodo: 'Efectivo',
-      valor: 170000,
-    );
 
     final texto = textoCierre(
       DetalleCierre(
@@ -130,7 +102,6 @@ void main() {
         usuario: 'Ana',
         anuladoPor: null,
         lineas: [LineaConProductoCierre(linea, producto)],
-        recaudos: [recaudo],
       ),
       discoteca: 'Mi discoteca',
     );
