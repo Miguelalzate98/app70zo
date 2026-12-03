@@ -1008,7 +1008,11 @@ class _Atencion extends ConsumerWidget {
     if (avisos.isEmpty) {
       // "Todo al día" solo si de verdad no falta nada: ni cerrar la noche
       // que ya terminó ni sincronizar con el Drive.
-      final nochePendiente = noche != actual && !cerradas.contains(noche);
+      // (Mismo criterio de la tarjeta de la noche.)
+      final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+      final nochePendiente = !cerradas.contains(noche) &&
+          (noche != actual ||
+              (!discotecaAbierta(ahora) && hoy.isAfter(noche)));
       if (nochePendiente || nube.sinPermiso) return const SizedBox.shrink();
       return Container(
         padding: const EdgeInsets.all(16),
