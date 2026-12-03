@@ -112,4 +112,46 @@ void main() {
       expect(r.resumen, isNotEmpty);
     });
   });
+
+  group('stock bajo', () {
+    test('avisa solo los que acaban de llegar al mínimo', () {
+      final r = productosPorAvisar(
+        productos: const [
+          (id: 'a', nombre: 'Aguardiente', stock: 2, minimo: 5),
+          (id: 'b', nombre: 'Cerveza', stock: 40, minimo: 24),
+          (id: 'c', nombre: 'Ron', stock: 0, minimo: 2),
+        ],
+        yaAvisados: const {'c'},
+      );
+      expect(r.bajos, {'a', 'c'});
+      expect(r.nuevos.map((p) => p.id), ['a']);
+    });
+
+    test('un producto que se recupera sale de la lista', () {
+      final r = productosPorAvisar(
+        productos: const [
+          (id: 'a', nombre: 'Aguardiente', stock: 20, minimo: 5),
+        ],
+        yaAvisados: const {'a'},
+      );
+      expect(r.bajos, isEmpty);
+      expect(r.nuevos, isEmpty);
+    });
+
+    test('texto del aviso para uno y para varios', () {
+      final uno = textoAvisoStock(const [
+        (id: 'a', nombre: 'Aguardiente', stock: 2, minimo: 5),
+      ]);
+      expect(uno.titulo, 'Se está acabando Aguardiente');
+      expect(uno.texto, contains('Quedan 2'));
+      final varios = textoAvisoStock(const [
+        (id: 'a', nombre: 'A', stock: 0, minimo: 5),
+        (id: 'b', nombre: 'B', stock: 1, minimo: 5),
+        (id: 'c', nombre: 'C', stock: 2, minimo: 5),
+        (id: 'd', nombre: 'D', stock: 3, minimo: 5),
+      ]);
+      expect(varios.titulo, 'Se están acabando 4 productos');
+      expect(varios.texto, contains('y 1 más'));
+    });
+  });
 }
