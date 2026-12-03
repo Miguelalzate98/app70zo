@@ -6,6 +6,7 @@ import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
 import '../../core/widgets/adaptable.dart';
+import '../../core/theme/tema.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../inventario/inventario_providers.dart';
@@ -15,12 +16,19 @@ import 'cierres_repository.dart';
 import 'compartir_cierre.dart';
 import 'widgets_cierre.dart';
 
-const _verde = Color(0xFF4ADE80);
+Color get _verde => Colores70zo.verde;
 
 class PantallaDetalleCierre extends ConsumerWidget {
-  const PantallaDetalleCierre({super.key, required this.cierreId});
+  const PantallaDetalleCierre({
+    super.key,
+    required this.cierreId,
+    this.recien = false,
+  });
 
   final String cierreId;
+
+  /// Se acaba de cerrar la noche: se resalta el envío del resumen.
+  final bool recien;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +52,12 @@ class PantallaDetalleCierre extends ConsumerWidget {
         appBar: AppBar(),
         body: const Center(child: Text('Este cierre no existe.')),
       )
-          : _Contenido(detalle: d, esAdmin: esAdmin, categorias: categorias),
+          : _Contenido(
+              detalle: d,
+              esAdmin: esAdmin,
+              categorias: categorias,
+              recien: recien,
+            ),
     );
   }
 }
@@ -54,7 +67,10 @@ class _Contenido extends ConsumerWidget {
     required this.detalle,
     required this.esAdmin,
     required this.categorias,
+    required this.recien,
   });
+
+  final bool recien;
 
   final DetalleCierre detalle;
   final bool esAdmin;
@@ -84,7 +100,20 @@ class _Contenido extends ConsumerWidget {
         ref.read(configuracionProvider).value?.nombreDiscoteca ?? '70zo';
     final mensajero = ScaffoldMessenger.of(context);
     try {
-      if (formato == 'pdf') {
+      if (formato == 'whatsapp') {
+        final abrio = await enviarCierreWhatsApp(
+          detalle,
+          discoteca: discoteca,
+          categorias: categorias,
+        );
+        if (!abrio) {
+          await compartirTexto(
+            detalle,
+            discoteca: discoteca,
+            categorias: categorias,
+          );
+        }
+      } else if (formato == 'pdf') {
         await compartirPdf(
           detalle,
           discoteca: discoteca,
@@ -155,6 +184,15 @@ class _Contenido extends ConsumerWidget {
         secciones: [
           Seccion.ancha([
             _Encabezado(detalle: detalle, esAdmin: esAdmin),
+            if (!cierre.anulado) ...[
+              const SizedBox(height: 12),
+              _EnviarResumen(
+                recien: recien,
+                onWhatsApp: () => _compartir(context, ref, 'whatsapp'),
+                onPdf: () => _compartir(context, ref, 'pdf'),
+                onOtro: () => _compartir(context, ref, 'texto'),
+              ),
+            ],
             if (cierre.anulado) ...[
               const SizedBox(height: 12),
               Card(
@@ -257,6 +295,102 @@ class _Contenido extends ConsumerWidget {
               ),
             ],
           ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mandar el resumen de la noche: WhatsApp (el botón grande), PDF u otra
+/// app. Recién cerrada la noche se resalta con un saludo.
+class _EnviarResumen extends StatelessWidget {
+  const _EnviarResumen({
+    required this.recien,
+    required this.onWhatsApp,
+    required this.onPdf,
+    required this.onOtro,
+  });
+
+  final bool recien;
+  final VoidCallback onWhatsApp;
+  final VoidCallback onPdf;
+  final VoidCallback onOtro;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    const verdeWhatsApp = Color(0xFF25D366);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: verdeWhatsApp.withValues(alpha: recien ? 0.14 : 0.07),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: verdeWhatsApp.withValues(alpha: recien ? 0.6 : 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                recien ? Icons.celebration_rounded : Icons.forum_outlined,
+                color: verdeWhatsApp,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recien ? '¡Noche cerrada!' : 'Resumen de la noche',
+                      style: tema.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      'Venta, cuadre de caja y lo más vendido, listo para '
+                      'mandar.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: verdeWhatsApp,
+              foregroundColor: Colors.black,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            onPressed: onWhatsApp,
+            icon: const Icon(Icons.send_rounded),
+            label: const Text('Enviar por WhatsApp'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onPdf,
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('PDF'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onOtro,
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Otra app'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -440,7 +574,7 @@ class _TarjetaGrupo extends StatelessWidget {
                     ),
                     child: Text(
                       '${l.linea.vendido}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: _verde,
                       ),
