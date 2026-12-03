@@ -392,7 +392,7 @@ class _TarjetaReportes extends StatelessWidget {
                   children: [
                     Text('Reportes', style: tema.textTheme.titleMedium),
                     Text(
-                      'Ventas, ganancia, compras y lo que debes',
+                      'Lo que más sale, compras y diferencias',
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: tema.colorScheme.onSurfaceVariant,
                       ),
