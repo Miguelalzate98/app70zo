@@ -1195,9 +1195,9 @@ class _MasVendidos extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.local_fire_department_rounded,
-                color: Colores70zo.acento,
+                color: Colores70zo.acentoTexto,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1271,8 +1271,8 @@ class _MasVendidos extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Text(
                                   '$vendido und',
-                                  style: const TextStyle(
-                                    color: Colores70zo.acento,
+                                  style: TextStyle(
+                                    color: Colores70zo.acentoTexto,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
