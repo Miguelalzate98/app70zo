@@ -11,9 +11,9 @@ import '../../core/widgets/estado_vacio.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
 
-const _verde = Colores70zo.verde;
-const _naranja = Colores70zo.naranja;
-const _azul = Colores70zo.azul;
+Color get _verde => Colores70zo.verde;
+Color get _naranja => Colores70zo.naranja;
+Color get _azul => Colores70zo.azul;
 
 /// Compras realizadas: fechas, proveedor, total y cuánto se debe de cada
 /// factura.
@@ -226,7 +226,7 @@ class _PantallaComprasState extends ConsumerState<PantallaCompras> {
                     padding: const EdgeInsets.all(32),
                     child: Column(
                       children: [
-                        const Icon(Icons.celebration_outlined,
+                        Icon(Icons.celebration_outlined,
                             size: 48, color: _verde),
                         const SizedBox(height: 8),
                         Text(
