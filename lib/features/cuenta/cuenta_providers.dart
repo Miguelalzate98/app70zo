@@ -90,6 +90,7 @@ class _Recuerdo {
     this.ultimaSubida,
     this.cambiosSinSubir = false,
     this.versionDrive,
+    this.md5Drive,
     this.generacion,
     this.forzarSubida = false,
   });
@@ -108,6 +109,10 @@ class _Recuerdo {
   /// Drive hay otra, es porque otro dispositivo guardó algo.
   final String? versionDrive;
 
+  /// Huella del contenido del archivo del Drive que este dispositivo ya
+  /// tiene (ver [ArchivoEnDrive.md5]).
+  final String? md5Drive;
+
   /// Marca de la línea de datos (ver [Respaldo.generacion]).
   final String? generacion;
 
@@ -123,6 +128,7 @@ class _Recuerdo {
     DateTime? ultimaSubida,
     bool? cambiosSinSubir,
     String? versionDrive,
+    String? md5Drive,
     String? generacion,
     bool? forzarSubida,
   }) =>
@@ -134,6 +140,7 @@ class _Recuerdo {
         ultimaSubida: ultimaSubida ?? this.ultimaSubida,
         cambiosSinSubir: cambiosSinSubir ?? this.cambiosSinSubir,
         versionDrive: versionDrive ?? this.versionDrive,
+        md5Drive: md5Drive ?? this.md5Drive,
         generacion: generacion ?? this.generacion,
         forzarSubida: forzarSubida ?? this.forzarSubida,
       );
@@ -155,6 +162,7 @@ class _Recuerdo {
         ultimaSubida: DateTime.tryParse('${m['ultimaSubida']}'),
         cambiosSinSubir: m['cambiosSinSubir'] == true,
         versionDrive: m['versionDrive'] as String?,
+        md5Drive: m['md5Drive'] as String?,
         generacion: m['generacion'] as String?,
         forzarSubida: m['forzarSubida'] == true,
       );
@@ -189,6 +197,7 @@ class _Recuerdo {
         'ultimaSubida': ultimaSubida?.toIso8601String(),
         'cambiosSinSubir': cambiosSinSubir,
         'versionDrive': versionDrive,
+        'md5Drive': md5Drive,
         'generacion': generacion,
         'forzarSubida': forzarSubida,
       }),
@@ -559,6 +568,7 @@ class CuentaNotifier extends AsyncNotifier<CuentaGoogle?> {
           ultimaSubida: archivo?.modificado,
           cambiosSinSubir: archivo == null,
           versionDrive: archivo?.version,
+          md5Drive: archivo?.md5,
           generacion: datos.generacion,
         ),
       );
@@ -954,6 +964,9 @@ class NubeNotifier extends Notifier<EstadoNube> {
     final archivo = await drive.buscar(pedir: pedir);
     if (archivo == null) return;
     if (recuerdo.forzarSubida && await hayDatos(db)) return;
+    // Nada nuevo: es el mismo archivo que este dispositivo ya tiene (o el
+    // que él mismo acaba de subir).
+    if (archivo.md5 != null && archivo.md5 == recuerdo.md5Drive) return;
     if (archivo.version != null && archivo.version == recuerdo.versionDrive) {
       return;
     }
@@ -975,6 +988,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
     await _Recuerdo.actualizar(
       (r) => r.copiar(
         versionDrive: archivo.version,
+        md5Drive: archivo.md5,
         generacion: remoto.generacion,
         forzarSubida: false,
       ),
@@ -1003,7 +1017,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
     state = state.copiar(subiendo: true, borrarError: true);
     _otraVez = false;
     try {
-      await _juntarConDrive(pedir: pedir);
+      await _conLimite(_juntarConDrive(pedir: pedir), pedir: pedir);
       // Lo que se acaba de juntar ya va incluido en lo que se sube.
       await Future<void>.delayed(const Duration(milliseconds: 100));
       _otraVez = false;
@@ -1015,9 +1029,10 @@ class NubeNotifier extends Notifier<EstadoNube> {
         );
       }
       final bytes = await _armarDatos(recuerdo.generacion);
-      final subido = await ref
-          .read(servicioDriveProvider)
-          .subir(bytes, pedir: pedir);
+      final subido = await _conLimite(
+        ref.read(servicioDriveProvider).subir(bytes, pedir: pedir),
+        pedir: pedir,
+      );
       final ahora = DateTime.now();
       final otraVez = _otraVez;
       await _Recuerdo.actualizar(
@@ -1025,6 +1040,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
           ultimaSubida: ahora,
           cambiosSinSubir: otraVez,
           versionDrive: subido?.version,
+          md5Drive: subido?.md5,
           forzarSubida: false,
         ),
       );
@@ -1039,6 +1055,13 @@ class NubeNotifier extends Notifier<EstadoNube> {
         sinPermiso: true,
         error: 'Toca "Guardar ahora" y dale Permitir.',
       );
+    } on TimeoutException {
+      state = state.copiar(
+        subiendo: false,
+        pendiente: true,
+        sinPermiso: false,
+        error: 'Google Drive no respondió. Se intenta otra vez solo.',
+      );
     } catch (error) {
       state = state.copiar(
         subiendo: false,
@@ -1048,6 +1071,11 @@ class NubeNotifier extends Notifier<EstadoNube> {
       );
     }
   }
+
+  /// Sin la ventana de permiso de por medio, ninguna subida puede quedarse
+  /// colgada: si Google no responde en 3 minutos se deja para la próxima.
+  Future<T> _conLimite<T>(Future<T> trabajo, {required bool pedir}) =>
+      pedir ? trabajo : trabajo.timeout(const Duration(minutes: 3));
 
   /// Además del archivo principal, guarda en el Drive cómo van quedando
   /// los datos de esta noche ("70zo-noche-2026-11-06.70zo"). Así se puede
@@ -1099,6 +1127,7 @@ class NubeNotifier extends Notifier<EstadoNube> {
         ultimaSubida: archivo.modificado,
         cambiosSinSubir: false,
         versionDrive: archivo.version,
+        md5Drive: archivo.md5,
         generacion: remoto.generacion,
         forzarSubida: false,
       ),
