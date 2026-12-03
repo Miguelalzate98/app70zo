@@ -754,8 +754,7 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
               'Cada cambio se guarda solo en tu Drive unos segundos después. '
               'Si usas 70zo en otro dispositivo con esta misma cuenta (por '
               'ejemplo, un iPad), los datos se juntan solos y no se pierde '
-              'nada. Además se guarda una copia completa dos veces al día y '
-              'una de cada noche (las últimas $nochesGuardadasEnDrive).',
+              'nada. Además se guarda una copia completa dos veces al día.',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),
@@ -789,7 +788,7 @@ class _HojaDriveState extends ConsumerState<_HojaDrive> {
                       router.go('/mas/respaldo');
                     },
               icon: const Icon(Icons.history_rounded),
-              label: const Text('Volver a una noche anterior'),
+              label: const Text('Ver copias de seguridad'),
             ),
           ],
         ),
@@ -808,16 +807,12 @@ class _FilaAdministrar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(configuracionProvider).value;
-    final metodos = ref.watch(metodosPagoProvider).value;
     final proveedores = ref.watch(proveedoresProvider).value;
 
-    final activosMetodos = metodos?.where((m) => m.activo).length;
     final textoAjustes = config == null
         ? 'Cargando...'
         : 'La noche empieza ${etiquetaHora(config.horaCorteJornada)}';
-    final ayudaAjustes = activosMetodos == null
-        ? 'Discoteca y formas de pago'
-        : '$activosMetodos formas de pago';
+    const ayudaAjustes = 'Discoteca, horario y apariencia';
 
     final activosProveedores = proveedores?.where((p) => p.activo).length;
     final textoProveedores = activosProveedores == null
