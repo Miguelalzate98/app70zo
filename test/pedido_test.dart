@@ -121,4 +121,25 @@ void main() {
     expect(formatoPromedio(2.5), '2,5');
     expect(formatoPromedio(2.46), '2,5');
   });
+
+  group('textoAlcance', () {
+    test('sin ventas no se calcula', () {
+      expect(textoAlcance(stock: 10, promedioSemanal: 0), isNull);
+    });
+    test('14 unidades vendiendo 7 por semana alcanzan ~14 días', () {
+      expect(
+        textoAlcance(stock: 14, promedioSemanal: 7),
+        'alcanza para ~14 días',
+      );
+    });
+    test('agotado', () {
+      expect(textoAlcance(stock: 0, promedioSemanal: 7), 'ya no queda');
+    });
+    test('menos de un día', () {
+      expect(
+        textoAlcance(stock: 1, promedioSemanal: 70),
+        'no alcanza ni para 1 día',
+      );
+    });
+  });
 }
