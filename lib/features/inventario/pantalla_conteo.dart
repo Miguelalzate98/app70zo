@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/database/database.dart';
 import '../../core/providers.dart';
+import '../../core/theme/tema.dart';
 import '../../core/widgets/adaptable.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
@@ -16,6 +17,10 @@ import 'inventario_providers.dart';
 import 'productos_repository.dart';
 import 'tipo_movimiento.dart';
 import 'widgets_inventario.dart';
+
+/// Ámbar de lo que sobra (más oscuro en el modo claro para que se lea).
+Color get _colorSobra =>
+    Colores70zo.claro ? const Color(0xFFB45309) : const Color(0xFFFFB74D);
 
 /// Lo que dejó un conteo anterior: cuándo, cuántos productos cambiaron y
 /// cuánta plata (a precio de costo) faltó o sobró.
@@ -311,7 +316,8 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
                         child: Text(
                           escritos == 0
                               ? 'Escribe las cantidades'
-                              : 'Guardar conteo ($escritos productos)',
+                              : 'Guardar conteo ($escritos '
+                                  '${escritos == 1 ? 'producto' : 'productos'})',
                         ),
                       ),
                     ),
@@ -377,7 +383,7 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
           : 'Sobran $diferencia (en la app hay ${item.stock}) · '
               '${formatoPesos(valor)}';
       estadoColor =
-          diferencia < 0 ? tema.colorScheme.error : const Color(0xFFFFB74D);
+          diferencia < 0 ? tema.colorScheme.error : _colorSobra;
     }
 
     void alCambiar(String _) => setState(() {});
@@ -492,7 +498,7 @@ class _BarraDiferencias extends StatelessWidget {
             'SOBRA',
             formatoPesos(valorSobra),
             '$sobran ${sobran == 1 ? 'unidad' : 'unidades'}',
-            const Color(0xFFFFB74D),
+            _colorSobra,
           ),
         ],
       ),
