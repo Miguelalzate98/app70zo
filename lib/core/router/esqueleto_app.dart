@@ -408,7 +408,7 @@ class _Marca extends ConsumerWidget {
                 style: GoogleFonts.montserrat(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Colores70zo.acento,
+                  color: Colores70zo.acentoTexto,
                   height: 1.15,
                 ),
               ),
@@ -483,7 +483,7 @@ class _ItemMenu extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colores70zo.acento,
+                      color: Colores70zo.acentoTexto,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
