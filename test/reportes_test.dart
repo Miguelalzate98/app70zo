@@ -64,7 +64,7 @@ void main() {
     });
   });
 
-  test('construirReporte agrupa ventas, recaudo, compras y pérdidas', () {
+  test('construirReporte agrupa ventas, compras y pérdidas', () {
     final periodo = (desde: DateTime(2026, 10, 19), hasta: DateTime(2026, 10, 25));
     final reporte = construirReporte(
       periodo: periodo,
@@ -106,11 +106,6 @@ void main() {
           costoUnitario: 1000,
         ),
       ],
-      recaudos: const [
-        RecaudoCrudo('Efectivo', 900000),
-        RecaudoCrudo('Tarjeta', 1500000),
-        RecaudoCrudo('Efectivo', 550000),
-      ],
       compras: const [
         CompraCruda(proveedor: 'Licorera', esDevolucion: false, total: 800000),
         CompraCruda(proveedor: 'Licorera', esDevolucion: false, total: 200000),
@@ -131,22 +126,16 @@ void main() {
     // Noches en orden cronológico.
     expect(reporte.noches.first.jornada, DateTime(2026, 10, 23));
     expect(reporte.resumen.ventas, 3000000);
-    expect(reporte.resumen.faltanteTotal, 50000);
 
     // Productos: la cerveza se suma; el agua sin ventas no aparece.
     expect(reporte.productos.length, 2);
     expect(reporte.productos.first.nombre, 'Cerveza');
     expect(reporte.productos.first.unidades, 70);
     expect(reporte.productos.first.ventas, 700000);
-    expect(reporte.productos.first.ganancia, 420000);
 
-    // Categorías ordenadas por ventas.
-    expect(reporte.categorias.first.nombre, 'Aguardiente');
-    expect(reporte.categorias.first.ventas, 1200000);
-
-    // Recaudo agrupado por método, de mayor a menor.
-    expect(reporte.metodos.keys.first, 'Tarjeta');
-    expect(reporte.metodos['Efectivo'], 1450000);
+    // Categorías ordenadas por unidades.
+    expect(reporte.categorias.first.nombre, 'Cerveza');
+    expect(reporte.categorias.first.unidades, 70);
 
     // Compras netas por proveedor.
     expect(reporte.proveedores.first.nombre, 'Licorera');
@@ -174,12 +163,10 @@ void main() {
       periodo: (desde: DateTime(2026, 1, 1), hasta: DateTime(2026, 1, 7)),
       cierres: const [],
       lineas: const [],
-      recaudos: const [],
       compras: const [],
       salidas: const [],
       ajustes: const [],
     );
     expect(reporte.vacio, isTrue);
-    expect(reporte.margen, isNull);
   });
 }
