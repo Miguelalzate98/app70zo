@@ -10,13 +10,11 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/estado_vacio.dart';
-import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
 import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'cierres_repository.dart';
-import 'widgets_cierre.dart';
 
 Color get _verde => Colores70zo.verde;
 Color get _rojo => Colores70zo.rojo;
@@ -28,7 +26,6 @@ class PantallaCierre extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
-    final esAdmin = ref.watch(esAdminProvider);
     final configuracion = ref.watch(configuracionProvider).value;
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final cierres = ref.watch(cierresProvider);
@@ -136,7 +133,7 @@ class PantallaCierre extends ConsumerWidget {
                       const _SinCierres()
                     else
                       for (final resumen in lista)
-                        _FilaCierre(resumen: resumen, esAdmin: esAdmin),
+                        _FilaCierre(resumen: resumen),
                   ],
                 );
               }
@@ -218,7 +215,7 @@ class PantallaCierre extends ConsumerWidget {
                             espacioVertical: 0,
                             children: [
                               for (final resumen in lista)
-                                _FilaCierre(resumen: resumen, esAdmin: esAdmin),
+                                _FilaCierre(resumen: resumen),
                             ],
                           ),
                       ],
@@ -243,12 +240,12 @@ class _SinCierres extends StatelessWidget {
     return const EstadoVacio(
       icono: Icons.nightlife_outlined,
       titulo: 'Todavía no hay cierres',
-      texto: 'Cada noche cerrada queda aquí, con lo vendido y el cuadre de '
-          'caja.',
+      texto: 'Cada noche cerrada queda aquí, con lo que se vendió de cada '
+          'producto.',
       pasos: [
         'Al terminar la noche toca "Cerrar la noche".',
         'Anota cuánto se vendió de cada producto.',
-        'La app descuenta el inventario y cuadra la caja sola.',
+        'La app descuenta lo vendido del inventario sola.',
       ],
     );
   }
@@ -570,10 +567,9 @@ class _Cifra extends StatelessWidget {
 }
 
 class _FilaCierre extends StatelessWidget {
-  const _FilaCierre({required this.resumen, required this.esAdmin});
+  const _FilaCierre({required this.resumen});
 
   final CierreResumen resumen;
-  final bool esAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -631,12 +627,6 @@ class _FilaCierre extends StatelessWidget {
                           color: tema.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      if (esAdmin &&
-                          !cierre.anulado &&
-                          cierre.recaudado > 0) ...[
-                        const SizedBox(height: 4),
-                        InsigniaCaja(diferencia: cierre.diferencia),
-                      ],
                     ],
                   ),
                 ),
