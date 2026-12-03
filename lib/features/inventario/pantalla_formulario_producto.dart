@@ -527,6 +527,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
       costo: _costoUnidad,
       precio: _precioVenta,
       porCaja: _cajaReal,
+      foto: _foto,
     );
 
     // ---- Paso 1: qué producto es --------------------------------------
@@ -1199,8 +1200,10 @@ class _Vista extends StatelessWidget {
     required this.costo,
     required this.precio,
     required this.porCaja,
+    this.foto,
   });
 
+  final Uint8List? foto;
   final String nombre;
   final String presentacion;
   final String? categoria;
@@ -1243,14 +1246,23 @@ class _Vista extends StatelessWidget {
               color: color.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(18),
             ),
+            clipBehavior: Clip.antiAlias,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
-              child: Icon(
-                _iconoDe(categoria ?? ''),
-                key: ValueKey(categoria),
-                color: color,
-                size: 32,
-              ),
+              child: foto != null
+                  ? Image.memory(
+                      foto!,
+                      key: ValueKey(foto),
+                      fit: BoxFit.cover,
+                      width: 60,
+                      height: 60,
+                    )
+                  : Icon(
+                      _iconoDe(categoria ?? ''),
+                      key: ValueKey(categoria),
+                      color: color,
+                      size: 32,
+                    ),
             ),
           ),
           const SizedBox(width: 16),
