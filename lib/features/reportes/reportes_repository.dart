@@ -53,12 +53,6 @@ class ReportesRepository {
         ),
     ];
 
-    final recaudos = idsCierres.isEmpty
-        ? <RecaudoCierre>[]
-        : await (_db.select(_db.recaudosCierre)
-      ..where((t) => t.cierreId.isIn(idsCierres)))
-        .get();
-
     // Compras y devoluciones vigentes.
     final compras = _db.compras;
     final proveedores = _db.proveedores;
@@ -115,9 +109,6 @@ class ReportesRepository {
       periodo: periodo,
       cierres: cierres,
       lineas: lineasVendidas,
-      recaudos: [
-        for (final r in recaudos) RecaudoCrudo(r.nombreMetodo, r.valor),
-      ],
       compras: [
         for (final fila in filasCompras)
           CompraCruda(
