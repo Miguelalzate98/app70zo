@@ -1050,7 +1050,8 @@ class _FilaPedido extends StatelessWidget {
                       Text(
                         'Hay ${item.stock} · se usan '
                             '${formatoPromedio(pedido.sugerencia.promedioSemanal)}'
-                            '/sem',
+                            '/sem'
+                            '${_alcance(item.stock, pedido.sugerencia.promedioSemanal)}',
                         style: tema.textTheme.bodySmall?.copyWith(
                           color: tema.colorScheme.onSurfaceVariant,
                         ),
@@ -1328,4 +1329,10 @@ class _MasVendidos extends StatelessWidget {
       ),
     );
   }
+}
+
+/// " · alcanza para ~N días" (vacío si no hay ventas para calcularlo).
+String _alcance(int stock, double promedioSemanal) {
+  final texto = textoAlcance(stock: stock, promedioSemanal: promedioSemanal);
+  return texto == null ? '' : ' · $texto';
 }
