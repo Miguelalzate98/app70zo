@@ -79,7 +79,9 @@ ThemeData construirTema() {
     seedColor: Colores70zo.acento,
     brightness: claro ? Brightness.light : Brightness.dark,
   ).copyWith(
-    primary: Colores70zo.acento,
+    // En el modo claro, un ámbar un poco más oscuro para que los títulos y
+    // textos en ámbar se lean sobre blanco.
+    primary: claro ? const Color(0xFFD97706) : Colores70zo.acento,
     onPrimary: Colors.black,
     secondary: Colores70zo.morado,
     onSecondary: Colors.white,
