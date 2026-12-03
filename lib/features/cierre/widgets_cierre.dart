@@ -1,16 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'calculos_cierre.dart';
-
-Color colorCaja(BuildContext context, EstadoCaja estado) {
-  final esquema = Theme.of(context).colorScheme;
-  return switch (estado) {
-    EstadoCaja.cuadra => const Color(0xFF4ADE80),
-    EstadoCaja.faltante => esquema.error,
-    EstadoCaja.sobrante => const Color(0xFFFFB020),
-  };
-}
-
 /// Fila "etiqueta ........ valor" para resúmenes.
 class FilaValor extends StatelessWidget {
   const FilaValor(
