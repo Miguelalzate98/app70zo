@@ -215,18 +215,10 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
         final agotados = contar(
               (i) => !i.sinConteoInicial && i.estado == EstadoStock.agotado,
         );
-        // Plata en bodega (a costo), lo que entraría si se vende todo y la
-        // ganancia que eso deja. La ganancia solo cuenta los productos que
-        // tienen precio de venta.
+        // Unidades que hay y lo que costaron (plata en bodega).
         final conStock = activos.where((i) => i.stock > 0).toList();
         final valor = conStock.fold<int>(0, (s, i) => s + i.valorCosto);
-        final venta = conStock.fold<int>(0, (s, i) => s + i.valorVenta);
-        final conPrecio = conStock.where((i) => i.producto.precioVenta > 0);
-        final ganancia = conPrecio.fold<int>(
-          0,
-          (s, i) => s + i.valorVenta - i.valorCosto,
-        );
-        final sinPrecio = conStock.length - conPrecio.length;
+        final unidades = conStock.fold<int>(0, (s, i) => s + i.stock);
 
         // Categorías que tienen productos visibles, en su orden.
         final categorias = <String, String>{};
@@ -253,30 +245,21 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                               ? 'De 1 producto'
                               : 'De ${activos.length} productos',
                     ),
-                    if (esAdmin) ...[
+                    _TarjetaResumen(
+                      titulo: 'Unidades en bodega',
+                      valor: separarMiles(unidades),
+                      icono: Icons.inventory_2_outlined,
+                      detalle: conStock.length == 1
+                          ? 'En 1 producto'
+                          : 'En ${conStock.length} productos',
+                    ),
+                    if (esAdmin)
                       _TarjetaResumen(
                         titulo: 'Plata en bodega',
                         valor: formatoPesos(valor),
                         icono: Icons.savings_outlined,
                         detalle: 'Lo que te costó lo que tienes',
                       ),
-                      _TarjetaResumen(
-                        titulo: 'Si vendes todo',
-                        valor: formatoPesos(venta),
-                        icono: Icons.point_of_sale_outlined,
-                        detalle: sinPrecio == 0
-                            ? 'A tu precio de venta'
-                            : sinPrecio == 1
-                                ? '1 producto sin precio de venta'
-                                : '$sinPrecio productos sin precio de venta',
-                      ),
-                      _TarjetaResumen(
-                        titulo: 'Ganancia esperada',
-                        valor: formatoPesos(ganancia),
-                        icono: Icons.trending_up_rounded,
-                        detalle: 'Venta menos costo',
-                      ),
-                    ],
                   ];
                   // Celular: una sola fila que se desliza de lado, para que
                   // la lista de productos se vea sin bajar tanto.
@@ -297,8 +280,8 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                       ),
                     );
                   }
-                  // Una fila en pantallas anchas; de a dos en la tableta.
-                  final porFila = medidas.maxWidth >= 760 ? 4 : 2;
+                  // Todas en una fila (son 2 o 3 tarjetas).
+                  final porFila = tarjetas.length;
                   return Column(
                     children: [
                       for (var i = 0; i < tarjetas.length; i += porFila) ...[
@@ -1034,6 +1017,12 @@ class _HojaProductoState extends ConsumerState<_HojaProducto> {
                 ),
               ),
             ],
+            const SizedBox(height: 4),
+            TextButton.icon(
+              onPressed: () => _ir('/inventario/producto/${producto.id}'),
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('Ver historial'),
+            ),
           ],
         ),
       ),
