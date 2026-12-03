@@ -772,7 +772,7 @@ Future<void> mostrarAccionesRapidas(
   required bool nocheCerrada,
 }) {
   final acciones = [
-    if (esAdmin) ...const [
+    if (esAdmin) ...[
       _Accion(
         Icons.add_shopping_cart,
         'Compra',
@@ -800,7 +800,7 @@ Future<void> mostrarAccionesRapidas(
   // Otras cosas que se registran (las consultas están en Más, en
   // Productos y en el menú lateral).
   final consultas = [
-    const _Accion(
+    _Accion(
       Icons.outbox_outlined,
       'Cortesía o pérdida',
       '',
@@ -808,7 +808,7 @@ Future<void> mostrarAccionesRapidas(
       Colores70zo.naranja,
     ),
     if (esAdmin)
-      const _Accion(
+      _Accion(
         Icons.fact_check_outlined,
         'Contar inventario',
         '',
