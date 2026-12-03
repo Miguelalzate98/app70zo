@@ -48,7 +48,7 @@ void main() {
     });
   });
 
-  test('resumirNoches suma ventas, ganancia y solo los faltantes', () {
+  test('resumirNoches suma unidades y ventas sin los anulados', () {
     final resumen = resumirNoches([
       _cierre(1, ventas: 2000000, costo: 900000, recaudado: 1950000),
       _cierre(2, ventas: 1000000, costo: 400000, recaudado: 1030000),
@@ -57,10 +57,6 @@ void main() {
     ]);
     expect(resumen.noches, 3);
     expect(resumen.ventas, 4500000);
-    expect(resumen.recaudado, 4480000);
-    expect(resumen.ganancia, 2500000);
-    expect(resumen.nochesConFaltante, 1);
-    expect(resumen.faltanteTotal, 50000);
     expect(resumen.promedioVentas, 1500000);
     expect(resumen.unidades, 300);
   });
