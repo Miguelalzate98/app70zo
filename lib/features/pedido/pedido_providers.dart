@@ -148,3 +148,26 @@ Provider.autoDispose<AsyncValue<List<ItemPedido>>>((ref) {
     ),
   );
 });
+
+/// Cuántas unidades de cada producto se venden por semana (promedio de las
+/// últimas 4 semanas). null mientras carga.
+final consumoSemanalProvider =
+    Provider.autoDispose<Map<String, double>?>((ref) {
+  final configuracion = ref.watch(configuracionProvider).value;
+  final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
+  if (configuracion == null) return null;
+  final jornada =
+      fechaDeJornada(ahora, horaCorte: configuracion.horaCorteJornada);
+  final datos =
+      ref.watch(datosPedidoProvider((hasta: jornada, semanas: 4))).value;
+  if (datos == null) return null;
+  final semanas = semanasConDatos(
+    desde: datos.desde,
+    hasta: datos.hasta,
+    primerDato: datos.primerDato,
+  );
+  return {
+    for (final entrada in datos.consumos.entries)
+      entrada.key: entrada.value.total / semanas,
+  };
+});
