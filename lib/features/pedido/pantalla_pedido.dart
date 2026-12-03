@@ -738,7 +738,7 @@ class _SinPedido extends StatelessWidget {
               color: Colores70zo.verde.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.inventory_rounded,
               size: 40,
               color: Colores70zo.verde,
