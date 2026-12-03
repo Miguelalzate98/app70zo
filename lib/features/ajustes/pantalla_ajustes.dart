@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/database/database.dart';
 import '../../core/logo_app.dart';
 import '../../core/theme/modo_claro.dart';
 import '../../core/widgets/logo.dart';
@@ -14,7 +13,6 @@ import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
 import '../avisos/servicio_avisos.dart';
 import 'ajustes_providers.dart';
-import 'metas.dart';
 
 class PantallaAjustes extends ConsumerWidget {
   const PantallaAjustes({super.key});
@@ -22,7 +20,6 @@ class PantallaAjustes extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final configuracion = ref.watch(configuracionProvider);
-    final metodos = ref.watch(metodosPagoProvider);
 
     final tema = Theme.of(context);
 
@@ -138,144 +135,27 @@ class PantallaAjustes extends ConsumerWidget {
       ],
     );
 
-    final metas = _Tarjeta(
-      icono: Icons.flag_rounded,
-      titulo: 'Metas de venta',
-      ayuda: 'En Inicio verás cuánto llevas de cada una. Déjalas vacías si '
-          'no las quieres usar.',
-      children: const [CamposMetas()],
-    );
-
-    final pagos = _Tarjeta(
-      icono: Icons.payments_rounded,
-      titulo: 'Formas de pago',
-      ayuda: 'Al cerrar la noche anotas cuánto entró por cada una. Toca una '
-          'para cambiarle el nombre.',
-      children: [
-        metodos.when(
-          loading: () => const _Cargando(),
-          error: (error, _) => _ErrorCarga('$error'),
-          data: (lista) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final metodo in lista)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Material(
-                    color: tema.colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => _renombrarMetodo(context, ref, metodo),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: _colorMetodo(metodo.nombre)
-                                    .withValues(
-                                  alpha: metodo.activo ? 0.18 : 0.06,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                _iconoMetodo(metodo.nombre),
-                                color: metodo.activo
-                                    ? _colorMetodo(metodo.nombre)
-                                    : tema.disabledColor,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    metodo.nombre,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: metodo.activo
-                                          ? null
-                                          : tema.disabledColor,
-                                    ),
-                                  ),
-                                  Text(
-                                    metodo.activo
-                                        ? 'Se usa al cerrar la noche'
-                                        : 'Desactivado',
-                                    style: tema.textTheme.bodySmall?.copyWith(
-                                      color: tema.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch(
-                              value: metodo.activo,
-                              onChanged: (activo) => ejecutarConAviso(
-                                context,
-                                () => ref
-                                    .read(metodosPagoRepositoryProvider)
-                                    .cambiarActivo(metodo, activo),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 4),
-              OutlinedButton.icon(
-                onPressed: () => _agregarMetodo(context, ref),
-                icon: const Icon(Icons.add),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Agregar forma de pago'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: LayoutBuilder(
         builder: (context, limites) {
-          // Computador: la discoteca y el horario a la izquierda; las formas
-          // de pago a la derecha.
+          // Computador: la discoteca a la izquierda; el horario y la
+          // apariencia a la derecha.
           if (limites.maxWidth >= 900) {
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        identidad,
-                        const SizedBox(height: 16),
-                        horario,
-                        const SizedBox(height: 16),
-                        apariencia,
-                      ],
-                    ),
-                  ),
+                  Expanded(child: identidad),
                   const SizedBox(width: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        pagos,
+                        horario,
                         const SizedBox(height: 16),
-                        metas,
+                        apariencia,
                       ],
                     ),
                   ),
@@ -295,10 +175,6 @@ class PantallaAjustes extends ConsumerWidget {
                   horario,
                   const SizedBox(height: 16),
                   apariencia,
-                  const SizedBox(height: 16),
-                  pagos,
-                  const SizedBox(height: 16),
-                  metas,
                 ],
               ),
             ),
@@ -306,36 +182,6 @@ class PantallaAjustes extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  static IconData _iconoMetodo(String nombre) {
-    final n = nombre.toLowerCase();
-    if (n.contains('efectivo')) return Icons.payments_outlined;
-    if (n.contains('tarjeta') || n.contains('dat')) {
-      return Icons.credit_card_rounded;
-    }
-    if (n.contains('nequi') || n.contains('davi') || n.contains('plata')) {
-      return Icons.phone_iphone_rounded;
-    }
-    if (n.contains('transfer') || n.contains('banc')) {
-      return Icons.account_balance_rounded;
-    }
-    return Icons.account_balance_wallet_outlined;
-  }
-
-  static Color _colorMetodo(String nombre) {
-    final n = nombre.toLowerCase();
-    if (n.contains('efectivo')) return const Color(0xFF4ADE80);
-    if (n.contains('tarjeta') || n.contains('dat')) {
-      return const Color(0xFF60A5FA);
-    }
-    if (n.contains('nequi') || n.contains('davi') || n.contains('plata')) {
-      return const Color(0xFFE879F9);
-    }
-    if (n.contains('transfer') || n.contains('banc')) {
-      return const Color(0xFFFF8A4C);
-    }
-    return const Color(0xFFFFB020);
   }
 
   Future<void> _editarNombre(
@@ -388,41 +234,6 @@ class PantallaAjustes extends ConsumerWidget {
       context,
           () => ref.read(configuracionRepositoryProvider).cambiarHoraCorte(hora),
       mensajeExito: 'Hora actualizada',
-    );
-  }
-
-  Future<void> _agregarMetodo(BuildContext context, WidgetRef ref) async {
-    final nombre = await pedirTexto(
-      context,
-      titulo: 'Nueva forma de pago',
-      etiqueta: 'Nombre (por ejemplo, Daviplata)',
-      largoMaximo: 30,
-    );
-    if (nombre == null || !context.mounted) return;
-    await ejecutarConAviso(
-      context,
-          () => ref.read(metodosPagoRepositoryProvider).crear(nombre),
-      mensajeExito: 'Forma de pago agregada',
-    );
-  }
-
-  Future<void> _renombrarMetodo(
-      BuildContext context,
-      WidgetRef ref,
-      MetodoPago metodo,
-      ) async {
-    final nombre = await pedirTexto(
-      context,
-      titulo: 'Cambiar nombre',
-      inicial: metodo.nombre,
-      etiqueta: 'Nombre',
-      largoMaximo: 30,
-    );
-    if (nombre == null || !context.mounted) return;
-    await ejecutarConAviso(
-      context,
-          () => ref.read(metodosPagoRepositoryProvider).renombrar(metodo, nombre),
-      mensajeExito: 'Forma de pago actualizada',
     );
   }
 }
