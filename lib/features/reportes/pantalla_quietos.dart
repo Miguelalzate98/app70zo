@@ -380,9 +380,9 @@ class _Ideas extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.lightbulb_outline_rounded,
-                color: Colores70zo.acento,
+                color: Colores70zo.acentoTexto,
                 size: 20,
               ),
               const SizedBox(width: 8),
