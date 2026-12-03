@@ -6,7 +6,6 @@ import '../../core/errores.dart';
 import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
-import '../../core/utils/jornada.dart';
 import '../../core/widgets/adaptable.dart';
 import '../cuenta/cuenta_providers.dart';
 import '../cuenta/servicio_drive.dart';
@@ -14,8 +13,9 @@ import 'formato_respaldo.dart';
 import 'respaldo_providers.dart';
 import 'servicio_respaldo.dart';
 
-/// Copias de seguridad: en Google Drive (automáticas dos veces al día y
-/// manuales), por noche y en este dispositivo. Solo administrador.
+/// Copias de seguridad: automáticas en Google Drive (o en este dispositivo
+/// si no se ha entrado con Google), con un botón para restaurar. Solo
+/// administrador.
 class PantallaRespaldo extends ConsumerStatefulWidget {
   const PantallaRespaldo({super.key});
 
@@ -27,38 +27,6 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
   bool _trabajando = false;
 
   ServicioRespaldo get _servicio => ref.read(servicioRespaldoProvider);
-
-  /// Guarda ya una copia completa: en el Google Drive de la cuenta y,
-  /// además, en este dispositivo (por si no hay internet).
-  Future<void> _guardarCopia() async {
-    setState(() => _trabajando = true);
-    final mensajero = ScaffoldMessenger.of(context);
-    String texto;
-    try {
-      await _servicio.crear(automatico: false);
-      ref.invalidate(respaldosLocalesProvider);
-      final cuenta = ref.read(cuentaProvider).value;
-      if (cuenta == null) {
-        texto = 'Copia guardada en este dispositivo. Entra con Google para '
-            'guardarla también en tu Drive.';
-      } else {
-        try {
-          await ref.read(nubeProvider.notifier).guardarCopiaManual();
-          texto = 'Copia guardada en el Google Drive de ${cuenta.correo}.';
-        } on SinPermisoDrive {
-          texto = 'Google pidió permiso. Toca otra vez y dale Permitir. '
-              '(La copia quedó en este dispositivo.)';
-        } catch (error) {
-          texto = 'No se pudo guardar en el Drive: $error La copia quedó en '
-              'este dispositivo.';
-        }
-      }
-    } catch (error) {
-      texto = 'No se pudo crear la copia: $error';
-    }
-    if (mounted) setState(() => _trabajando = false);
-    mensajero.showSnackBar(SnackBar(content: Text(texto)));
-  }
 
   /// Trae del Drive una copia de seguridad y la restaura.
   Future<void> _restaurarDrive(RespaldoEnDrive copia) async {
@@ -173,15 +141,6 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
     await _restaurar(bytes, mensajero);
   }
 
-  /// Trae del Drive la copia de una noche y la restaura (con la misma
-  /// pregunta y la misma copia de seguridad que cualquier respaldo).
-  Future<void> _restaurarNoche(CopiaNoche copia) async {
-    final bytes = await _bajarDelDrive(copia.id);
-    if (bytes == null || !mounted) return;
-    await _restaurar(bytes, ScaffoldMessenger.of(context));
-    ref.invalidate(copiasNochesProvider);
-  }
-
   Future<void> _restaurar(
     List<int> bytes,
     ScaffoldMessengerState mensajero,
@@ -293,98 +252,52 @@ class _PantallaRespaldoState extends ConsumerState<PantallaRespaldo> {
         secciones: [
           Seccion([
             _Explicacion(correo: cuenta?.correo),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _trabajando ? null : _guardarCopia,
-              icon: _trabajando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.cloud_upload_outlined),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  cuenta == null
-                      ? 'Guardar copia en este dispositivo'
-                      : 'Guardar copia en Google Drive',
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _trabajando ? null : _restaurarDesdeArchivo,
-              icon: const Icon(Icons.restore),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Restaurar desde un archivo'),
-              ),
-            ),
             const SizedBox(height: 24),
           ]),
           Seccion([
-            _CopiasSeguridadDrive(
-              habilitado: !_trabajando,
-              conCuenta: cuenta != null,
-              onRestaurar: _restaurarDrive,
-              onDescargar: _descargarDrive,
-              onBorrar: _borrarDrive,
-            ),
-            const SizedBox(height: 24),
-          ]),
-          // Lo que casi nunca se necesita, guardado en un solo lugar.
-          Seccion.ancha([
-            Theme(
-              data: tema.copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                leading: const Icon(Icons.tune_rounded),
-                title: const Text('Opciones avanzadas'),
-                subtitle: Text(
-                  'Copias de cada noche y copias guardadas en este equipo.',
-                  style: tema.textTheme.bodySmall?.copyWith(color: gris),
-                ),
-                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                childrenPadding: const EdgeInsets.only(bottom: 16),
-                children: [
-                  _CopiasDrive(
-                    habilitado: !_trabajando,
-                    onRestaurar: _restaurarNoche,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Guardadas en este equipo',
-                    style: tema.textTheme.titleMedium,
-                  ),
-                  Text(
-                    'Por si no hay internet. Cada día se guarda una automática '
-                    '(se conservan las últimas $respaldosAutomaticosGuardados) '
-                    'y las manuales (las últimas $respaldosManualesGuardados).',
-                    style: tema.textTheme.bodySmall?.copyWith(color: gris),
-                  ),
-                  const SizedBox(height: 8),
-                  locales.when(
-                    loading: () => const LinearProgressIndicator(),
-                    error: (error, _) => Text('No se pudieron leer: $error'),
-                    data: (lista) => lista.isEmpty
-                        ? const Text('Todavía no hay copias en este equipo.')
-                        : Column(
-                            children: [
-                              for (final archivo in lista)
-                                _FilaRespaldo(
-                                  archivo: archivo,
-                                  habilitado: !_trabajando,
-                                  onCompartir: () =>
-                                      _servicio.compartir(archivo),
-                                  onRestaurar: () => _restaurarLocal(archivo),
-                                  onBorrar: () => _borrar(archivo),
-                                ),
-                            ],
-                          ),
-                  ),
-                ],
+            if (cuenta != null)
+              _CopiasSeguridadDrive(
+                habilitado: !_trabajando,
+                conCuenta: true,
+                onRestaurar: _restaurarDrive,
+                onDescargar: _descargarDrive,
+                onBorrar: _borrarDrive,
+              )
+            else ...[
+              Text(
+                'Copias en este dispositivo',
+                style: tema.textTheme.titleMedium,
               ),
+              Text(
+                'Se guarda una sola, automática, cada día (se conservan las '
+                'últimas $respaldosAutomaticosGuardados).',
+                style: tema.textTheme.bodySmall?.copyWith(color: gris),
+              ),
+              const SizedBox(height: 8),
+              locales.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => Text('No se pudieron leer: $error'),
+                data: (lista) => lista.isEmpty
+                    ? const Text('Todavía no hay copias en este equipo.')
+                    : Column(
+                        children: [
+                          for (final archivo in lista)
+                            _FilaRespaldo(
+                              archivo: archivo,
+                              habilitado: !_trabajando,
+                              onCompartir: () => _servicio.compartir(archivo),
+                              onRestaurar: () => _restaurarLocal(archivo),
+                              onBorrar: () => _borrar(archivo),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            TextButton.icon(
+              onPressed: _trabajando ? null : _restaurarDesdeArchivo,
+              icon: const Icon(Icons.upload_file_rounded),
+              label: const Text('Restaurar desde un archivo guardado'),
             ),
           ]),
         ],
@@ -452,10 +365,6 @@ class _Explicacion extends StatelessWidget {
           'Una copia completa automática dos veces al día: una en la mañana '
           'y otra en la tarde o noche. Se hace mientras la app esté abierta '
           'en algún dispositivo con esta cuenta.',
-        ),
-        punto(
-          Icons.touch_app_outlined,
-          'Las copias que guardes tú con el botón de abajo.',
         ),
       ],
     );
@@ -686,100 +595,6 @@ class _FilaRespaldo extends StatelessWidget {
           PopupMenuItem(value: 'borrar', child: Text('Borrar')),
         ],
       ),
-    );
-  }
-}
-
-/// Copias de las últimas noches guardadas en Google Drive: sirven para
-/// volver a cómo estaba todo al final de una noche.
-class _CopiasDrive extends ConsumerWidget {
-  const _CopiasDrive({required this.habilitado, required this.onRestaurar});
-
-  final bool habilitado;
-  final void Function(CopiaNoche copia) onRestaurar;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final copias = ref.watch(copiasNochesProvider);
-    final gris = tema.colorScheme.onSurfaceVariant;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'En tu Google Drive, por noche',
-                style: tema.textTheme.titleMedium,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Actualizar',
-              onPressed: () => ref.invalidate(copiasNochesProvider),
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
-        ),
-        Text(
-          'Cómo quedó todo al final de cada noche. Se guardan las últimas '
-          '$nochesGuardadasEnDrive. Si algo se borró o se cambió por error, '
-          'vuelve a una noche anterior.',
-          style: tema.textTheme.bodySmall?.copyWith(color: gris),
-        ),
-        const SizedBox(height: 8),
-        copias.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (error, _) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.cloud_off_rounded),
-            title: Text(
-              error is SinPermisoDrive
-                  ? 'Google pide permiso para ver tus copias.'
-                  : 'No se pudieron ver las copias (¿hay internet?).',
-            ),
-            subtitle: const Text('Toca para intentar otra vez.'),
-            onTap: () async {
-              try {
-                await ref
-                    .read(servicioDriveProvider)
-                    .copiasDeNoches(pedir: true);
-              } catch (_) {}
-              ref.invalidate(copiasNochesProvider);
-            },
-          ),
-          data: (lista) => lista.isEmpty
-              ? Text(
-                  'Todavía no hay copias por noche. La primera se guarda sola '
-                  'con el próximo cambio que hagas.',
-                  style: TextStyle(color: gris),
-                )
-              : Column(
-                  children: [
-                    for (final copia in lista)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.nightlife_rounded),
-                        title: Text(nombreJornada(copia.noche)),
-                        subtitle: Text(
-                          [
-                            if (copia.modificado != null)
-                              'Guardada ${formatoFechaHora(copia.modificado!)}',
-                            if (copia.bytes != null)
-                              '${(copia.bytes! / 1024).ceil()} KB',
-                          ].join(' · '),
-                        ),
-                        trailing: TextButton(
-                          onPressed:
-                              habilitado ? () => onRestaurar(copia) : null,
-                          child: const Text('Volver'),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ],
     );
   }
 }
