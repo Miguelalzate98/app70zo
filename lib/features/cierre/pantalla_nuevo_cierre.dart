@@ -14,6 +14,7 @@ import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/campos.dart';
 import '../../core/widgets/guardado.dart';
 import '../../core/widgets/lector_codigo.dart';
+import '../../core/theme/tema.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
@@ -27,8 +28,8 @@ import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'widgets_cierre.dart';
 
-const _verde = Color(0xFF4ADE80);
-const _rojo = Color(0xFFFF5C5C);
+Color get _verde => Colores70zo.verde;
+Color get _rojo => Colores70zo.rojo;
 
 String _nombreProducto(ProductoConStock item) =>
     item.producto.presentacion.isEmpty
@@ -437,7 +438,8 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
           content: Text('Noche cerrada. Venta total: ${formatoPesos(venta)}'),
         ),
       );
-      if (mounted) context.go('/cierre/${cierre.id}');
+      // "recien": la pantalla del cierre ofrece mandar el resumen.
+      if (mounted) context.go('/cierre/${cierre.id}?recien=1');
     } on ErrorValidacion catch (error) {
       mensajero.showSnackBar(SnackBar(content: Text(error.mensaje)));
     } catch (error) {
@@ -514,7 +516,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
           children: [
             _EstadoHorario(ahora: ahora),
             const SizedBox(height: 32),
-            const Icon(Icons.check_circle_outline, size: 56, color: _verde),
+            Icon(Icons.check_circle_outline, size: 56, color: _verde),
             const SizedBox(height: 12),
             const Text(
               'No hay noches pendientes por cerrar.',
@@ -1023,7 +1025,7 @@ class _FilaVenta extends StatelessWidget {
                 if (elegido && !sinPrecio)
                   Text(
                     formatoPesos(vendidas * producto.precioVenta),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _verde,
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
