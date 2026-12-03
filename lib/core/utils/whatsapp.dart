@@ -14,10 +14,11 @@ String? numeroWhatsApp(String? telefono) {
   return digitos;
 }
 
-/// Abre WhatsApp con el chat de [numero] y el [texto] ya escrito.
+/// Abre WhatsApp con el chat de [numero] y el [texto] ya escrito. Sin
+/// número, WhatsApp deja elegir a quién mandarlo.
 /// Devuelve false si no se pudo abrir.
-Future<bool> abrirWhatsApp(String numero, String texto) async {
-  final enlace = Uri.https('wa.me', '/$numero', {'text': texto});
+Future<bool> abrirWhatsApp(String? numero, String texto) async {
+  final enlace = Uri.https('wa.me', '/${numero ?? ''}', {'text': texto});
   try {
     return await launchUrl(enlace, mode: LaunchMode.externalApplication);
   } on Object {
