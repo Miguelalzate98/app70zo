@@ -139,26 +139,26 @@ class PantallaAjustes extends ConsumerWidget {
       appBar: AppBar(title: const Text('Ajustes')),
       body: LayoutBuilder(
         builder: (context, limites) {
-          // Computador: la discoteca a la izquierda; el horario y la
-          // apariencia a la derecha.
+          // Computador: la discoteca y la apariencia a la izquierda; el
+          // horario a la derecha.
           if (limites.maxWidth >= 900) {
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: identidad),
-                  const SizedBox(width: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        horario,
+                        identidad,
                         const SizedBox(height: 16),
                         apariencia,
                       ],
                     ),
                   ),
+                  const SizedBox(width: 20),
+                  Expanded(child: horario),
                 ],
               ),
             );
