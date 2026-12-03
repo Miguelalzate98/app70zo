@@ -72,7 +72,7 @@ class _PantallaQuietosState extends ConsumerState<PantallaQuietos> {
               ),
               data: (r) {
                 if (r.sinCierres) {
-                  return const EstadoVacio(
+                  return EstadoVacio(
                     icono: Icons.hourglass_empty_rounded,
                     titulo: 'Todavía no hay noches cerradas',
                     texto: 'Cuando cierres noches, aquí verás qué productos '
