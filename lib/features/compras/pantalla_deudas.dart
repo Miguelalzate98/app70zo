@@ -56,7 +56,7 @@ class PantallaDeudas extends ConsumerWidget {
           final porPagar = lista.where((r) => r.debe > 0).toList()
             ..sort((a, b) => a.compra.fecha.compareTo(b.compra.fecha));
           if (porPagar.isEmpty) {
-            return const SingleChildScrollView(
+            return SingleChildScrollView(
               child: EstadoVacio(
                 icono: Icons.verified_rounded,
                 color: Colores70zo.verde,
