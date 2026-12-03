@@ -19,6 +19,7 @@ import '../../features/inicio/pantalla_inicio.dart';
 import '../../features/inventario/pantalla_categorias.dart';
 import '../../features/inventario/pantalla_conteo.dart';
 import '../../features/inventario/pantalla_formulario_producto.dart';
+import '../../features/inventario/pantalla_historial_producto.dart';
 import '../../features/inventario/pantalla_inventario.dart';
 import '../../features/mas/pantalla_mas.dart';
 import '../../features/pedido/pantalla_pedido.dart';
@@ -164,10 +165,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                       productoId: state.pathParameters['id'],
                     )),
                   ),
-                  // La ficha con historial ya no se usa: vuelve al inventario.
+                  // Historial de un producto: cada entrada y salida.
                   GoRoute(
                     path: 'producto/:id',
-                    redirect: (context, state) => '/inventario',
+                    builder: (context, state) => AtrasInteligente(
+                      child: PantallaHistorialProducto(
+                        productoId: state.pathParameters['id']!,
+                      ),
+                    ),
                   ),
                 ],
               ),
