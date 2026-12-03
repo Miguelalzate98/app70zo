@@ -335,7 +335,6 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
       final cierre = await ref.read(cierresRepositoryProvider).registrar(
         jornada: jornada,
         contados: contados,
-        recaudos: const {},
         nota: _nota.text,
       );
       HapticFeedback.mediumImpact();
