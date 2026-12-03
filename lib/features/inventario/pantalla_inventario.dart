@@ -8,7 +8,9 @@ import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
+import '../ajustes/ajustes_providers.dart';
 import 'calculos.dart';
+import 'exportar_productos.dart';
 import 'fotos_productos.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
@@ -75,6 +77,26 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
     !item.sinConteoInicial && item.estado == EstadoStock.agotado,
   };
 
+  Future<void> _exportarExcel(
+    List<ProductoConStock> productos,
+    bool esAdmin,
+  ) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final discoteca =
+        ref.read(configuracionProvider).value?.nombreDiscoteca ?? '70zo';
+    try {
+      await compartirExcelProductos(
+        productos,
+        discoteca: discoteca,
+        esAdmin: esAdmin,
+      );
+    } catch (error) {
+      mensajero.showSnackBar(
+        SnackBar(content: Text('No se pudo crear el Excel: $error')),
+      );
+    }
+  }
+
   void _abrirProducto(ProductoConStock item, bool esAdmin) {
     HapticFeedback.selectionClick();
     showModalBottomSheet<void>(
@@ -113,8 +135,18 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
           PopupMenuButton<String>(
             tooltip: 'Más opciones',
             icon: const Icon(Icons.more_vert),
-            onSelected: (ruta) => context.go(ruta),
+            onSelected: (ruta) => ruta == 'excel'
+                ? _exportarExcel(productos.value ?? const [], esAdmin)
+                : context.go(ruta),
             itemBuilder: (_) => [
+              if (productos.value?.isNotEmpty ?? false)
+                const PopupMenuItem(
+                  value: 'excel',
+                  child: ListTile(
+                    leading: Icon(Icons.table_chart_outlined),
+                    title: Text('Descargar en Excel'),
+                  ),
+                ),
               if (esAdmin)
                 const PopupMenuItem(
                   value: '/inventario/conteo',
