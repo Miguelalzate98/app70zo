@@ -106,9 +106,9 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
   }
 
   final categorias = libro['Categorías'];
-  categorias.appendRow([t('Categoría'), t('Unidades'), t('Venta')]);
+  categorias.appendRow([t('Categoría'), t('Unidades')]);
   for (final c in reporte.categorias) {
-    categorias.appendRow([t(c.nombre), n(c.unidades), n(c.ventas)]);
+    categorias.appendRow([t(c.nombre), n(c.unidades)]);
   }
 
   final compras = libro['Compras'];
@@ -129,14 +129,6 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
       n(p.neto),
       n(p.debe),
     ]);
-  }
-
-  if (reporte.metodos.isNotEmpty) {
-    final metodos = libro['Dinero recibido'];
-    metodos.appendRow([t('Medio de pago'), t('Valor')]);
-    for (final m in reporte.metodos.entries) {
-      metodos.appendRow([t(m.key), n(m.value)]);
-    }
   }
 
   if (libro.sheets.containsKey('Sheet1')) libro.delete('Sheet1');
@@ -283,12 +275,12 @@ Future<List<int>> pdfReporte(
           ),
         ],
         if (reporte.categorias.isNotEmpty) ...[
-          titulo('Ventas por categoría'),
+          titulo('Unidades por categoría'),
           tabla(
-            ['Categoría', 'Unidades', 'Venta'],
+            ['Categoría', 'Unidades'],
             [
               for (final c in reporte.categorias)
-                [c.nombre, '${c.unidades}', formatoPesos(c.ventas)],
+                [c.nombre, separarMiles(c.unidades)],
             ],
           ),
         ],
