@@ -10,11 +10,9 @@ import '../../core/theme/tema.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../inventario/inventario_providers.dart';
-import 'calculos_cierre.dart';
 import 'cierre_providers.dart';
 import 'cierres_repository.dart';
 import 'compartir_cierre.dart';
-import 'widgets_cierre.dart';
 
 Color get _verde => Colores70zo.verde;
 
@@ -261,7 +259,7 @@ class _Contenido extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
                     Icons.add_circle_outline,
-                    color: colorCaja(context, EstadoCaja.sobrante),
+                    color: Colores70zo.naranja,
                   ),
                   title: Text(nombreProductoCierre(l)),
                   trailing: Text(
