@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/database.dart';
 import 'core/providers.dart';
 import 'core/router/router.dart';
+import 'core/theme/modo_claro.dart';
 import 'core/theme/tema.dart';
 import 'core/utils/jornada.dart';
 import 'features/ajustes/ajustes_en_equipo.dart';
@@ -161,6 +162,9 @@ class _App70zoState extends ConsumerState<App70zo> {
     ref.listen<AsyncValue<Configuracion>>(configuracionProvider, (_, valor) {
       if (valor.hasValue) _alCambiarAjustes();
     });
+    // Modo claro u oscuro (Ajustes): el tema se arma con los colores de
+    // ese modo.
+    final claro = ref.watch(modoClaroProvider);
     final tema = construirTema();
 
     return MaterialApp.router(
@@ -168,7 +172,7 @@ class _App70zoState extends ConsumerState<App70zo> {
       debugShowCheckedModeBanner: false,
       theme: tema,
       darkTheme: tema,
-      themeMode: ThemeMode.dark,
+      themeMode: claro ? ThemeMode.light : ThemeMode.dark,
       locale: const Locale('es', 'CO'),
       supportedLocales: const [Locale('es', 'CO'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
