@@ -18,8 +18,8 @@ import 'cierre_providers.dart';
 import 'cierres_repository.dart';
 import 'widgets_cierre.dart';
 
-const _verde = Colores70zo.verde;
-const _rojo = Colores70zo.rojo;
+Color get _verde => Colores70zo.verde;
+Color get _rojo => Colores70zo.rojo;
 
 /// Pestaña "Cierre": horario, la noche en curso y los cierres anteriores.
 class PantallaCierre extends ConsumerWidget {
@@ -283,7 +283,7 @@ class _AvisoRepetida extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: _rojo),
+                Icon(Icons.warning_amber_rounded, color: _rojo),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
