@@ -1,15 +1,68 @@
+import 'package:drift/drift.dart' hide Column, Table;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/database/database.dart';
+import '../../core/providers.dart';
 import '../../core/widgets/adaptable.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/guardado.dart';
 import 'calculos.dart';
 import 'inventario_providers.dart';
 import 'productos_repository.dart';
+import 'tipo_movimiento.dart';
 import 'widgets_inventario.dart';
+
+/// Lo que dejó un conteo anterior: cuándo, cuántos productos cambiaron y
+/// cuánta plata (a precio de costo) faltó o sobró.
+class ResumenConteo {
+  const ResumenConteo({
+    required this.fecha,
+    required this.productos,
+    required this.unidades,
+    required this.valor,
+  });
+
+  final DateTime fecha;
+  final int productos;
+
+  /// Negativo: faltó. Positivo: sobró.
+  final int unidades;
+  final int valor;
+}
+
+/// Los últimos ajustes por conteo, del más nuevo al más viejo.
+final conteosAnterioresProvider = StreamProvider<List<ResumenConteo>>((ref) {
+  final db = ref.watch(baseDatosProvider);
+  final consulta = db.select(db.movimientos)
+    ..where(
+      (t) =>
+          t.tipo.equals(TipoMovimiento.ajuste.codigo) & t.eliminadoEn.isNull(),
+    )
+    ..orderBy([(t) => OrderingTerm.desc(t.fecha)])
+    ..limit(500);
+  return consulta.watch().map((filas) {
+    // Un conteo guarda todos sus ajustes con la misma hora.
+    final grupos = <DateTime, List<Movimiento>>{};
+    for (final m in filas) {
+      grupos.putIfAbsent(m.fecha, () => []).add(m);
+    }
+    return [
+      for (final e in grupos.entries)
+        ResumenConteo(
+          fecha: e.key,
+          productos: e.value.length,
+          unidades: e.value.fold(0, (s, m) => s + m.cantidad),
+          valor: e.value
+              .fold(0, (s, m) => s + m.cantidad * (m.costoUnitario ?? 0)),
+        ),
+    ];
+  });
+});
 
 /// Conteo físico: se escribe lo que hay realmente y la app registra las
 /// diferencias. La primera vez es el inventario inicial.
@@ -57,6 +110,33 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
     );
   }
 
+  /// Faltantes y sobrantes de lo que se lleva contado (sin contar los
+  /// productos que se cuentan por primera vez).
+  ({int faltan, int sobran, int valorFalta, int valorSobra}) _diferencias(
+    List<ProductoConStock> productos,
+  ) {
+    var faltan = 0, sobran = 0, valorFalta = 0, valorSobra = 0;
+    for (final item in productos) {
+      final contado = _contado(item);
+      if (contado == null || item.sinConteoInicial) continue;
+      final dif = contado - item.stock;
+      final costo = item.producto.costoUnitario;
+      if (dif < 0) {
+        faltan += -dif;
+        valorFalta += -dif * costo;
+      } else if (dif > 0) {
+        sobran += dif;
+        valorSobra += dif * costo;
+      }
+    }
+    return (
+      faltan: faltan,
+      sobran: sobran,
+      valorFalta: valorFalta,
+      valorSobra: valorSobra,
+    );
+  }
+
   bool _coincide(ProductoConStock item) {
     if (_soloSinConteo && !item.sinConteoInicial) return false;
     if (_busqueda.isEmpty) return true;
@@ -93,9 +173,18 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
       builder: (contexto) => AlertDialog(
         title: const Text('¿Guardar el conteo?'),
         content: Text(
-          'Contaste ${contados.length} productos. $conDiferencia cambian '
-          'el inventario de la app. Los demás quedan igual.\n\n'
-          'Queda registrado con tu nombre en la bitácora.',
+          [
+            'Contaste ${contados.length} productos. $conDiferencia cambian '
+                'el inventario de la app. Los demás quedan igual.',
+            if (_diferencias(productos).faltan > 0)
+              'Faltan ${_diferencias(productos).faltan} unidades: una '
+                  'pérdida de ${formatoPesos(_diferencias(productos).valorFalta)} '
+                  'a precio de costo.',
+            if (_diferencias(productos).sobran > 0)
+              'Sobran ${_diferencias(productos).sobran} unidades '
+                  '(${formatoPesos(_diferencias(productos).valorSobra)}).',
+            'Queda registrado con tu nombre en la bitácora.',
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
@@ -115,6 +204,8 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
     try {
       final cambios =
           await ref.read(inventarioRepositoryProvider).registrarConteo(contados);
+      HapticFeedback.mediumImpact();
+      if (mounted) celebrarGuardado(context);
       mensajero.showSnackBar(
         SnackBar(
           content: Text(
@@ -163,6 +254,8 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
           final visibles = activos.where(_coincide).toList();
           final escritos =
               activos.where((item) => _contado(item) != null).length;
+          final dif = _diferencias(activos);
+          final anteriores = ref.watch(conteosAnterioresProvider).value;
 
           return Column(
             children: [
@@ -189,12 +282,21 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
                   'contaste: no cambia.',
                 ),
               ),
+              if (anteriores != null && anteriores.isNotEmpty)
+                _UltimoConteo(conteos: anteriores),
               Expanded(
                 child: ListaPorSecciones(
                   padding: const EdgeInsets.only(bottom: 24),
                   secciones: [Seccion.rejilla(_filas(visibles))],
                 ),
               ),
+              if (dif.faltan > 0 || dif.sobran > 0)
+                _BarraDiferencias(
+                  faltan: dif.faltan,
+                  sobran: dif.sobran,
+                  valorFalta: dif.valorFalta,
+                  valorSobra: dif.valorSobra,
+                ),
               SafeArea(
                 top: false,
                 child: Padding(
@@ -268,8 +370,14 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
       estadoTexto = 'Cuadra ($contado)';
       estadoColor = const Color(0xFF4ADE80);
     } else {
-      estadoTexto = 'Total $contado · diferencia ${conSigno(diferencia!)}';
-      estadoColor = tema.colorScheme.error;
+      final valor = diferencia!.abs() * producto.costoUnitario;
+      estadoTexto = diferencia < 0
+          ? 'Faltan ${-diferencia} (en la app hay ${item.stock}) · '
+              'pérdida ${formatoPesos(valor)}'
+          : 'Sobran $diferencia (en la app hay ${item.stock}) · '
+              '${formatoPesos(valor)}';
+      estadoColor =
+          diferencia < 0 ? tema.colorScheme.error : const Color(0xFFFFB74D);
     }
 
     void alCambiar(String _) => setState(() {});
@@ -312,6 +420,121 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
           const SizedBox(height: 4),
           Text(estadoTexto, style: TextStyle(color: estadoColor)),
         ],
+      ),
+    );
+  }
+}
+
+/// Resumen en vivo: lo que falta y lo que sobra en lo que se lleva contado.
+class _BarraDiferencias extends StatelessWidget {
+  const _BarraDiferencias({
+    required this.faltan,
+    required this.sobran,
+    required this.valorFalta,
+    required this.valorSobra,
+  });
+
+  final int faltan;
+  final int sobran;
+  final int valorFalta;
+  final int valorSobra;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    Widget dato(String titulo, String valor, String detalle, Color color) =>
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: 0.5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: tema.textTheme.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    valor,
+                    style: tema.textTheme.titleLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Text(detalle, style: tema.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          dato(
+            'FALTA (PÉRDIDA)',
+            formatoPesos(valorFalta),
+            '$faltan ${faltan == 1 ? 'unidad' : 'unidades'} a precio de costo',
+            tema.colorScheme.error,
+          ),
+          const SizedBox(width: 10),
+          dato(
+            'SOBRA',
+            formatoPesos(valorSobra),
+            '$sobran ${sobran == 1 ? 'unidad' : 'unidades'}',
+            const Color(0xFFFFB74D),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// El último conteo y lo que faltó o sobró en él.
+class _UltimoConteo extends StatelessWidget {
+  const _UltimoConteo({required this.conteos});
+
+  final List<ResumenConteo> conteos;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final ultimo = conteos.first;
+    final perdidaTotal = conteos
+        .where((c) => c.valor < 0)
+        .fold<int>(0, (s, c) => s + c.valor);
+    final texto = ultimo.valor < 0
+        ? 'faltaron ${formatoPesos(-ultimo.valor)}'
+        : ultimo.valor > 0
+            ? 'sobraron ${formatoPesos(ultimo.valor)}'
+            : 'todo cuadró';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.history_rounded),
+          title: Text(
+            'Último conteo: ${formatoFechaHora(ultimo.fecha)}',
+          ),
+          subtitle: Text(
+            '${ultimo.productos} '
+            '${ultimo.productos == 1 ? 'producto cambió' : 'productos cambiaron'}'
+            ' y $texto.'
+            '${conteos.length > 1 && perdidaTotal < 0 ? ' En los últimos ${conteos.length} conteos la pérdida suma ${formatoPesos(-perdidaTotal)}.' : ''}',
+            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+          ),
+        ),
       ),
     );
   }
