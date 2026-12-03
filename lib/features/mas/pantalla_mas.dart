@@ -376,7 +376,7 @@ class _TarjetaReportes extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colores70zo.acento,
+                  color: Colores70zo.acentoTexto,
                   borderRadius: BorderRadius.circular(Radios70zo.pequeno),
                 ),
                 child: const Icon(
@@ -400,9 +400,9 @@ class _TarjetaReportes extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_rounded,
-                color: Colores70zo.acento,
+                color: Colores70zo.acentoTexto,
               ),
             ],
           ),
@@ -893,7 +893,7 @@ class _Mosaico extends StatelessWidget {
                       color: Colores70zo.acento.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(icono, color: Colores70zo.acento),
+                    child: Icon(icono, color: Colores70zo.acentoTexto),
                   ),
                   const Spacer(),
                   Icon(
@@ -909,7 +909,7 @@ class _Mosaico extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: tema.textTheme.bodySmall?.copyWith(
-                  color: Colores70zo.acento,
+                  color: Colores70zo.acentoTexto,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1039,7 +1039,7 @@ class _Version extends StatelessWidget {
                   style: GoogleFonts.montserrat(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Colores70zo.acento,
+                    color: Colores70zo.acentoTexto,
                   ),
                 ),
               ],
