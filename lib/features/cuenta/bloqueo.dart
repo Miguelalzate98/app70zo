@@ -296,18 +296,18 @@ class _PantallaBloqueoState extends ConsumerState<_PantallaBloqueo> {
                     const Spacer(flex: 3),
                     Material(
                       color: Colores70zo.acento.withValues(alpha: 0.12),
-                      shape: const CircleBorder(
-                        side: BorderSide(color: Colores70zo.acento, width: 2),
+                      shape: CircleBorder(
+                        side: BorderSide(color: Colores70zo.acentoTexto, width: 2),
                       ),
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: _intentar,
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(20),
                           child: Icon(
                             Icons.fingerprint_rounded,
                             size: 56,
-                            color: Colores70zo.acento,
+                            color: Colores70zo.acentoTexto,
                           ),
                         ),
                       ),
