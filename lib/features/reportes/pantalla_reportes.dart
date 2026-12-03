@@ -377,16 +377,6 @@ class _Contenido extends StatelessWidget {
             ],
           ),
         ),
-        if (r.ventas > 0 || reporte.totalCompras > 0) ...[
-          const SizedBox(height: 12),
-          _Aparecer(
-            orden: 2,
-            child: _VentasVsCompras(
-              ventas: r.ventas,
-              compras: reporte.totalCompras,
-            ),
-          ),
-        ],
       ]),
       if (reporte.noches.isNotEmpty)
         grupo([
@@ -415,8 +405,8 @@ class _Contenido extends StatelessWidget {
         ]),
       if (reporte.productos.isNotEmpty)
         grupo([
-          const _Titulo('Ventas por categoría', Icons.donut_large_rounded),
-          _Categorias(categorias: reporte.categorias, total: r.ventas),
+          const _Titulo('Unidades por categoría', Icons.donut_large_rounded),
+          _Categorias(categorias: reporte.categorias),
         ]),
       if (reporte.proveedores.isNotEmpty)
         grupo([
@@ -739,125 +729,6 @@ class _Mini extends StatelessWidget {
   }
 }
 
-/// Dos barras: lo vendido y lo comprado en el periodo.
-class _VentasVsCompras extends StatelessWidget {
-  const _VentasVsCompras({required this.ventas, required this.compras});
-
-  final int ventas;
-  final int compras;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final maximo = ventas > compras ? ventas : compras;
-    final diferencia = ventas - compras;
-
-    Widget barra(String etiqueta, int valor, Color color) {
-      final fraccion = maximo == 0 ? 0.0 : valor / maximo;
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 76,
-              child: Text(etiqueta, style: tema.textTheme.labelLarge),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, medidas) => Stack(
-                  children: [
-                    Container(
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: tema.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: fraccion),
-                      duration: const Duration(milliseconds: 800),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, f, _) => Container(
-                        height: 26,
-                        width: medidas.maxWidth * f,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 10),
-                          child: Text(
-                            formatoPesos(valor),
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: tema.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Ventas vs. compras',
-            style: tema.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          barra('Vendiste', ventas, _verde),
-          barra('Compraste', compras, _azul),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(
-                diferencia >= 0
-                    ? Icons.arrow_upward_rounded
-                    : Icons.arrow_downward_rounded,
-                size: 18,
-                color: diferencia >= 0 ? _verde : _naranja,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  diferencia >= 0
-                      ? 'Vendiste ${formatoPesos(diferencia)} más de lo que '
-                      'compraste.'
-                      : 'Compraste ${formatoPesos(-diferencia)} más de lo que '
-                      'vendiste (mercancía que queda en inventario).',
-                  style: tema.textTheme.bodySmall,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Barras con la venta de cada noche. Tocar una abre su cierre.
 class _GraficaNoches extends StatelessWidget {
   const _GraficaNoches({required this.reporte});
 
@@ -1141,15 +1012,16 @@ class _FilaProducto extends StatelessWidget {
 
 /// Barra apilada con el peso de cada categoría y la lista debajo.
 class _Categorias extends StatelessWidget {
-  const _Categorias({required this.categorias, required this.total});
+  _Categorias({required List<VentaCategoria> categorias})
+      : categorias = [...categorias]
+          ..sort((a, b) => b.unidades.compareTo(a.unidades));
 
   final List<VentaCategoria> categorias;
-  final int total;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final suma = categorias.fold<int>(0, (s, c) => s + c.ventas);
+    final suma = categorias.fold<int>(0, (s, c) => s + c.unidades);
     final base = suma == 0 ? 1 : suma;
 
     return Container(
@@ -1167,9 +1039,9 @@ class _Categorias extends StatelessWidget {
               child: Row(
                 children: [
                   for (var i = 0; i < categorias.length; i++)
-                    if (categorias[i].ventas > 0)
+                    if (categorias[i].unidades > 0)
                       Expanded(
-                        flex: _peso(categorias[i].ventas, base),
+                        flex: _peso(categorias[i].unidades, base),
                         child: Container(
                           color: _coloresCategoria[
                           i % _coloresCategoria.length],
@@ -1196,17 +1068,13 @@ class _Categorias extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(child: Text(categorias[i].nombre)),
                   Text(
-                    '${categorias[i].unidades} und · ',
-                    style: tema.textTheme.bodySmall,
-                  ),
-                  Text(
-                    formatoPesos(categorias[i].ventas),
+                    '${separarMiles(categorias[i].unidades)} und',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   SizedBox(
                     width: 48,
                     child: Text(
-                      formatoPorcentaje(categorias[i].ventas / base),
+                      formatoPorcentaje(categorias[i].unidades / base),
                       textAlign: TextAlign.end,
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: tema.colorScheme.onSurfaceVariant,
