@@ -8,13 +8,14 @@ import '../../core/widgets/campos.dart';
 import '../../core/widgets/dialogos.dart';
 import '../../core/widgets/guardado.dart';
 import '../../core/widgets/adaptable.dart';
+import '../../core/theme/tema.dart';
 import '../inventario/calculos.dart';
 import 'compras_providers.dart';
 import 'compras_repository.dart';
 
-const _verde = Color(0xFF4ADE80);
-const _naranja = Color(0xFFFF8A4C);
-const _azul = Color(0xFF60A5FA);
+Color get _verde => Colores70zo.verde;
+Color get _naranja => Colores70zo.naranja;
+Color get _azul => Colores70zo.azul;
 
 class PantallaDetalleCompra extends ConsumerWidget {
   const PantallaDetalleCompra({super.key, required this.compraId});
@@ -630,7 +631,7 @@ class _FilaPago extends StatelessWidget {
                 Container(
                   width: 14,
                   height: 14,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: _verde,
                     shape: BoxShape.circle,
                   ),
@@ -678,7 +679,7 @@ class _FilaPago extends StatelessWidget {
                   ),
                   Text(
                     formatoPesos(p.valor),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w900,
                       color: _verde,
                     ),
@@ -758,7 +759,7 @@ class _HojaAbonoState extends State<_HojaAbono> {
           ),
           Text(
             'Debes ${formatoPesos(widget.debe)}',
-            style: const TextStyle(color: _naranja, fontWeight: FontWeight.w700),
+            style: TextStyle(color: _naranja, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -779,7 +780,7 @@ class _HojaAbonoState extends State<_HojaAbono> {
             spacing: 8,
             children: [
               ActionChip(
-                avatar: const Icon(Icons.done_all, size: 18, color: _verde),
+                avatar: Icon(Icons.done_all, size: 18, color: _verde),
                 label: Text('Todo (${formatoPesos(widget.debe)})'),
                 onPressed: () => _poner(widget.debe),
               ),
