@@ -15,9 +15,10 @@ typedef Metas = ({int noche, int mes});
 /// Las metas guardadas. Las columnas `meta_noche` y `meta_mes` se manejan
 /// con SQL directo (ver AppDatabase._asegurarCodigoBarras), por eso no
 /// están en el modelo Configuracion. Viajan al Drive con lo demás.
-final metasProvider = StreamProvider<Metas>((ref) {
+final metasProvider = StreamProvider<Metas>((ref) async* {
   final db = ref.watch(baseDatosProvider);
-  return db
+  await _asegurarColumnas(db);
+  yield* db
       .customSelect(
         'SELECT meta_noche, meta_mes FROM configuraciones WHERE id = ?',
         variables: [Variable.withString(idConfiguracion)],
@@ -34,6 +35,22 @@ final metasProvider = StreamProvider<Metas>((ref) {
       });
 });
 
+/// Crea las columnas si faltan. Normalmente ya las creó la base al abrir,
+/// pero en la web la base puede venir abierta desde otra pestaña con la
+/// versión anterior de la app.
+Future<void> _asegurarColumnas(AppDatabase db) async {
+  final columnas =
+      await db.customSelect('PRAGMA table_info(configuraciones)').get();
+  if (columnas.isEmpty) return;
+  for (final meta in ['meta_noche', 'meta_mes']) {
+    if (!columnas.any((c) => c.data['name'] == meta)) {
+      await db.customStatement(
+        'ALTER TABLE configuraciones ADD COLUMN $meta INTEGER',
+      );
+    }
+  }
+}
+
 /// Guarda las metas y las marca para subir al Drive.
 Future<void> guardarMetas(
   AppDatabase db, {
@@ -41,6 +58,7 @@ Future<void> guardarMetas(
   required int mes,
 }) async {
   if (noche < 0 || mes < 0) return;
+  await _asegurarColumnas(db);
   await db.transaction(() async {
     await db.customUpdate(
       'UPDATE configuraciones SET meta_noche = ?, meta_mes = ? WHERE id = ?',
@@ -118,6 +136,12 @@ class _CamposMetasState extends ConsumerState<CamposMetas> {
   Widget build(BuildContext context) {
     final metas = ref.watch(metasProvider);
     final valor = metas.value;
+    if (valor == null && metas.hasError) {
+      return Text(
+        'No se pudieron cargar las metas. Cierra y vuelve a abrir la app.',
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
+    }
     if (valor == null) {
       return const Padding(
         padding: EdgeInsets.all(12),
