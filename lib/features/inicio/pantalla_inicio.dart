@@ -28,11 +28,11 @@ import '../inventario/inventario_providers.dart';
 import '../pedido/pedido_providers.dart';
 import '../pedido/tarjeta_pedido_inicio.dart';
 
-const _verde = Color(0xFF4ADE80);
-const _rojo = Color(0xFFFF5C5C);
-const _naranja = Color(0xFFFF8A4C);
-const _morado = Color(0xFF8E5CFF);
-const _azul = Color(0xFF60A5FA);
+Color get _verde => Colores70zo.verde;
+Color get _rojo => Colores70zo.rojo;
+Color get _naranja => Colores70zo.naranja;
+Color get _morado => Colores70zo.morado;
+Color get _azul => Colores70zo.azul;
 
 /// Inicio: la noche, lo que necesita atención y cómo va la semana.
 /// El inventario tiene su propia pestaña; aquí no se repite.
@@ -768,7 +768,7 @@ class _Atajos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const atajos = [
+    final atajos = [
       (
       Icons.add_shopping_cart,
       'Registrar\ncompra',
@@ -990,7 +990,7 @@ class _Atencion extends ConsumerWidget {
         ),
       ]
       else if (nube.error != null)
-        const _Aviso(
+        _Aviso(
           Icons.cloud_queue_rounded,
           _azul,
           'Copia en Drive pendiente',
@@ -1011,7 +1011,7 @@ class _Atencion extends ConsumerWidget {
           color: _verde.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle_rounded, color: _verde),
             SizedBox(width: 12),
@@ -1401,7 +1401,7 @@ class _UltimaNoche extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(Icons.history_rounded, color: _morado),
+              Icon(Icons.history_rounded, color: _morado),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1492,14 +1492,14 @@ class _ResumenBodega extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              cifra('Plata en bodega', formatoPesos(costo), Colors.white),
+              cifra('Plata en bodega', formatoPesos(costo), tema.colorScheme.onSurface),
               const SizedBox(width: 12),
               cifra('Si vendes todo', formatoPesos(venta), _verde),
               const SizedBox(width: 12),
               cifra(
                 'Por agotarse',
                 porAcabarse == 1 ? '1 producto' : '$porAcabarse productos',
-                porAcabarse == 0 ? Colors.white : _naranja,
+                porAcabarse == 0 ? tema.colorScheme.onSurface : _naranja,
               ),
             ],
           ),
