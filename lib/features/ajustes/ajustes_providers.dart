@@ -11,17 +11,6 @@ final configuracionRepositoryProvider = Provider<ConfiguracionRepository>((ref) 
   );
 });
 
-final metodosPagoRepositoryProvider = Provider<MetodosPagoRepository>((ref) {
-  return MetodosPagoRepository(
-    ref.watch(baseDatosProvider),
-    ref.watch(bitacoraProvider),
-  );
-});
-
 final configuracionProvider = StreamProvider<Configuracion>((ref) {
   return ref.watch(configuracionRepositoryProvider).observar();
-});
-
-final metodosPagoProvider = StreamProvider<List<MetodoPago>>((ref) {
-  return ref.watch(metodosPagoRepositoryProvider).observarTodos();
 });
