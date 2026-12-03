@@ -141,6 +141,19 @@ class AppDatabase extends _$AppDatabase {
     if (!tiene('foto')) {
       await customStatement('ALTER TABLE productos ADD COLUMN foto TEXT');
     }
+    // Metas de venta por noche y por mes (en pesos), opcionales.
+    final deConfiguracion =
+        await customSelect('PRAGMA table_info(configuraciones)').get();
+    if (deConfiguracion.isEmpty) return;
+    bool configuracionTiene(String nombre) =>
+        deConfiguracion.any((c) => c.data['name'] == nombre);
+    for (final meta in ['meta_noche', 'meta_mes']) {
+      if (!configuracionTiene(meta)) {
+        await customStatement(
+          'ALTER TABLE configuraciones ADD COLUMN $meta INTEGER',
+        );
+      }
+    }
   }
 
   /// Arreglos de datos al pasar de una versión vieja a la actual. Se usa
