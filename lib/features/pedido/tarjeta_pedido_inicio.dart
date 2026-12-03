@@ -115,8 +115,8 @@ class TarjetaPedidoInicio extends ConsumerWidget {
                           p.unidades,
                           p.item.producto.unidadesPorCaja,
                         ),
-                        style: const TextStyle(
-                          color: Colores70zo.acento,
+                        style: TextStyle(
+                          color: Colores70zo.acentoTexto,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
