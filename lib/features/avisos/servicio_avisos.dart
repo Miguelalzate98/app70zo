@@ -9,10 +9,13 @@ import 'package:timezone/data/latest_all.dart' as tz_datos;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/plataforma/almacen_texto.dart';
+import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../cierre/calculos_cierre.dart';
 import '../cierre/cierre_providers.dart';
+import '../compras/compras_providers.dart';
+import '../compras/pantalla_deudas.dart';
 
 /// Hora del aviso: cuando la discoteca cierra (4:00 a. m.).
 const _horaAviso = horaCierreLocal;
@@ -33,7 +36,13 @@ const _diasRecordatorio = 3;
 /// Números de los avisos especiales (los de cada noche van del 1 en
 /// adelante).
 const _idRecordatorio = 900;
+const _idDeuda = 920;
+const _idDeudasViejas = 960;
 const _idPrueba = 990;
+
+/// Facturas sin pagar que se avisan una por una (las más próximas a
+/// volverse viejas).
+const _maxAvisosDeuda = 20;
 
 /// Preferencias de los avisos de este celular.
 class PreferenciasAvisos {
@@ -119,6 +128,63 @@ List<DateTime> horasRecordatorio({
     resultado.add(DateTime(dia.year, dia.month, dia.day + i, dia.hour));
   }
   return resultado;
+}
+
+/// Una factura sin pagar, para los recordatorios de deudas.
+typedef DeudaParaAviso = ({
+  DateTime fecha,
+  int debe,
+  String proveedor,
+});
+
+/// Recordatorios de deudas a proveedores. Sin base de datos (fácil de
+/// probar):
+/// - Cada factura que todavía no cumple [diasDeudaVieja] días sin pagar
+///   avisa el día que los cumple, a las 3:00 p. m.
+/// - Si ya hay facturas viejas, un resumen a las 3:05 p. m. de los
+///   próximos días.
+({
+  List<({DateTime hora, DeudaParaAviso deuda})> individuales,
+  List<DateTime> resumen,
+  int viejas,
+  int totalViejas,
+}) avisosDeudas({
+  required DateTime ahora,
+  required List<DeudaParaAviso> deudas,
+}) {
+  final individuales = <({DateTime hora, DeudaParaAviso deuda})>[];
+  var viejas = 0;
+  var totalViejas = 0;
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  for (final d in deudas) {
+    if (d.debe <= 0) continue;
+    final dia = DateTime(d.fecha.year, d.fecha.month, d.fecha.day);
+    final dias = hoy.difference(dia).inDays;
+    if (dias >= diasDeudaVieja) {
+      viejas++;
+      totalViejas += d.debe;
+      continue;
+    }
+    final hora = DateTime(
+      dia.year,
+      dia.month,
+      dia.day + diasDeudaVieja,
+      _horaRecordatorio,
+    );
+    if (hora.isAfter(ahora)) individuales.add((hora: hora, deuda: d));
+  }
+  individuales.sort((a, b) => a.hora.compareTo(b.hora));
+  return (
+    individuales: individuales.take(_maxAvisosDeuda).toList(),
+    resumen: viejas == 0
+        ? const []
+        : [
+            for (final h in horasRecordatorio(ahora: ahora))
+              h.add(const Duration(minutes: 5)),
+          ],
+    viejas: viejas,
+    totalViejas: totalViejas,
+  );
 }
 
 /// Cómo se ve el aviso en el celular o la tableta.
@@ -232,6 +298,7 @@ class ServicioAvisos {
   Future<int> reprogramar({
     required DateTime nocheActual,
     required Set<DateTime> cerradas,
+    List<DeudaParaAviso> deudas = const [],
   }) async {
     if (!disponible) return 0;
     await _iniciar();
@@ -289,6 +356,36 @@ class ServicioAvisos {
         );
       }
     }
+
+    // Deudas a proveedores que se van volviendo viejas.
+    final porDeudas = avisosDeudas(ahora: DateTime.now(), deudas: deudas);
+    for (var i = 0; i < porDeudas.individuales.length; i++) {
+      final aviso = porDeudas.individuales[i];
+      await _plugin.zonedSchedule(
+        id: _idDeuda + i,
+        title: 'Factura de ${aviso.deuda.proveedor} sin pagar',
+        body: 'Ya cumple $diasDeudaVieja días. Le debes '
+            '${formatoPesos(aviso.deuda.debe)}.',
+        scheduledDate: tz.TZDateTime.from(aviso.hora, tz.local),
+        notificationDetails: _detalles,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: '/inventario/compras/deudas',
+      );
+    }
+    for (var i = 0; i < porDeudas.resumen.length; i++) {
+      await _plugin.zonedSchedule(
+        id: _idDeudasViejas + i,
+        title: porDeudas.viejas == 1
+            ? 'Tienes 1 factura vieja sin pagar'
+            : 'Tienes ${porDeudas.viejas} facturas viejas sin pagar',
+        body: 'Suman ${formatoPesos(porDeudas.totalViejas)} y llevan más de '
+            '$diasDeudaVieja días. Revisa "Lo que debes".',
+        scheduledDate: tz.TZDateTime.from(porDeudas.resumen[i], tz.local),
+        notificationDetails: _detalles,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: '/inventario/compras/deudas',
+      );
+    }
     return pendientes.length;
   }
 
@@ -339,8 +436,14 @@ final programadorAvisosProvider = Provider<void>((ref) {
   if (!servicio.disponible) return;
   final configuracion = ref.watch(configuracionProvider).value;
   final cierres = ref.watch(cierresProvider).value;
+  final compras = ref.watch(comprasProvider).value ?? const [];
   ref.watch(preferenciasAvisosProvider);
   if (configuracion == null || cierres == null) return;
+  final deudas = <DeudaParaAviso>[
+    for (final r in compras)
+      if (r.debe > 0)
+        (fecha: r.compra.fecha, debe: r.debe, proveedor: r.proveedor),
+  ];
 
   final nocheActual = fechaDeJornada(
     DateTime.now(),
@@ -352,7 +455,11 @@ final programadorAvisosProvider = Provider<void>((ref) {
   };
   Future(() async {
     try {
-      await servicio.reprogramar(nocheActual: nocheActual, cerradas: cerradas);
+      await servicio.reprogramar(
+        nocheActual: nocheActual,
+        cerradas: cerradas,
+        deudas: deudas,
+      );
     } catch (error) {
       debugPrint('No se pudieron programar los avisos: $error');
     }
@@ -491,10 +598,11 @@ class SeccionAvisos extends ConsumerWidget {
                 : Icons.notifications_off_outlined,
             color: preferencias.activos ? tema.colorScheme.primary : null,
           ),
-          title: const Text('Avisar si no se cerró la noche'),
+          title: const Text('Avisos en el celular'),
           subtitle: const Text(
-            'A las 4:00 a. m. llega un aviso si la noche no se '
-            'ha cerrado. Si a las 10:00 a. m. sigue sin cerrar, llega otro.',
+            'Si la noche no se ha cerrado: a las 4:00 a. m. y, si sigue '
+            'sin cerrar, a las 10:00 a. m. También cuando una factura de un '
+            'proveedor cumple $diasDeudaVieja días sin pagar.',
           ),
           value: preferencias.activos,
           onChanged: (activos) =>
