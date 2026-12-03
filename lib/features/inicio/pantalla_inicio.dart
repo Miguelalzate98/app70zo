@@ -1451,7 +1451,8 @@ class _ResumenBodega extends ConsumerWidget {
     final activos = lista.where((i) => i.producto.activo).toList();
     if (activos.isEmpty) return const SizedBox.shrink();
     final costo = activos.fold<int>(0, (s, i) => s + i.valorCosto);
-    final venta = activos.fold<int>(0, (s, i) => s + i.valorVenta);
+    final unidades =
+        activos.fold<int>(0, (s, i) => s + (i.stock > 0 ? i.stock : 0));
     final porAcabarse = activos
         .where(
           (i) => !i.sinConteoInicial && i.estado != EstadoStock.normal,
@@ -1502,7 +1503,11 @@ class _ResumenBodega extends ConsumerWidget {
             children: [
               cifra('Plata en bodega', formatoPesos(costo), tema.colorScheme.onSurface),
               const SizedBox(width: 12),
-              cifra('Si vendes todo', formatoPesos(venta), _verde),
+              cifra(
+                'Unidades',
+                separarMiles(unidades),
+                tema.colorScheme.onSurface,
+              ),
               const SizedBox(width: 12),
               cifra(
                 'Por agotarse',
