@@ -8,9 +8,7 @@ import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/utils/whatsapp.dart';
 import '../../core/widgets/logo.dart';
-import 'calculos_cierre.dart';
 import 'cierres_repository.dart';
-import 'widgets_cierre.dart';
 
 /// Lo vendido de una categoría.
 class GrupoVendido {
@@ -71,16 +69,10 @@ String textoCierre(
       ..writeln();
   }
 
-  // Lo primero que se quiere saber: cuánto se vendió y si la caja cuadró.
-  texto.writeln('💰 *Venta: ${formatoPesos(cierre.ventasEsperadas)}*');
-  if (cierre.recaudado > 0) {
-    final estado = estadoCaja(cierre.diferencia);
-    texto.writeln(
-      estado == EstadoCaja.cuadra
-          ? '✅ La caja cuadra'
-          : '⚠️ Caja: ${textoDiferencia(cierre.diferencia)}',
-    );
-  }
+  // Lo primero que se quiere saber: cuánto salió esa noche.
+  texto
+    ..writeln('📦 *Salieron ${cierre.unidadesVendidas} unidades*')
+    ..writeln('💰 Venta: ${formatoPesos(cierre.ventasEsperadas)}');
   final top = [...detalle.lineas.where((l) => l.linea.vendido > 0)]
     ..sort((a, b) => b.linea.vendido.compareTo(a.linea.vendido));
   if (top.isNotEmpty) {
@@ -115,13 +107,6 @@ String textoCierre(
   texto
     ..writeln('Unidades vendidas: ${cierre.unidadesVendidas}')
     ..writeln('*Total de venta: ${formatoPesos(cierre.ventasEsperadas)}*');
-  if (cierre.recaudado > 0) {
-    texto.writeln('Dinero recibido: ${formatoPesos(cierre.recaudado)}');
-    for (final recaudo in detalle.recaudos) {
-      texto.writeln('   ${recaudo.nombreMetodo}: ${formatoPesos(recaudo.valor)}');
-    }
-    texto.writeln('Caja: ${textoDiferencia(cierre.diferencia)}');
-  }
 
   if (cierre.nota != null) {
     texto
@@ -260,12 +245,6 @@ Future<List<int>> pdfCierre(
           formatoPesos(cierre.ventasEsperadas),
           negrita: true,
         ),
-        if (cierre.recaudado > 0) ...[
-          fila('Dinero recibido', formatoPesos(cierre.recaudado)),
-          for (final r in detalle.recaudos)
-            fila('    ${r.nombreMetodo}', formatoPesos(r.valor)),
-          fila('Caja', textoDiferencia(cierre.diferencia)),
-        ],
         if (cierre.nota != null) ...[
           pw.SizedBox(height: 8),
           pw.Text(_latino('Nota: ${cierre.nota}')),
