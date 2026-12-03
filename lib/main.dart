@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'core/logo_app.dart';
+import 'core/theme/modo_claro.dart';
 import 'core/theme/tema.dart';
 
 Future<void> main() async {
@@ -15,16 +16,10 @@ Future<void> main() async {
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
-  // Barras del sistema oscuras, iguales al fondo de la app.
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-      systemNavigationBarColor: Colores70zo.fondo,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
+  // Modo claro u oscuro, el que se eligió en este equipo.
+  await cargarModoClaro();
+  // Barras del sistema iguales al fondo de la app.
+  ajustarBarrasDelSistema();
   await initializeDateFormatting('es');
   // El logo elegido en Ajustes (si hay), antes de mostrar cualquier pantalla.
   await cargarLogo();
