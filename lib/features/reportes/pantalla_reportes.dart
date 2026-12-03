@@ -16,15 +16,15 @@ import 'exportar_reporte.dart';
 import 'reporte.dart';
 import 'reportes_providers.dart';
 
-const _verde = Colores70zo.verde;
-const _naranja = Colores70zo.naranja;
-const _azul = Colores70zo.azul;
-const _morado = Colores70zo.morado;
+Color get _verde => Colores70zo.verde;
+Color get _naranja => Colores70zo.naranja;
+Color get _azul => Colores70zo.azul;
+Color get _morado => Colores70zo.morado;
 const _oro = Color(0xFFFFC233);
 const _plata = Color(0xFFC0C7D1);
 const _bronce = Color(0xFFD08A4E);
 
-const _coloresCategoria = [
+List<Color> get _coloresCategoria => [
   Colores70zo.morado,
   Colores70zo.azul,
   Colores70zo.acento,
@@ -263,7 +263,7 @@ class _EntradaQuietos extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                const Icon(Icons.hourglass_bottom_rounded, color: _naranja),
+                Icon(Icons.hourglass_bottom_rounded, color: _naranja),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -282,7 +282,7 @@ class _EntradaQuietos extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: _naranja),
+                Icon(Icons.chevron_right_rounded, color: _naranja),
               ],
             ),
           ),
