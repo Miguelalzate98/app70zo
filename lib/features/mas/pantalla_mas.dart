@@ -240,7 +240,7 @@ class _TarjetaPerfil extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.account_circle_rounded,
                               size: 14,
                               color: Colores70zo.azul,
@@ -251,7 +251,7 @@ class _TarjetaPerfil extends ConsumerWidget {
                                 cuenta.correo,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: Colores70zo.azul,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12,
@@ -990,7 +990,7 @@ class _BotonSalirState extends ConsumerState<_BotonSalir> {
         ),
         onPressed: _saliendo ? null : _confirmar,
         icon: _saliendo
-            ? const SizedBox(
+            ? SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
