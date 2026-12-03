@@ -16,6 +16,7 @@ import '../cierre/calculos_cierre.dart';
 import '../cierre/cierre_providers.dart';
 import '../compras/compras_providers.dart';
 import '../compras/pantalla_deudas.dart';
+import '../inventario/inventario_providers.dart';
 
 /// Hora del aviso: cuando la discoteca cierra (4:00 a. m.).
 const _horaAviso = horaCierreLocal;
@@ -38,6 +39,7 @@ const _diasRecordatorio = 3;
 const _idRecordatorio = 900;
 const _idDeuda = 920;
 const _idDeudasViejas = 960;
+const _idStock = 980;
 const _idPrueba = 990;
 
 /// Facturas sin pagar que se avisan una por una (las más próximas a
@@ -184,6 +186,54 @@ typedef DeudaParaAviso = ({
           ],
     viejas: viejas,
     totalViejas: totalViejas,
+  );
+}
+
+/// Un producto, para el aviso de "se está acabando".
+typedef ProductoParaAviso = ({
+  String id,
+  String nombre,
+  int stock,
+  int minimo,
+});
+
+/// Qué productos están en el mínimo o por debajo ([bajos]) y cuáles de
+/// ellos no se habían avisado todavía ([nuevos]). Un producto que se
+/// recupera sale de [bajos] y, si vuelve a bajar, se avisa otra vez.
+({List<ProductoParaAviso> nuevos, Set<String> bajos}) productosPorAvisar({
+  required List<ProductoParaAviso> productos,
+  required Set<String> yaAvisados,
+}) {
+  final bajos = <String>{};
+  final nuevos = <ProductoParaAviso>[];
+  for (final p in productos) {
+    if (p.stock > p.minimo && p.stock > 0) continue;
+    bajos.add(p.id);
+    if (!yaAvisados.contains(p.id)) nuevos.add(p);
+  }
+  nuevos.sort((a, b) => a.stock.compareTo(b.stock));
+  return (nuevos: nuevos, bajos: bajos);
+}
+
+/// Título y texto del aviso de productos que se están acabando.
+({String titulo, String texto}) textoAvisoStock(List<ProductoParaAviso> p) {
+  if (p.length == 1) {
+    final u = p.first;
+    return (
+      titulo: u.stock <= 0
+          ? 'Se acabó ${u.nombre}'
+          : 'Se está acabando ${u.nombre}',
+      texto: u.stock <= 0
+          ? 'Ya no queda nada. Revisa Qué pedir.'
+          : 'Quedan ${u.stock} (el mínimo es ${u.minimo}). Revisa Qué pedir.',
+    );
+  }
+  final nombres = [for (final u in p.take(3)) '${u.nombre} (${u.stock})'];
+  final resto = p.length - nombres.length;
+  return (
+    titulo: 'Se están acabando ${p.length} productos',
+    texto: '${nombres.join(', ')}${resto > 0 ? ' y $resto más' : ''}. '
+        'Revisa Qué pedir.',
   );
 }
 
@@ -406,6 +456,41 @@ class ServicioAvisos {
     return true;
   }
 
+  static const _nombreStock = 'avisos_stock.json';
+
+  /// Avisa enseguida si algún producto acaba de llegar al mínimo. La
+  /// primera vez solo anota cómo está todo (no avisa de golpe de lo que ya
+  /// estaba bajo).
+  Future<void> revisarStock(List<ProductoParaAviso> productos) async {
+    if (!disponible) return;
+    Set<String>? yaAvisados;
+    try {
+      final texto = await leerTextoGuardado(_nombreStock);
+      if (texto != null) {
+        final datos = jsonDecode(texto);
+        if (datos is List) yaAvisados = {for (final d in datos) '$d'};
+      }
+    } catch (_) {}
+    final resultado = productosPorAvisar(
+      productos: productos,
+      yaAvisados: yaAvisados ?? const {},
+    );
+    await guardarTexto(_nombreStock, jsonEncode(resultado.bajos.toList()));
+    if (yaAvisados == null || resultado.nuevos.isEmpty) return;
+
+    final preferencias = await leerPreferencias();
+    if (!preferencias.activos) return;
+    await _iniciar();
+    final aviso = textoAvisoStock(resultado.nuevos);
+    await _plugin.show(
+      id: _idStock,
+      title: aviso.titulo,
+      body: aviso.texto,
+      notificationDetails: _detalles,
+      payload: '/inventario/pedido',
+    );
+  }
+
   Future<void> _programarPrueba() async {
     final hora = _horaPrueba;
     if (hora == null || !hora.isAfter(tz.TZDateTime.now(tz.local))) return;
@@ -462,6 +547,32 @@ final programadorAvisosProvider = Provider<void>((ref) {
       );
     } catch (error) {
       debugPrint('No se pudieron programar los avisos: $error');
+    }
+  });
+});
+
+/// Vigila el inventario: cuando un producto llega al mínimo, avisa en el
+/// celular. Se activa desde App70zo.
+final vigilanteStockProvider = Provider<void>((ref) {
+  final servicio = ref.watch(servicioAvisosProvider);
+  if (!servicio.disponible) return;
+  final productos = ref.watch(productosConStockProvider).value;
+  if (productos == null) return;
+  final lista = <ProductoParaAviso>[
+    for (final p in productos)
+      if (p.producto.activo && !p.sinConteoInicial)
+        (
+          id: p.producto.id,
+          nombre: p.producto.nombre,
+          stock: p.stock,
+          minimo: p.producto.stockMinimo,
+        ),
+  ];
+  Future(() async {
+    try {
+      await servicio.revisarStock(lista);
+    } catch (error) {
+      debugPrint('No se pudo revisar el stock: $error');
     }
   });
 });
@@ -601,8 +712,9 @@ class SeccionAvisos extends ConsumerWidget {
           title: const Text('Avisos en el celular'),
           subtitle: const Text(
             'Si la noche no se ha cerrado: a las 4:00 a. m. y, si sigue '
-            'sin cerrar, a las 10:00 a. m. También cuando una factura de un '
-            'proveedor cumple $diasDeudaVieja días sin pagar.',
+            'sin cerrar, a las 10:00 a. m. También cuando un producto llega '
+            'al mínimo y cuando una factura de un proveedor cumple '
+            '$diasDeudaVieja días sin pagar.',
           ),
           value: preferencias.activos,
           onChanged: (activos) =>
