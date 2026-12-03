@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
 import '../../core/logo_app.dart';
+import '../../core/theme/modo_claro.dart';
 import '../../core/widgets/logo.dart';
 import '../../core/utils/jornada.dart';
 import '../../core/widgets/avisos.dart';
@@ -102,6 +103,37 @@ class PantallaAjustes extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         const SeccionAvisos(),
+      ],
+    );
+
+    final claro = ref.watch(modoClaroProvider);
+    final apariencia = _Tarjeta(
+      icono: Icons.contrast_rounded,
+      titulo: 'Apariencia',
+      ayuda: 'Oscuro para la noche; claro para usar de día o con mucha luz. '
+          'Se guarda solo en este equipo.',
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.dark_mode_rounded),
+                label: Text('Oscuro'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.light_mode_rounded),
+                label: Text('Claro'),
+              ),
+            ],
+            selected: {claro},
+            showSelectedIcon: false,
+            onSelectionChanged: (valor) =>
+                ref.read(modoClaroProvider.notifier).cambiar(valor.first),
+          ),
+        ),
       ],
     );
 
@@ -218,7 +250,13 @@ class PantallaAjustes extends ConsumerWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [identidad, const SizedBox(height: 16), horario],
+                      children: [
+                        identidad,
+                        const SizedBox(height: 16),
+                        horario,
+                        const SizedBox(height: 16),
+                        apariencia,
+                      ],
                     ),
                   ),
                   const SizedBox(width: 20),
@@ -237,6 +275,8 @@ class PantallaAjustes extends ConsumerWidget {
                   identidad,
                   const SizedBox(height: 16),
                   horario,
+                  const SizedBox(height: 16),
+                  apariencia,
                   const SizedBox(height: 16),
                   pagos,
                 ],
