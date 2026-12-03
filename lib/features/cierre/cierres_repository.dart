@@ -30,17 +30,13 @@ class DetalleCierre {
     required this.usuario,
     required this.anuladoPor,
     required this.lineas,
-    required this.recaudos,
   });
 
   final Cierre cierre;
   final String? usuario;
   final String? anuladoPor;
   final List<LineaConProductoCierre> lineas;
-  final List<RecaudoCierre> recaudos;
 
-  int get gananciaBruta => cierre.ventasEsperadas - cierre.costoVendido;
-  EstadoCaja get estado => estadoCaja(cierre.diferencia);
   int get unidadesSobrantes =>
       lineas.fold(0, (total, l) => total + l.linea.sobrante);
 }
@@ -95,11 +91,6 @@ class CierresRepository {
         ]))
           .get();
 
-      final recaudos = await (_db.select(_db.recaudosCierre)
-        ..where((t) => t.cierreId.equals(cierre.id))
-        ..orderBy([(t) => OrderingTerm.desc(t.valor)]))
-          .get();
-
       return DetalleCierre(
         cierre: cierre,
         usuario: await _nombreUsuario(cierre.usuarioId),
@@ -111,7 +102,6 @@ class CierresRepository {
               fila.readTable(productos),
             ),
         ],
-        recaudos: recaudos,
       );
     });
   }
@@ -128,18 +118,13 @@ class CierresRepository {
   ///
   /// [contados]: id del producto -> unidades contadas al cerrar. Deben
   /// estar todos los productos activos que ya tienen conteo inicial.
-  /// [recaudos]: id del método de pago -> dinero recaudado.
   Future<Cierre> registrar({
     required DateTime jornada,
     required Map<String, int> contados,
-    required Map<String, int> recaudos,
     String nota = '',
   }) async {
     if (contados.values.any((c) => c < 0)) {
       throw const ErrorValidacion('Las cantidades no pueden ser negativas.');
-    }
-    if (recaudos.values.any((v) => v < 0)) {
-      throw const ErrorValidacion('Los valores no pueden ser negativos.');
     }
 
     return _db.transaction(() async {
@@ -186,13 +171,6 @@ class CierresRepository {
       }
 
       final movimientosNoche = await _movimientosDeLaNoche(jornada);
-
-      final metodos = {
-        for (final m in await (_db.select(_db.metodosPago)
-          ..where((t) => t.id.isIn(recaudos.keys.toList())))
-            .get())
-          m.id: m,
-      };
 
       final ahora = DateTime.now();
       final usuarioId = usuarioActual();
@@ -244,12 +222,6 @@ class CierresRepository {
         );
       }
 
-      final recaudado = recaudos.values.fold<int>(0, (s, v) => s + v);
-      // Si no se anotó el dinero recibido, no hay cuadre de caja.
-      final diferencia = recaudado == 0
-          ? 0
-          : diferenciaCaja(recaudado: recaudado, esperado: ventas);
-
       final cierre = await _db.into(_db.cierres).insertReturning(
         CierresCompanion.insert(
           jornada: jornada,
@@ -258,8 +230,10 @@ class CierresRepository {
           unidadesVendidas: unidadesVendidas,
           ventasEsperadas: ventas,
           costoVendido: costo,
-          recaudado: recaudado,
-          diferencia: diferencia,
+          // La app ya no lleva el cuadre de caja: se guardan en cero para
+          // que los equipos con la versión anterior lo sigan leyendo bien.
+          recaudado: 0,
+          diferencia: 0,
           nota: Value(nota.trim().isEmpty ? null : nota.trim()),
         ),
       );
@@ -300,33 +274,15 @@ class CierresRepository {
         }
       }
 
-      for (final entrada in recaudos.entries) {
-        final metodo = metodos[entrada.key];
-        if (metodo == null) continue;
-        await _db.into(_db.recaudosCierre).insert(
-          RecaudosCierreCompanion.insert(
-            cierreId: cierre.id,
-            metodoPagoId: metodo.id,
-            nombreMetodo: metodo.nombre,
-            valor: entrada.value,
-          ),
-        );
-      }
-
-      final estado = estadoCaja(diferencia);
       await _bitacora.registrar(
         entidad: 'cierre',
         entidadId: cierre.id,
         accion: 'crear',
         descripcion: 'Cerró la ${nombreJornada(jornada).toLowerCase()}: '
-            '$unidadesVendidas und vendidas, ventas ${formatoPesos(ventas)}, '
-            'recaudado ${formatoPesos(recaudado)}'
-            '${estado == EstadoCaja.cuadra ? ', cuadra' : ', ${etiquetaCaja(estado).toLowerCase()} de ${formatoPesos(diferencia.abs())}'}',
+            '$unidadesVendidas und vendidas, ventas ${formatoPesos(ventas)}',
         detalle: {
           'unidadesVendidas': unidadesVendidas,
           'ventasEsperadas': ventas,
-          'recaudado': recaudado,
-          'diferencia': diferencia,
         },
       );
       return cierre;
@@ -445,8 +401,6 @@ class CierresRepository {
             '$motivoLimpio',
         detalle: {
           'ventasEsperadas': cierre.ventasEsperadas,
-          'recaudado': cierre.recaudado,
-          'diferencia': cierre.diferencia,
         },
       );
     });
