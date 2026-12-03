@@ -388,8 +388,13 @@ class _Encabezado extends ConsumerWidget {
                     ),
                     ShaderMask(
                       blendMode: BlendMode.srcIn,
-                      shaderCallback: (zona) => const LinearGradient(
-                        colors: [Colores70zo.acentoClaro, Colores70zo.acento],
+                      shaderCallback: (zona) => LinearGradient(
+                        colors: Colores70zo.claro
+                            ? const [Color(0xFFD97706), Color(0xFFB45309)]
+                            : const [
+                                Colores70zo.acentoClaro,
+                                Colores70zo.acento,
+                              ],
                       ).createShader(zona),
                       child: Text(
                         _marca,
