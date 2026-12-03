@@ -188,7 +188,7 @@ class _PantallaAccesoState extends ConsumerState<PantallaAcceso> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.lock_outline_rounded,
                                 size: 14,
                                 color: Colores70zo.textoSecundario,
@@ -238,7 +238,7 @@ class _Error extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: Colores70zo.naranja),
+          Icon(Icons.error_outline_rounded, color: Colores70zo.naranja),
           const SizedBox(width: 10),
           Expanded(child: Text(texto)),
         ],
