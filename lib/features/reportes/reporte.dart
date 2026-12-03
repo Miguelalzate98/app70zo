@@ -81,13 +81,6 @@ class LineaVendida {
   final int costoUnitario;
 }
 
-class RecaudoCrudo {
-  const RecaudoCrudo(this.metodo, this.valor);
-
-  final String metodo;
-  final int valor;
-}
-
 class CompraCruda {
   const CompraCruda({
     required this.proveedor,
@@ -137,9 +130,6 @@ class VentaProducto {
   final String categoria;
   int unidades = 0;
   int ventas = 0;
-  int costo = 0;
-
-  int get ganancia => ventas - costo;
 }
 
 class VentaCategoria {
@@ -195,7 +185,6 @@ class Reporte {
     required this.resumen,
     required this.productos,
     required this.categorias,
-    required this.metodos,
     required this.proveedores,
     required this.perdidas,
     required this.diferencias,
@@ -210,7 +199,6 @@ class Reporte {
   /// Ordenados de más a menos unidades vendidas.
   final List<VentaProducto> productos;
   final List<VentaCategoria> categorias;
-  final Map<String, int> metodos;
   final List<CompraProveedor> proveedores;
   final List<PerdidaTipo> perdidas;
   final DiferenciasInventario diferencias;
@@ -222,10 +210,6 @@ class Reporte {
   int get costoPerdidas => perdidas.fold(0, (s, p) => s + p.costo);
   int get unidadesPerdidas => perdidas.fold(0, (s, p) => s + p.unidades);
 
-  /// Margen bruto sobre las ventas (0.45 = 45 %). null si no hubo ventas.
-  double? get margen =>
-      resumen.ventas == 0 ? null : resumen.ganancia / resumen.ventas;
-
   bool get vacio =>
       noches.isEmpty && proveedores.isEmpty && perdidas.isEmpty;
 }
@@ -234,7 +218,6 @@ Reporte construirReporte({
   required Periodo periodo,
   required List<Cierre> cierres,
   required List<LineaVendida> lineas,
-  required List<RecaudoCrudo> recaudos,
   required List<CompraCruda> compras,
   required List<SalidaCruda> salidas,
   required List<AjusteCrudo> ajustes,
@@ -252,7 +235,6 @@ Reporte construirReporte({
     );
     p.unidades += l.unidades;
     p.ventas += l.unidades * l.precioVenta;
-    p.costo += l.unidades * l.costoUnitario;
 
     final c = porCategoria.putIfAbsent(
       l.categoria,
@@ -260,11 +242,6 @@ Reporte construirReporte({
     );
     c.unidades += l.unidades;
     c.ventas += l.unidades * l.precioVenta;
-  }
-
-  final metodos = <String, int>{};
-  for (final r in recaudos) {
-    metodos[r.metodo] = (metodos[r.metodo] ?? 0) + r.valor;
   }
 
   final porProveedor = <String, CompraProveedor>{};
@@ -316,10 +293,7 @@ Reporte construirReporte({
     productos: porProducto.values.toList()
       ..sort((a, b) => ordenDesc(a.unidades, b.unidades)),
     categorias: porCategoria.values.toList()
-      ..sort((a, b) => ordenDesc(a.ventas, b.ventas)),
-    metodos: Map.fromEntries(
-      metodos.entries.toList()..sort((a, b) => ordenDesc(a.value, b.value)),
-    ),
+      ..sort((a, b) => ordenDesc(a.unidades, b.unidades)),
     proveedores: porProveedor.values.toList()
       ..sort((a, b) => ordenDesc(a.neto, b.neto)),
     perdidas: [
