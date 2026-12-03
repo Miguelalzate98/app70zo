@@ -30,7 +30,12 @@ class ErrorDrive implements Exception {
 }
 
 class ArchivoEnDrive {
-  const ArchivoEnDrive({required this.id, this.modificado, this.version});
+  const ArchivoEnDrive({
+    required this.id,
+    this.modificado,
+    this.version,
+    this.md5,
+  });
 
   /// Lee lo que responde Google Drive sobre el archivo.
   static ArchivoEnDrive? desdeJson(Object? json) {
@@ -39,6 +44,7 @@ class ArchivoEnDrive {
       id: json['id'] as String,
       modificado: DateTime.tryParse('${json['modifiedTime']}')?.toLocal(),
       version: json['version'] == null ? null : '${json['version']}',
+      md5: json['md5Checksum'] is String ? json['md5Checksum'] as String : null,
     );
   }
 
@@ -48,9 +54,14 @@ class ArchivoEnDrive {
   /// Sube en uno cada vez que alguien guarda el archivo. Si cambió desde
   /// la última vez que este dispositivo lo vio, otro dispositivo guardó.
   final String? version;
+
+  /// Huella del contenido. A diferencia de [version] (que Google puede
+  /// subir de nuevo justo después de guardar), solo cambia si cambian los
+  /// datos: así este dispositivo reconoce el archivo que él mismo subió.
+  final String? md5;
 }
 
-const _camposArchivo = 'id,modifiedTime,version';
+const _camposArchivo = 'id,modifiedTime,version,md5Checksum';
 
 // ---------------------------------------------------------------------------
 // Copias de cada noche
