@@ -15,7 +15,6 @@ import '../../core/widgets/campos.dart';
 import '../../core/widgets/guardado.dart';
 import '../../core/widgets/lector_codigo.dart';
 import '../../core/theme/tema.dart';
-import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../avisos/servicio_avisos.dart';
 import '../cuenta/cuenta_providers.dart';
@@ -48,15 +47,10 @@ class PantallaNuevoCierre extends ConsumerStatefulWidget {
 class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
   /// id del producto -> unidades vendidas.
   final _vendidas = <String, int>{};
-  final _recaudos = <String, TextEditingController>{};
   final _nota = TextEditingController();
   final _buscador = TextEditingController();
   String _busqueda = '';
   DateTime? _jornada;
-  bool _verDinero = false;
-
-  /// Se pone en true si se intentó cerrar con la caja descuadrada y sin nota.
-  bool _faltaNota = false;
   bool _guardando = false;
 
   @override
@@ -69,77 +63,23 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
 
   @override
   void dispose() {
-    for (final control in _recaudos.values) {
-      control.dispose();
-    }
     _nota.dispose();
     _buscador.dispose();
     super.dispose();
   }
 
-  TextEditingController _controlRecaudo(String id) =>
-      _recaudos.putIfAbsent(id, TextEditingController.new);
-
-  /// Si se apagó "Anotar el dinero recibido", no se cuenta lo escrito.
-  Map<String, int> _valoresRecaudo() => {
-    if (_verDinero)
-    for (final entrada in _recaudos.entries)
-      if (entrada.value.text.isNotEmpty)
-        entrada.key: leerEntero(entrada.value.text) ?? 0,
-  };
-
-  /// Tarjeta del dinero recibido con el cuadre en vivo, y la nota del cierre.
-  /// Si la caja no cuadra, la nota se vuelve obligatoria.
-  List<Widget> _seccionDinero(List<MetodoPago> metodosActivos, int venta) {
-    final recaudos = _valoresRecaudo();
-    final recibido = recaudos.values.fold<int>(0, (s, v) => s + v);
-    final descuadre = recaudos.isNotEmpty && recibido != venta;
-    final error = _faltaNota && descuadre && _nota.text.trim().isEmpty;
-    return [
-      Card(
-        child: Column(
-          children: [
-            SwitchListTile(
-              secondary: const Icon(Icons.payments_outlined),
-              title: const Text('Anotar el dinero recibido'),
-              subtitle: const Text('Para saber si la caja cuadra.'),
-              value: _verDinero,
-              onChanged: (v) => setState(() => _verDinero = v),
-            ),
-            if (_verDinero) ...[
-              for (final metodo in metodosActivos)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: CampoPesos(
-                    controlador: _controlRecaudo(metodo.id),
-                    etiqueta: metodo.nombre,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              if (recaudos.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: CuadreCaja(esperado: venta, recibido: recibido),
-                ),
-            ],
-          ],
-        ),
+  /// La nota del cierre (opcional): algo que pasó esa noche.
+  Widget _campoNota() {
+    return TextField(
+      controller: _nota,
+      decoration: const InputDecoration(
+        labelText: 'Nota del cierre (opcional)',
+        hintText: 'Por ejemplo: se rompió una botella en la barra',
+        prefixIcon: Icon(Icons.notes),
       ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _nota,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: descuadre
-              ? 'Nota obligatoria: ¿qué pasó?'
-              : 'Nota del cierre (opcional)',
-          prefixIcon: const Icon(Icons.notes),
-          errorText: error ? 'Escribe qué pasó con la diferencia' : null,
-        ),
-        maxLength: 200,
-        maxLines: 2,
-      ),
-    ];
+      maxLength: 200,
+      maxLines: 2,
+    );
   }
 
   /// Leyó un código con la cámara: suma 1 vendida a ese producto.
@@ -245,40 +185,17 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
   }
 
   Future<void> _confirmar(List<ProductoConStock> requeridos) async {
-    final esAdmin = ref.read(esAdminProvider);
     final jornada = _jornada!;
     final vendidos = requeridos
         .where((i) => (_vendidas[i.producto.id] ?? 0) > 0)
         .toList();
     var unidades = 0;
     var venta = 0;
-    var costo = 0;
     for (final item in vendidos) {
       final n = _vendidas[item.producto.id]!;
       unidades += n;
       venta += n * item.producto.precioVenta;
-      costo += n * item.producto.costoUnitario;
     }
-    final recaudos = _valoresRecaudo();
-    final recaudado = recaudos.values.fold<int>(0, (s, v) => s + v);
-    final diferencia = diferenciaCaja(recaudado: recaudado, esperado: venta);
-    final anotoDinero = recaudos.isNotEmpty;
-    if (anotoDinero && diferencia != 0 && _nota.text.trim().isEmpty) {
-      HapticFeedback.heavyImpact();
-      setState(() => _faltaNota = true);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'La caja no cuadra (${textoDiferencia(diferencia)}). '
-              'Escribe en la nota qué pasó antes de cerrar.',
-            ),
-          ),
-        );
-      return;
-    }
-
     final confirmar = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -340,22 +257,15 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                     destacado: true,
                     color: _verde,
                   ),
-                  if (anotoDinero) ...[
-                    const SizedBox(height: 12),
-                    CuadreCaja(esperado: venta, recibido: recaudado),
-                    if (_nota.text.trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Nota: ${_nota.text.trim()}',
-                        style: TextStyle(
-                          color: tema.colorScheme.onSurfaceVariant,
-                        ),
+                  if (_nota.text.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Nota: ${_nota.text.trim()}',
+                      style: TextStyle(
+                        color: tema.colorScheme.onSurfaceVariant,
                       ),
-                    ],
-                    const SizedBox(height: 4),
+                    ),
                   ],
-                  if (esAdmin)
-                    FilaValor('Ganancia', formatoPesos(venta - costo)),
                   const SizedBox(height: 12),
                   Text(
                     'Al confirmar, estas unidades se descuentan solas del '
@@ -426,7 +336,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
       final cierre = await ref.read(cierresRepositoryProvider).registrar(
         jornada: jornada,
         contados: contados,
-        recaudos: recaudos,
+        recaudos: const {},
         nota: _nota.text,
       );
       HapticFeedback.mediumImpact();
@@ -470,12 +380,8 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     final ahora = ref.watch(ahoraProvider).value ?? DateTime.now();
     final cierres = ref.watch(cierresProvider).value;
     final productos = ref.watch(productosConStockProvider).value;
-    final metodos = ref.watch(metodosPagoProvider).value;
 
-    if (configuracion == null ||
-        cierres == null ||
-        productos == null ||
-        metodos == null) {
+    if (configuracion == null || cierres == null || productos == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Cerrar la noche')),
         body: const Center(child: CircularProgressIndicator()),
@@ -530,7 +436,6 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
     final requeridos = productos
         .where((item) => item.producto.activo && !item.sinConteoInicial)
         .toList();
-    final metodosActivos = metodos.where((m) => m.activo).toList();
 
     var unidades = 0;
     var venta = 0;
@@ -707,7 +612,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
                       ],
                       const SizedBox(height: 20),
 
-                      ..._seccionDinero(metodosActivos, venta),
+                      _campoNota(),
                     ],
                   ),
                 ),
@@ -801,7 +706,7 @@ class _PantallaNuevoCierreState extends ConsumerState<PantallaNuevoCierre> {
               productosPorCategoria,
               const SizedBox(height: 20),
 
-              ..._seccionDinero(metodosActivos, venta),
+              _campoNota(),
             ],
           );
         },
