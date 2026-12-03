@@ -14,6 +14,7 @@ import '../../core/widgets/avisos.dart';
 import '../../core/widgets/dialogos.dart';
 import '../avisos/servicio_avisos.dart';
 import 'ajustes_providers.dart';
+import 'metas.dart';
 
 class PantallaAjustes extends ConsumerWidget {
   const PantallaAjustes({super.key});
@@ -135,6 +136,14 @@ class PantallaAjustes extends ConsumerWidget {
           ),
         ),
       ],
+    );
+
+    final metas = _Tarjeta(
+      icono: Icons.flag_rounded,
+      titulo: 'Metas de venta',
+      ayuda: 'En Inicio verás cuánto llevas de cada una. Déjalas vacías si '
+          'no las quieres usar.',
+      children: const [CamposMetas()],
     );
 
     final pagos = _Tarjeta(
@@ -260,7 +269,16 @@ class PantallaAjustes extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 20),
-                  Expanded(child: pagos),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        pagos,
+                        const SizedBox(height: 16),
+                        metas,
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );
@@ -279,6 +297,8 @@ class PantallaAjustes extends ConsumerWidget {
                   apariencia,
                   const SizedBox(height: 16),
                   pagos,
+                  const SizedBox(height: 16),
+                  metas,
                 ],
               ),
             ),
