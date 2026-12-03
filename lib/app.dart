@@ -156,6 +156,8 @@ class _App70zoState extends ConsumerState<App70zo> {
     final router = ref.watch(routerProvider);
     // Mantiene programados los avisos de cierre de la noche.
     ref.watch(programadorAvisosProvider);
+    // Avisa en el celular cuando un producto llega al mínimo.
+    ref.watch(vigilanteStockProvider);
     // Mantiene activo el guardado automático en Google Drive.
     ref.listen(nubeProvider, (anterior, siguiente) {});
     // Copia instantánea del nombre y la hora de la noche (versión web).
