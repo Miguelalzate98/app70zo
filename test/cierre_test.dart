@@ -138,8 +138,10 @@ void main() {
     expect(texto, contains('Mi discoteca'));
     expect(texto, contains('Noche del viernes 23 de octubre'));
     expect(texto, contains('Unidades vendidas: 18'));
-    expect(texto, contains(r'Efectivo: $170.000'));
-    expect(texto, contains(r'Faltante $10.000'));
+    // El resumen ya no habla de la caja: solo de lo que salió.
+    expect(texto, isNot(contains('Efectivo')));
+    expect(texto, isNot(contains('Faltante')));
+    expect(texto, contains('Salieron 18 unidades'));
     expect(texto, contains(r'Total de venta: $180.000'));
     expect(texto, contains(r'18 x Cerveza Lata 330 ml ($10.000) = $180.000'));
   });
