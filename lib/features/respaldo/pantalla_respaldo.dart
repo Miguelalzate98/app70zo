@@ -423,9 +423,9 @@ class _CopiasSeguridadDriveState extends ConsumerState<_CopiasSeguridadDrive> {
           ],
         ),
         Text(
-          'Automáticas: 2 al día, se conservan las de los últimos '
-          '${respaldosAutomaticosEnDrive ~/ 2} días. Manuales: las últimas '
-          '$respaldosManualesEnDrive.',
+          'Se guardan solas, 2 al día, y se conservan las de los últimos '
+          '${respaldosAutomaticosEnDrive ~/ 2} días. Toca una para '
+          'restaurarla.',
           style: tema.textTheme.bodySmall?.copyWith(color: gris),
         ),
         const SizedBox(height: 8),
