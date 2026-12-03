@@ -15,7 +15,6 @@ import '../../core/widgets/adaptable.dart';
 import '../../core/widgets/logo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
-import '../ajustes/metas.dart';
 import '../avisos/servicio_avisos.dart';
 import '../cierre/calculos_cierre.dart';
 import '../cierre/cierre_providers.dart';
@@ -1133,10 +1132,8 @@ class _Semana extends StatelessWidget {
         if (porDia[d] != null) porDia[d]!,
     ];
     final venta = estaSemana.fold<int>(0, (s, c) => s + c.ventasEsperadas);
-    final ganancia = estaSemana.fold<int>(
-      0,
-          (s, c) => s + c.ventasEsperadas - c.costoVendido,
-    );
+    final unidades =
+        estaSemana.fold<int>(0, (s, c) => s + c.unidadesVendidas);
     var ventaPasada = 0;
     for (var i = 0; i < 7; i++) {
       final d = DateTime(
@@ -1231,7 +1228,8 @@ class _Semana extends StatelessWidget {
               Text(
                 estaSemana.isEmpty
                     ? 'Sin noches cerradas todavía.'
-                    : 'Ganancia ${formatoPesos(ganancia)} · '
+                    : '${separarMiles(unidades)} '
+                    '${unidades == 1 ? 'unidad' : 'unidades'} · '
                     '${estaSemana.length} '
                     '${estaSemana.length == 1 ? 'noche' : 'noches'}'
                     '${cambio != null ? ' · vs. semana pasada' : ''}',
@@ -1290,179 +1288,6 @@ class _Semana extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        _Metas(jornadaActual: jornadaActual, cierres: cierres),
-      ],
-    );
-  }
-}
-
-/// Cuánto se lleva de la meta del mes y cómo le fue a la última noche
-/// frente a su meta. Sin metas, un enlace discreto para ponerlas.
-class _Metas extends ConsumerWidget {
-  const _Metas({required this.jornadaActual, required this.cierres});
-
-  final DateTime jornadaActual;
-  final List<CierreResumen> cierres;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final metas = ref.watch(metasProvider).value;
-    if (metas == null) return const SizedBox.shrink();
-
-    if (metas.noche <= 0 && metas.mes <= 0) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.go('/mas/ajustes'),
-            icon: const Icon(Icons.flag_outlined, size: 18),
-            label: const Text('Ponle una meta de venta a la noche y al mes'),
-          ),
-        ),
-      );
-    }
-
-    final delMes = [
-      for (final r in cierres)
-        if (r.cierre.jornada.year == jornadaActual.year &&
-            r.cierre.jornada.month == jornadaActual.month)
-          r.cierre,
-    ];
-    final vendidoMes = delMes.fold<int>(0, (s, c) => s + c.ventasEsperadas);
-    Cierre? ultima;
-    for (final r in cierres) {
-      final c = r.cierre;
-      if (c.jornada.isAfter(jornadaActual)) continue;
-      if (ultima == null || c.jornada.isAfter(ultima.jornada)) ultima = c;
-    }
-    const meses = [
-      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-      'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: tema.colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.flag_rounded, color: tema.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Metas de venta',
-                    style: tema.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Cambiar metas',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => context.go('/mas/ajustes'),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                ),
-              ],
-            ),
-            if (metas.mes > 0) ...[
-              const SizedBox(height: 8),
-              _BarraMeta(
-                titulo: 'Mes de ${meses[jornadaActual.month - 1]}',
-                vendido: vendidoMes,
-                meta: metas.mes,
-              ),
-            ],
-            if (metas.noche > 0) ...[
-              const SizedBox(height: 14),
-              if (ultima == null)
-                Text(
-                  'Meta por noche: ${formatoPesos(metas.noche)}. Aparece '
-                  'aquí cuando cierres la primera noche.',
-                  style: tema.textTheme.bodySmall?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                _BarraMeta(
-                  titulo: ultima.jornada == jornadaActual
-                      ? 'Esta noche'
-                      : 'Última noche '
-                          '(${DateFormat('EEE d', 'es').format(ultima.jornada)})',
-                  vendido: ultima.ventasEsperadas,
-                  meta: metas.noche,
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BarraMeta extends StatelessWidget {
-  const _BarraMeta({
-    required this.titulo,
-    required this.vendido,
-    required this.meta,
-  });
-
-  final String titulo;
-  final int vendido;
-  final int meta;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final avance = avanceMeta(vendido, meta);
-    final cumplida = avance >= 1;
-    final color = cumplida ? _verde : tema.colorScheme.primary;
-    final falta = meta - vendido;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                titulo,
-                style: tema.textTheme.labelLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            Text(
-              '${(avance * 100).round()} %',
-              style: TextStyle(color: color, fontWeight: FontWeight.w900),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: avance.clamp(0.0, 1.0),
-            minHeight: 10,
-            color: color,
-            backgroundColor: tema.colorScheme.surfaceContainerHighest,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          cumplida
-              ? '¡Meta cumplida! ${formatoPesos(vendido)} de '
-                  '${formatoPesos(meta)}'
-              : '${formatoPesos(vendido)} de ${formatoPesos(meta)} · '
-                  'faltan ${formatoPesos(falta)}',
-          style: tema.textTheme.bodySmall
-              ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
       ],
     );
