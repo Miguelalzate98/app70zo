@@ -9,6 +9,8 @@ import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
+import '../pedido/calculos_pedido.dart';
+import '../pedido/pedido_providers.dart';
 import 'calculos.dart';
 import 'exportar_productos.dart';
 import 'fotos_productos.dart';
@@ -911,6 +913,14 @@ class _HojaProductoState extends ConsumerState<_HojaProducto> {
     final colorEstadoActual = item.sinConteoInicial
         ? tema.colorScheme.onSurfaceVariant
         : colorEstado(context, item.estado);
+    final porSemana = ref.watch(consumoSemanalProvider)?[producto.id];
+    final alcance = porSemana == null || item.sinConteoInicial
+        ? null
+        : textoAlcance(stock: item.stock, promedioSemanal: porSemana);
+    final textoVentas = porSemana == null || porSemana <= 0
+        ? null
+        : 'Se venden ~${formatoPromedio(porSemana)} por semana'
+            '${alcance == null ? '' : ' · $alcance'}';
 
     return SafeArea(
       child: Padding(
@@ -972,6 +982,13 @@ class _HojaProductoState extends ConsumerState<_HojaProducto> {
                               producto.unidadesPorCaja,
                             ),
                             style: tema.textTheme.bodySmall,
+                          ),
+                        if (textoVentas != null)
+                          Text(
+                            textoVentas,
+                            style: tema.textTheme.bodySmall?.copyWith(
+                              color: tema.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                       ],
                     ),
