@@ -6,7 +6,9 @@ import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/utils/compartir.dart';
 import '../../core/utils/formato.dart';
 import '../../core/utils/jornada.dart';
+import '../../core/utils/whatsapp.dart';
 import '../../core/widgets/logo.dart';
+import 'calculos_cierre.dart';
 import 'cierres_repository.dart';
 import 'widgets_cierre.dart';
 
@@ -69,6 +71,35 @@ String textoCierre(
       ..writeln();
   }
 
+  // Lo primero que se quiere saber: cuánto se vendió y si la caja cuadró.
+  texto.writeln('💰 *Venta: ${formatoPesos(cierre.ventasEsperadas)}*');
+  if (cierre.recaudado > 0) {
+    final estado = estadoCaja(cierre.diferencia);
+    texto.writeln(
+      estado == EstadoCaja.cuadra
+          ? '✅ La caja cuadra'
+          : '⚠️ Caja: ${textoDiferencia(cierre.diferencia)}',
+    );
+  }
+  final top = [...detalle.lineas.where((l) => l.linea.vendido > 0)]
+    ..sort((a, b) => b.linea.vendido.compareTo(a.linea.vendido));
+  if (top.isNotEmpty) {
+    texto
+      ..writeln()
+      ..writeln('🏆 *Lo más vendido*');
+    const medallas = ['🥇', '🥈', '🥉'];
+    for (var i = 0; i < top.length && i < 3; i++) {
+      texto.writeln(
+        '${medallas[i]} ${nombreProductoCierre(top[i])}: '
+        '${top[i].linea.vendido}',
+      );
+    }
+  }
+  texto
+    ..writeln()
+    ..writeln('📋 *Detalle*')
+    ..writeln();
+
   for (final grupo in vendidoPorCategoria(detalle, categorias)) {
     texto.writeln('*${grupo.nombre.toUpperCase()}*');
     for (final l in grupo.lineas) {
@@ -116,6 +147,18 @@ Future<void> compartirTexto(
       text: textoCierre(detalle, discoteca: discoteca, categorias: categorias),
       sharePositionOrigin: origenCompartir(),
     ),
+  );
+}
+
+/// Abre WhatsApp con el resumen de la noche ya escrito (se elige a quién).
+Future<bool> enviarCierreWhatsApp(
+  DetalleCierre detalle, {
+  required String discoteca,
+  Map<String, String> categorias = const {},
+}) {
+  return abrirWhatsApp(
+    null,
+    textoCierre(detalle, discoteca: discoteca, categorias: categorias),
   );
 }
 
