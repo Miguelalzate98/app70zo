@@ -70,3 +70,15 @@ String formatoPromedio(double valor) {
   }
   return redondeado.toString().replaceAll('.', ',');
 }
+
+/// Para cuántos días alcanza lo que hay, según lo que se vende por semana.
+/// Devuelve null si el producto no tiene ventas (no hay cómo calcularlo).
+String? textoAlcance({required int stock, required double promedioSemanal}) {
+  if (promedioSemanal <= 0) return null;
+  if (stock <= 0) return 'ya no queda';
+  final dias = (stock / promedioSemanal * 7).floor();
+  if (dias < 1) return 'no alcanza ni para 1 día';
+  if (dias == 1) return 'alcanza para ~1 día';
+  if (dias > 60) return 'alcanza para más de 2 meses';
+  return 'alcanza para ~$dias días';
+}
