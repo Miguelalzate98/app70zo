@@ -183,7 +183,7 @@ class _Contenido extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         secciones: [
           Seccion.ancha([
-            _Encabezado(detalle: detalle, esAdmin: esAdmin),
+            _Encabezado(detalle: detalle),
             if (!cierre.anulado) ...[
               const SizedBox(height: 12),
               _EnviarResumen(
@@ -349,7 +349,7 @@ class _EnviarResumen extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     Text(
-                      'Venta, cuadre de caja y lo más vendido, listo para '
+                      'Lo vendido esa noche y lo que más salió, listo para '
                       'mandar.',
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: tema.colorScheme.onSurfaceVariant,
@@ -398,10 +398,9 @@ class _EnviarResumen extends StatelessWidget {
 }
 
 class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.detalle, required this.esAdmin});
+  const _Encabezado({required this.detalle});
 
   final DetalleCierre detalle;
-  final bool esAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -463,30 +462,8 @@ class _Encabezado extends StatelessWidget {
                 icono: Icons.local_bar_outlined,
                 texto: '${cierre.unidadesVendidas} vendidas',
               ),
-              if (esAdmin)
-                _Pildora(
-                  icono: Icons.trending_up,
-                  texto: 'Ganancia ${formatoPesos(detalle.gananciaBruta)}',
-                ),
             ],
           ),
-          if (cierre.recaudado > 0) ...[
-            const SizedBox(height: 12),
-            const Divider(),
-            FilaValor('Dinero recibido', formatoPesos(cierre.recaudado)),
-            for (final r in detalle.recaudos)
-              FilaValor(
-                '   ${r.nombreMetodo}',
-                formatoPesos(r.valor),
-                color: tema.colorScheme.onSurfaceVariant,
-              ),
-            FilaValor(
-              'Caja',
-              textoDiferencia(cierre.diferencia),
-              color: colorCaja(context, detalle.estado),
-              destacado: true,
-            ),
-          ],
         ],
       ),
     );
