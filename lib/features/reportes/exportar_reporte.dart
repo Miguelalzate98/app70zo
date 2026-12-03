@@ -5,7 +5,6 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/plataforma/compartir_archivo.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/logo.dart';
-import '../inventario/calculos.dart';
 import 'reporte.dart';
 
 String textoPeriodo(Periodo p) =>
@@ -53,7 +52,7 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
   xl.CellValue n(int numero) => xl.IntCellValue(numero);
 
   final r = reporte.resumen;
-  final margen = reporte.margen;
+  final dif = reporte.diferencias;
   final resumen = libro['Resumen'];
   for (final fila in <List<xl.CellValue>>[
     [t(discoteca)],
@@ -62,16 +61,15 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
     [t('Noches cerradas'), n(r.noches)],
     [t('Unidades vendidas'), n(r.unidades)],
     [t('Total vendido'), n(r.ventas)],
-    [t('Costo de lo vendido'), n(r.ventas - r.ganancia)],
-    [t('Ganancia'), n(r.ganancia)],
-    if (margen != null) [t('Margen'), t(formatoPorcentaje(margen))],
     [t('Promedio por noche'), n(r.promedioVentas)],
     [],
     [t('Compras netas'), n(reporte.totalCompras)],
     [t('Debes de esas compras'), n(reporte.deudaCompras)],
-    if (r.recaudado > 0) ...[
+    if (dif.unidadesFaltantes > 0 || dif.unidadesSobrantes > 0) ...[
       [],
-      [t('Dinero recibido'), n(r.recaudado)],
+      [t('Unidades que faltaron en conteos'), n(dif.unidadesFaltantes)],
+      [t('Valor de lo que faltó'), n(dif.valorFaltante)],
+      [t('Unidades que sobraron en conteos'), n(dif.unidadesSobrantes)],
     ],
   ]) {
     resumen.appendRow(fila);
@@ -82,16 +80,12 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
     t('Noche'),
     t('Unidades'),
     t('Venta'),
-    t('Costo'),
-    t('Ganancia'),
   ]);
   for (final c in reporte.noches) {
     noches.appendRow([
       t(formatoFechaCorta(c.jornada)),
       n(c.unidadesVendidas),
       n(c.ventasEsperadas),
-      n(c.costoVendido),
-      n(c.ventasEsperadas - c.costoVendido),
     ]);
   }
 
@@ -101,8 +95,6 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
     t('Categoría'),
     t('Unidades'),
     t('Venta'),
-    t('Costo'),
-    t('Ganancia'),
   ]);
   for (final p in reporte.productos) {
     productos.appendRow([
@@ -110,8 +102,6 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
       t(p.categoria),
       n(p.unidades),
       n(p.ventas),
-      n(p.costo),
-      n(p.ganancia),
     ]);
   }
 
@@ -220,7 +210,7 @@ Future<List<int>> pdfReporte(
         },
       );
 
-  final margen = reporte.margen;
+  final dif = reporte.diferencias;
   final logo = await logoParaPdf();
 
   documento.addPage(
@@ -246,31 +236,33 @@ Future<List<int>> pdfReporte(
         fila('Noches cerradas', '${r.noches}'),
         fila('Unidades vendidas', separarMiles(r.unidades)),
         fila('Total vendido', formatoPesos(r.ventas), fuerte: true),
-        fila('Costo de lo vendido', formatoPesos(r.ventas - r.ganancia)),
-        fila(
-          margen == null
-              ? 'Ganancia'
-              : 'Ganancia (${formatoPorcentaje(margen)})',
-          formatoPesos(r.ganancia),
-          fuerte: true,
-        ),
         fila('Promedio por noche', formatoPesos(r.promedioVentas)),
         pw.SizedBox(height: 6),
         fila('Compras netas', formatoPesos(reporte.totalCompras)),
         fila('Debes de esas compras', formatoPesos(reporte.deudaCompras)),
-        if (r.recaudado > 0)
-          fila('Dinero recibido', formatoPesos(r.recaudado)),
+        if (dif.unidadesFaltantes > 0 || dif.unidadesSobrantes > 0) ...[
+          pw.SizedBox(height: 6),
+          if (dif.unidadesFaltantes > 0)
+            fila(
+              'Faltaron en conteos (${separarMiles(dif.unidadesFaltantes)} und)',
+              formatoPesos(dif.valorFaltante),
+            ),
+          if (dif.unidadesSobrantes > 0)
+            fila(
+              'Sobraron en conteos (${separarMiles(dif.unidadesSobrantes)} und)',
+              formatoPesos(dif.valorSobrante),
+            ),
+        ],
         if (reporte.noches.isNotEmpty) ...[
           titulo('Venta de cada noche'),
           tabla(
-            ['Noche', 'Unidades', 'Venta', 'Ganancia'],
+            ['Noche', 'Unidades', 'Venta'],
             [
               for (final c in reporte.noches)
                 [
                   formatoFechaCorta(c.jornada),
                   '${c.unidadesVendidas}',
                   formatoPesos(c.ventasEsperadas),
-                  formatoPesos(c.ventasEsperadas - c.costoVendido),
                 ],
             ],
           ),
@@ -278,7 +270,7 @@ Future<List<int>> pdfReporte(
         if (reporte.productos.isNotEmpty) ...[
           titulo('Lo que más se vendió'),
           tabla(
-            ['#', 'Producto', 'Unidades', 'Venta', 'Ganancia'],
+            ['#', 'Producto', 'Unidades', 'Venta'],
             [
               for (var i = 0; i < reporte.productos.length; i++)
                 [
@@ -286,7 +278,6 @@ Future<List<int>> pdfReporte(
                   reporte.productos[i].nombre,
                   '${reporte.productos[i].unidades}',
                   formatoPesos(reporte.productos[i].ventas),
-                  formatoPesos(reporte.productos[i].ganancia),
                 ],
             ],
           ),
@@ -315,11 +306,6 @@ Future<List<int>> pdfReporte(
                 ],
             ],
           ),
-        ],
-        if (reporte.metodos.isNotEmpty && r.recaudado > 0) ...[
-          titulo('Dinero recibido'),
-          for (final m in reporte.metodos.entries)
-            fila(m.key, formatoPesos(m.value)),
         ],
       ],
     ),
