@@ -76,4 +76,40 @@ void main() {
       DateTime(2026, 11, 7, 15),
     );
   });
+
+  group('avisosDeudas', () {
+    test('avisa el día que la factura cumple 15 días, a las 3 p. m.', () {
+      final r = avisosDeudas(
+        ahora: DateTime(2026, 12, 3, 10),
+        deudas: [
+          (fecha: DateTime(2026, 12, 1), debe: 50000, proveedor: 'Postobón'),
+        ],
+      );
+      expect(r.individuales.single.hora, DateTime(2026, 12, 16, 15));
+      expect(r.viejas, 0);
+      expect(r.resumen, isEmpty);
+    });
+
+    test('las facturas pagadas no avisan', () {
+      final r = avisosDeudas(
+        ahora: DateTime(2026, 12, 3, 10),
+        deudas: [(fecha: DateTime(2026, 12, 1), debe: 0, proveedor: 'X')],
+      );
+      expect(r.individuales, isEmpty);
+    });
+
+    test('las que ya pasaron de 15 días van en un resumen', () {
+      final r = avisosDeudas(
+        ahora: DateTime(2026, 12, 3, 10),
+        deudas: [
+          (fecha: DateTime(2026, 11, 1), debe: 30000, proveedor: 'A'),
+          (fecha: DateTime(2026, 11, 10), debe: 20000, proveedor: 'B'),
+        ],
+      );
+      expect(r.individuales, isEmpty);
+      expect(r.viejas, 2);
+      expect(r.totalViejas, 50000);
+      expect(r.resumen, isNotEmpty);
+    });
+  });
 }
