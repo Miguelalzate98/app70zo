@@ -12,23 +12,47 @@ import 'package:flutter/services.dart';
 /// - [azul]: compras y proveedores.
 /// - [rojo]: cerrado, errores y lo que se anula.
 abstract final class Colores70zo {
-  static const fondo = Color(0xFF0B0B10);
-  static const superficie = Color(0xFF15151C);
-  static const superficieMedia = Color(0xFF1C1C25);
-  static const superficieAlta = Color(0xFF262631);
-  static const borde = Color(0xFF2E2E3A);
+  /// Modo claro (para usar de día o con mucha luz). Se elige en Ajustes y
+  /// se guarda en el equipo; ver modo_claro.dart.
+  static bool claro = false;
+
+  // Los fondos, bordes y textos cambian con el modo. Los de significado
+  // (verde, naranja...) son los mismos, pero más oscuros en el modo claro.
+  static Color get fondo =>
+      claro ? const Color(0xFFF3F3F7) : const Color(0xFF0B0B10);
+  static Color get superficie =>
+      claro ? const Color(0xFFFFFFFF) : const Color(0xFF15151C);
+  static Color get superficieMedia =>
+      claro ? const Color(0xFFFFFFFF) : const Color(0xFF1C1C25);
+  static Color get superficieAlta =>
+      claro ? const Color(0xFFECECF1) : const Color(0xFF262631);
+  static Color get borde =>
+      claro ? const Color(0xFFDADAE2) : const Color(0xFF2E2E3A);
   static const acento = Color(0xFFFFB020);
   static const acentoClaro = Color(0xFFFFC94D);
-  static const texto = Color(0xFFF2F2F5);
-  // Gris de los textos de ayuda: claro para que se lea bien en el negro.
-  static const textoSecundario = Color(0xFFB8B8C6);
-  static const peligro = Color(0xFFFF5C5C);
+  static Color get texto =>
+      claro ? const Color(0xFF17171F) : const Color(0xFFF2F2F5);
+  // Gris de los textos de ayuda: con buen contraste en cada modo.
+  static Color get textoSecundario =>
+      claro ? const Color(0xFF5B5B6B) : const Color(0xFFB8B8C6);
 
-  static const verde = Color(0xFF4ADE80);
-  static const naranja = Color(0xFFFF8A4C);
-  static const azul = Color(0xFF60A5FA);
-  static const morado = Color(0xFF8E5CFF);
-  static const rojo = peligro;
+  /// Ámbar para textos y flechas: en el modo claro, más oscuro para que se
+  /// lea sobre blanco (los botones llenos siguen con el ámbar de siempre).
+  static Color get acentoTexto =>
+      claro ? const Color(0xFFB45309) : acento;
+  // En el modo claro, tonos más oscuros para que se lean sobre blanco.
+  static Color get peligro =>
+      claro ? const Color(0xFFDC2626) : const Color(0xFFFF5C5C);
+
+  static Color get verde =>
+      claro ? const Color(0xFF15803D) : const Color(0xFF4ADE80);
+  static Color get naranja =>
+      claro ? const Color(0xFFC2410C) : const Color(0xFFFF8A4C);
+  static Color get azul =>
+      claro ? const Color(0xFF2563EB) : const Color(0xFF60A5FA);
+  static Color get morado =>
+      claro ? const Color(0xFF7C3AED) : const Color(0xFF8E5CFF);
+  static Color get rojo => peligro;
 
   /// Degradados de las tarjetas grandes.
   static const nocheAbierta = [Color(0xFF8E5CFF), Color(0xFF3F1F8C)];
@@ -49,9 +73,11 @@ abstract final class Radios70zo {
 }
 
 ThemeData construirTema() {
+  final claro = Colores70zo.claro;
+  final acentoTexto = Colores70zo.acentoTexto;
   final esquema = ColorScheme.fromSeed(
     seedColor: Colores70zo.acento,
-    brightness: Brightness.dark,
+    brightness: claro ? Brightness.light : Brightness.dark,
   ).copyWith(
     primary: Colores70zo.acento,
     onPrimary: Colors.black,
@@ -72,7 +98,7 @@ ThemeData construirTema() {
 
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: claro ? Brightness.light : Brightness.dark,
     colorScheme: esquema,
   );
   final textos = base.textTheme.copyWith(
@@ -120,34 +146,46 @@ ThemeData construirTema() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 6,
-      shadowColor: Colors.black,
+      shadowColor: claro ? Colors.black26 : Colors.black,
       centerTitle: false,
       toolbarHeight: 64,
       titleSpacing: 20,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           bottom: Radius.circular(Radios70zo.grande),
         ),
       ),
-      iconTheme: const IconThemeData(color: Colores70zo.acento, size: 24),
+      iconTheme: IconThemeData(color: acentoTexto, size: 24),
       actionsIconTheme:
-      const IconThemeData(color: Colores70zo.texto, size: 24),
-      actionsPadding: const EdgeInsets.only(right: 8),
+      IconThemeData(color: Colores70zo.texto, size: 24),
+      actionsPadding: EdgeInsets.only(right: 8),
       titleTextStyle: textos.titleLarge?.copyWith(
         color: Colores70zo.texto,
         fontSize: 22,
         fontWeight: FontWeight.w900,
       ),
-      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+      systemOverlayStyle: (claro
+              ? SystemUiOverlayStyle.dark
+              : SystemUiOverlayStyle.light)
+          .copyWith(
         statusBarColor: Colors.transparent,
       ),
     ),
 
-    cardTheme: const CardThemeData(
+    cardTheme: CardThemeData(
       color: Colores70zo.superficieMedia,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: redondoTarjeta,
+      // En el modo claro las tarjetas blancas llevan un borde suave para
+      // separarse del fondo.
+      shape: claro
+          ? RoundedRectangleBorder(
+              borderRadius: const BorderRadius.all(
+                Radius.circular(Radios70zo.tarjeta),
+              ),
+              side: BorderSide(color: Colores70zo.borde),
+            )
+          : redondoTarjeta,
       clipBehavior: Clip.antiAlias,
     ),
 
@@ -155,19 +193,19 @@ ThemeData construirTema() {
       filled: true,
       fillColor: Colores70zo.superficieAlta,
       contentPadding:
-      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: bordeCampo(Colors.transparent),
       enabledBorder: bordeCampo(Colors.transparent),
       disabledBorder: bordeCampo(Colors.transparent),
       focusedBorder: bordeCampo(Colores70zo.acento),
       errorBorder: bordeCampo(Colores70zo.peligro, 1),
       focusedErrorBorder: bordeCampo(Colores70zo.peligro),
-      labelStyle: const TextStyle(color: Colores70zo.textoSecundario),
-      floatingLabelStyle: const TextStyle(
-        color: Colores70zo.acento,
+      labelStyle: TextStyle(color: Colores70zo.textoSecundario),
+      floatingLabelStyle: TextStyle(
+        color: acentoTexto,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: Colores70zo.textoSecundario),
+      hintStyle: TextStyle(color: Colores70zo.textoSecundario),
       prefixIconColor: Colores70zo.textoSecundario,
       suffixIconColor: Colores70zo.textoSecundario,
     ),
@@ -175,27 +213,27 @@ ThemeData construirTema() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: redondoPequeno,
-        minimumSize: const Size(48, 52),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        minimumSize: Size(48, 52),
+        textStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: redondoPequeno,
-        minimumSize: const Size(48, 52),
-        side: const BorderSide(color: Colores70zo.borde, width: 1.5),
+        minimumSize: Size(48, 52),
+        side: BorderSide(color: Colores70zo.borde, width: 1.5),
         foregroundColor: Colores70zo.texto,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Colores70zo.acento,
+        foregroundColor: acentoTexto,
         shape: redondoPequeno,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontWeight: FontWeight.w700),
       ),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: Colores70zo.acento,
       foregroundColor: Colors.black,
       elevation: 4,
@@ -207,28 +245,28 @@ ThemeData construirTema() {
       backgroundColor: Colores70zo.superficieMedia,
       selectedColor: Colores70zo.acento.withValues(alpha: 0.2),
       secondarySelectedColor: Colores70zo.acento.withValues(alpha: 0.2),
-      checkmarkColor: Colores70zo.acento,
+      checkmarkColor: acentoTexto,
       side: BorderSide.none,
-      shape: const StadiumBorder(),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      labelStyle: const TextStyle(
+      shape: StadiumBorder(),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      labelStyle: TextStyle(
         color: Colores70zo.texto,
         fontWeight: FontWeight.w600,
       ),
-      secondaryLabelStyle: const TextStyle(
-        color: Colores70zo.acento,
+      secondaryLabelStyle: TextStyle(
+        color: acentoTexto,
         fontWeight: FontWeight.w800,
       ),
     ),
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: const WidgetStatePropertyAll(
+        shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
         ),
-        side: const WidgetStatePropertyAll(
+        side: WidgetStatePropertyAll(
           BorderSide(color: Colores70zo.borde, width: 1.5),
         ),
         backgroundColor: WidgetStateProperty.resolveWith(
@@ -238,13 +276,13 @@ ThemeData construirTema() {
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
               (estados) => estados.contains(WidgetState.selected)
-              ? Colores70zo.acento
+              ? acentoTexto
               : Colores70zo.textoSecundario,
         ),
       ),
     ),
 
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: Colores70zo.superficie,
       modalBackgroundColor: Colores70zo.superficie,
       surfaceTintColor: Colors.transparent,
@@ -266,51 +304,78 @@ ThemeData construirTema() {
       shape: redondoGrande,
       titleTextStyle: textos.titleLarge?.copyWith(color: Colores70zo.texto),
     ),
-    datePickerTheme: const DatePickerThemeData(
+    datePickerTheme: DatePickerThemeData(
       backgroundColor: Colores70zo.superficie,
       surfaceTintColor: Colors.transparent,
       shape: redondoGrande,
     ),
-    popupMenuTheme: const PopupMenuThemeData(
+    popupMenuTheme: PopupMenuThemeData(
       color: Colores70zo.superficieAlta,
       surfaceTintColor: Colors.transparent,
       shape: redondoPequeno,
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Colores70zo.superficieAlta,
       contentTextStyle: TextStyle(
         color: Colores70zo.texto,
         fontWeight: FontWeight.w600,
       ),
-      actionTextColor: Colores70zo.acento,
+      actionTextColor: acentoTexto,
       shape: redondoPequeno,
       insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),
 
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
       iconColor: Colores70zo.textoSecundario,
       shape: redondoPequeno,
       contentPadding: EdgeInsets.symmetric(horizontal: 20),
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: Colores70zo.borde,
       thickness: 1,
       space: 1,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: Colores70zo.acento,
       linearTrackColor: Colores70zo.superficieAlta,
     ),
-    navigationRailTheme: const NavigationRailThemeData(
+    navigationRailTheme: NavigationRailThemeData(
       backgroundColor: Colores70zo.superficie,
     ),
-    tooltipTheme: const TooltipThemeData(
+    tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: Colores70zo.superficieAlta,
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
       textStyle: TextStyle(color: Colores70zo.texto),
+    ),
+  );
+}
+
+/// Vuelve a dibujar toda la app (al cambiar entre modo claro y oscuro,
+/// para que hasta los colores fijos tomen el modo nuevo).
+void reconstruirTodaLaApp() {
+  void marcar(Element elemento) {
+    elemento.markNeedsBuild();
+    elemento.visitChildren(marcar);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(marcar);
+}
+
+/// Barras del sistema (hora, batería y botones de abajo) del color del
+/// fondo, con íconos que se vean en cada modo.
+void ajustarBarrasDelSistema() {
+  final claro = Colores70zo.claro;
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: claro ? Brightness.dark : Brightness.light,
+      statusBarBrightness: claro ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: Colores70zo.fondo,
+      systemNavigationBarIconBrightness:
+          claro ? Brightness.dark : Brightness.light,
     ),
   );
 }
