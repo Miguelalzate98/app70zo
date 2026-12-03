@@ -28,32 +28,6 @@ int stockInicial({
   return stockSistema - entradas + salidas - ajustes;
 }
 
-enum EstadoCaja {
-  /// El dinero recaudado es igual a lo vendido.
-  cuadra,
-
-  /// Entró menos dinero del que corresponde a lo vendido.
-  faltante,
-
-  /// Entró más dinero del que corresponde a lo vendido.
-  sobrante,
-}
-
-/// Diferencia de caja: positiva si sobra dinero, negativa si falta.
-int diferenciaCaja({required int recaudado, required int esperado}) =>
-    recaudado - esperado;
-
-EstadoCaja estadoCaja(int diferencia) {
-  if (diferencia == 0) return EstadoCaja.cuadra;
-  return diferencia < 0 ? EstadoCaja.faltante : EstadoCaja.sobrante;
-}
-
-String etiquetaCaja(EstadoCaja estado) => switch (estado) {
-  EstadoCaja.cuadra => 'Cuadra',
-  EstadoCaja.faltante => 'Faltante',
-  EstadoCaja.sobrante => 'Sobrante',
-};
-
 /// Día anterior a una jornada (las jornadas son fechas sin hora).
 DateTime jornadaAnterior(DateTime jornada) =>
     DateTime(jornada.year, jornada.month, jornada.day - 1);
