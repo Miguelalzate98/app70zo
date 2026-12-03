@@ -35,7 +35,8 @@ List<Color> get _coloresCategoria => [
   Color(0xFF80CBC4),
 ];
 
-/// Reportes por periodo: ventas, ganancia, compras y lo que se debe.
+/// Reportes por periodo: lo que se vendió, lo que se compró y lo que se
+/// perdió en los conteos.
 /// Solo administrador.
 class PantallaReportes extends ConsumerStatefulWidget {
   const PantallaReportes({super.key});
@@ -305,7 +306,7 @@ class _Vacio extends StatelessWidget {
       pasos: const [
         'Al terminar cada noche, ciérrala en "Ventas de la noche".',
         'Registra en "Compras" lo que llega de los proveedores.',
-        'Vuelve aquí: verás ventas, ganancia y lo que más se vende.',
+        'Vuelve aquí: verás lo que más sale y lo que se compró.',
       ],
       accion: 'Ir a Ventas de la noche',
       iconoAccion: Icons.nightlife,
@@ -332,7 +333,7 @@ class _Contenido extends StatelessWidget {
     final productos = todosLosProductos
         ? reporte.productos
         : reporte.productos.take(10).toList();
-    final totalMetodos = reporte.metodos.values.fold<int>(0, (s, v) => s + v);
+    final diferencias = reporte.diferencias;
 
     Widget grupo(List<Widget> piezas) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -422,14 +423,21 @@ class _Contenido extends StatelessWidget {
           const _Titulo('Compras por proveedor', Icons.storefront_outlined),
           for (final p in reporte.proveedores) _FilaProveedor(proveedor: p),
         ]),
-      if (reporte.metodos.isNotEmpty && totalMetodos > 0)
+      if (diferencias.unidadesFaltantes > 0 ||
+          diferencias.unidadesSobrantes > 0)
         grupo([
-          const _Titulo('Dinero recibido', Icons.payments_outlined),
-          for (final m in reporte.metodos.entries)
+          const _Titulo('Diferencias en los conteos', Icons.fact_check_outlined),
+          if (diferencias.unidadesFaltantes > 0)
             _FilaSimple(
-              m.key,
-              '${formatoPesos(m.value)} · '
-                  '${formatoPorcentaje(m.value / totalMetodos)}',
+              'Faltaron ${separarMiles(diferencias.unidadesFaltantes)} '
+                  '${diferencias.unidadesFaltantes == 1 ? 'unidad' : 'unidades'}',
+              formatoPesos(diferencias.valorFaltante),
+            ),
+          if (diferencias.unidadesSobrantes > 0)
+            _FilaSimple(
+              'Sobraron ${separarMiles(diferencias.unidadesSobrantes)} '
+                  '${diferencias.unidadesSobrantes == 1 ? 'unidad' : 'unidades'}',
+              formatoPesos(diferencias.valorSobrante),
             ),
         ]),
     ];
@@ -534,7 +542,6 @@ class _TarjetaVentas extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final r = reporte.resumen;
-    final margen = reporte.margen;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -590,18 +597,16 @@ class _TarjetaVentas extends StatelessWidget {
               children: [
                 Expanded(
                   child: _DatoBlanco(
-                    titulo: margen == null
-                        ? 'Ganancia'
-                        : 'Ganancia (${formatoPorcentaje(margen)})',
-                    valor: r.ganancia,
-                    icono: Icons.trending_up_rounded,
+                    titulo: 'Unidades por noche',
+                    valor: separarMiles((r.unidades / r.noches).round()),
+                    icono: Icons.local_bar_outlined,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _DatoBlanco(
-                    titulo: 'Promedio por noche',
-                    valor: r.promedioVentas,
+                    titulo: 'Venta por noche',
+                    valor: formatoPesos(r.promedioVentas),
                     icono: Icons.calendar_today_rounded,
                   ),
                 ),
@@ -622,7 +627,7 @@ class _DatoBlanco extends StatelessWidget {
   });
 
   final String titulo;
-  final int valor;
+  final String valor;
   final IconData icono;
 
   @override
@@ -654,12 +659,16 @@ class _DatoBlanco extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          _Pesos(
-            valor,
-            estilo: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 18,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              valor,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+              ),
             ),
           ),
         ],
@@ -1057,8 +1066,8 @@ class _Podio extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       Text(
-                        '${productos[i].unidades} vendidas · ganancia '
-                            '${formatoPesos(productos[i].ganancia)}',
+                        '${productos[i].unidades} vendidas · '
+                            '${productos[i].categoria}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -1112,8 +1121,7 @@ class _FilaProducto extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${producto.unidades} und · ganancia '
-                      '${formatoPesos(producto.ganancia)}',
+                  '${producto.unidades} und · ${producto.categoria}',
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: tema.colorScheme.onSurfaceVariant,
                   ),
