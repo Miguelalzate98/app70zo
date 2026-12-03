@@ -38,7 +38,7 @@ class Logo70zo extends StatelessWidget {
             child: Text(
               '70zo',
               style: TextStyle(
-                color: Colores70zo.acento,
+                color: Colores70zo.acentoTexto,
                 fontWeight: FontWeight.w900,
                 fontSize: tamano * 0.3,
               ),
