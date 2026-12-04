@@ -14,14 +14,6 @@ final usuariosRepositoryProvider = Provider<UsuariosRepository>((ref) {
   );
 });
 
-final usuariosActivosProvider = StreamProvider<List<Usuario>>((ref) {
-  return ref.watch(usuariosRepositoryProvider).observarActivos();
-});
-
-final todosUsuariosProvider = StreamProvider<List<Usuario>>((ref) {
-  return ref.watch(usuariosRepositoryProvider).observarTodos();
-});
-
 /// Quién tiene la sesión abierta (null = nadie, se muestra el ingreso).
 ///
 /// Mientras hay sesión, se vigila la fila del usuario: si lo desactivan,
