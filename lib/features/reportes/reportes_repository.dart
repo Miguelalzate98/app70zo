@@ -257,7 +257,6 @@ class ReportesRepository {
       categoria: categoria.nombre,
       unidades: linea.vendido,
       precioVenta: linea.precioVenta,
-      costoUnitario: linea.costoUnitario,
     );
   }
 }
