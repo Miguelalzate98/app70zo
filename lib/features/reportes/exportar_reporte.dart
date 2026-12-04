@@ -131,6 +131,19 @@ List<int> excelReporte(Reporte reporte, {required String discoteca}) {
     ]);
   }
 
+  if (reporte.perdidas.isNotEmpty) {
+    final perdidas = libro['Pérdidas'];
+    perdidas.appendRow([t('Tipo'), t('Registros'), t('Unidades'), t('Costo')]);
+    for (final p in reporte.perdidas) {
+      perdidas.appendRow([
+        t(p.tipo.etiqueta),
+        n(p.registros),
+        n(p.unidades),
+        n(p.costo),
+      ]);
+    }
+  }
+
   if (libro.sheets.containsKey('Sheet1')) libro.delete('Sheet1');
   libro.setDefaultSheet('Resumen');
   return libro.encode() ?? <int>[];
@@ -281,6 +294,20 @@ Future<List<int>> pdfReporte(
             [
               for (final c in reporte.categorias)
                 [c.nombre, separarMiles(c.unidades)],
+            ],
+          ),
+        ],
+        if (reporte.perdidas.isNotEmpty) ...[
+          titulo('Pérdidas'),
+          tabla(
+            ['Tipo', 'Unidades', 'Costo'],
+            [
+              for (final p in reporte.perdidas)
+                [
+                  p.tipo.etiqueta,
+                  separarMiles(p.unidades),
+                  formatoPesos(p.costo),
+                ],
             ],
           ),
         ],
