@@ -23,7 +23,6 @@ import '../compras/compras_providers.dart';
 import '../compras/compras_repository.dart';
 import '../compras/pantalla_deudas.dart';
 import '../cuenta/cuenta_providers.dart';
-import '../inventario/calculos.dart';
 import '../inventario/inventario_providers.dart';
 import '../pedido/pedido_providers.dart';
 import '../pedido/tarjeta_pedido_inicio.dart';
@@ -1453,11 +1452,6 @@ class _ResumenBodega extends ConsumerWidget {
     final costo = activos.fold<int>(0, (s, i) => s + i.valorCosto);
     final unidades =
         activos.fold<int>(0, (s, i) => s + (i.stock > 0 ? i.stock : 0));
-    final porAcabarse = activos
-        .where(
-          (i) => !i.sinConteoInicial && i.estado != EstadoStock.normal,
-        )
-        .length;
 
     Widget cifra(String titulo, String valor, Color color) => Expanded(
           child: Column(
@@ -1509,10 +1503,11 @@ class _ResumenBodega extends ConsumerWidget {
                 tema.colorScheme.onSurface,
               ),
               const SizedBox(width: 12),
+              // Lo que se está acabando va en la tarjeta "Hay que pedir".
               cifra(
-                'Por agotarse',
-                porAcabarse == 1 ? '1 producto' : '$porAcabarse productos',
-                porAcabarse == 0 ? tema.colorScheme.onSurface : _naranja,
+                'Productos',
+                '${activos.length}',
+                tema.colorScheme.onSurface,
               ),
             ],
           ),
