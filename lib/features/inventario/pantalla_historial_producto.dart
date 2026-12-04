@@ -87,17 +87,59 @@ ProductoConStock? _buscar(List<ProductoConStock>? productos, String id) {
   return null;
 }
 
+/// Qué movimientos se ven en el historial.
+enum FiltroHistorial {
+  todo('Todo'),
+  entradas('Entradas'),
+  ventas('Ventas'),
+  perdidas('Pérdidas'),
+  conteos('Conteos');
+
+  const FiltroHistorial(this.etiqueta);
+
+  final String etiqueta;
+
+  bool deja(String codigo) {
+    final tipo = TipoMovimiento.desdeCodigo(codigo);
+    return switch (this) {
+      FiltroHistorial.todo => true,
+      FiltroHistorial.entradas =>
+        tipo == TipoMovimiento.compra || tipo == TipoMovimiento.inicial,
+      FiltroHistorial.ventas => tipo == TipoMovimiento.venta,
+      FiltroHistorial.perdidas => tipo != null &&
+          (tipo.esSalida || tipo == TipoMovimiento.devolucionProveedor),
+      FiltroHistorial.conteos => tipo == TipoMovimiento.ajuste,
+    };
+  }
+}
+
+/// Movimientos que se traen de a cada vez.
+const _porPagina = 100;
+
 /// Historial de un producto: cada vez que entró o salió una unidad, por
 /// qué, quién lo hizo y cuántas quedaron.
-class PantallaHistorialProducto extends ConsumerWidget {
+class PantallaHistorialProducto extends ConsumerStatefulWidget {
   const PantallaHistorialProducto({super.key, required this.productoId});
 
   final String productoId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PantallaHistorialProducto> createState() =>
+      _PantallaHistorialProductoState();
+}
+
+class _PantallaHistorialProductoState
+    extends ConsumerState<PantallaHistorialProducto> {
+  int _limite = _porPagina;
+  FiltroHistorial _filtro = FiltroHistorial.todo;
+
+  @override
+  Widget build(BuildContext context) {
+    final productoId = widget.productoId;
     final productos = ref.watch(productosConStockProvider).value;
-    final movimientos = ref.watch(movimientosProductoProvider(productoId));
+    final movimientos = ref.watch(
+      movimientosProductoProvider((productoId: productoId, limite: _limite)),
+    );
 
     final item = _buscar(productos, productoId);
 
@@ -122,7 +164,14 @@ class PantallaHistorialProducto extends ConsumerWidget {
                   'conteos.',
             );
           }
-          return _Contenido(item: item, lista: lista);
+          return _Contenido(
+            item: item,
+            lista: lista,
+            filtro: _filtro,
+            hayMas: lista.length >= _limite,
+            onFiltro: (f) => setState(() => _filtro = f),
+            onMas: () => setState(() => _limite += _porPagina * 2),
+          );
         },
       ),
     );
@@ -130,10 +179,21 @@ class PantallaHistorialProducto extends ConsumerWidget {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.item, required this.lista});
+  const _Contenido({
+    required this.item,
+    required this.lista,
+    required this.filtro,
+    required this.hayMas,
+    required this.onFiltro,
+    required this.onMas,
+  });
 
   final ProductoConStock item;
   final List<MovimientoConUsuario> lista;
+  final FiltroHistorial filtro;
+  final bool hayMas;
+  final ValueChanged<FiltroHistorial> onFiltro;
+  final VoidCallback onMas;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +212,7 @@ class _Contenido extends StatelessWidget {
     final filas = <Widget>[];
     DateTime? diaAnterior;
     for (var i = 0; i < lista.length; i++) {
+      if (!filtro.deja(lista[i].movimiento.tipo)) continue;
       final fecha = lista[i].movimiento.fecha;
       final dia = DateTime(fecha.year, fecha.month, fecha.day);
       if (dia != diaAnterior) {
@@ -169,15 +230,41 @@ class _Contenido extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             _Resumen(item: item, resumen: resumen),
-            const SizedBox(height: 8),
-            ...filas,
-            if (lista.length >= 100)
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final f in FiltroHistorial.values) ...[
+                    if (f != FiltroHistorial.todo) const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(f.etiqueta),
+                      selected: filtro == f,
+                      onSelected: (_) => onFiltro(f),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (filas.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.only(top: 24),
                 child: Text(
-                  'Se muestran los últimos 100 movimientos.',
+                  'No hay movimientos de este tipo en lo que se cargó.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ...filas,
+            if (hayMas)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Center(
+                  child: TextButton.icon(
+                    onPressed: onMas,
+                    icon: const Icon(Icons.expand_more_rounded),
+                    label: const Text('Ver movimientos más viejos'),
+                  ),
                 ),
               ),
           ],
