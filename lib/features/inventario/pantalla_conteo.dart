@@ -86,6 +86,14 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
   bool _soloSinConteo = false;
   bool _guardando = false;
 
+  /// Conteo a ciegas: no se muestra cuánto dice la app mientras se cuenta,
+  /// para que el conteo no se acomode a lo esperado.
+  bool _aCiegas = false;
+
+  /// Categoría que se está contando (null = todas). Se puede contar por
+  /// partes: lo que no se escribe no cambia.
+  String? _categoria;
+
   @override
   void dispose() {
     for (final control in [..._cajas.values, ..._sueltas.values]) {
@@ -144,6 +152,7 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
 
   bool _coincide(ProductoConStock item) {
     if (_soloSinConteo && !item.sinConteoInicial) return false;
+    if (_categoria != null && item.categoria.id != _categoria) return false;
     if (_busqueda.isEmpty) return true;
     final texto = '${item.producto.nombre} ${item.producto.presentacion} '
             '${item.categoria.nombre}'
@@ -275,16 +284,26 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
                   onChanged: (texto) => setState(() => _busqueda = texto),
                 ),
               ),
-              SwitchListTile(
-                title: const Text('Solo productos sin conteo inicial'),
-                value: _soloSinConteo,
-                onChanged: (valor) => setState(() => _soloSinConteo = valor),
+              _Filtros(
+                aCiegas: _aCiegas,
+                soloSinConteo: _soloSinConteo,
+                categoria: _categoria,
+                categorias: {
+                  for (final item in activos)
+                    item.categoria.id: item.categoria.nombre,
+                },
+                onCiegas: (v) => setState(() => _aCiegas = v),
+                onSinConteo: (v) => setState(() => _soloSinConteo = v),
+                onCategoria: (v) => setState(() => _categoria = v),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'Escribe lo que hay físicamente. Deja vacío lo que no '
-                  'contaste: no cambia.',
+                  _aCiegas
+                      ? 'Escribe lo que hay físicamente. Las diferencias se '
+                          'ven al guardar.'
+                      : 'Escribe lo que hay físicamente. Deja vacío lo que '
+                          'no contaste: no cambia.',
                 ),
               ),
               if (anteriores != null && anteriores.isNotEmpty)
@@ -295,7 +314,7 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
                   secciones: [Seccion.rejilla(_filas(visibles))],
                 ),
               ),
-              if (dif.faltan > 0 || dif.sobran > 0)
+              if (!_aCiegas && (dif.faltan > 0 || dif.sobran > 0))
                 _BarraDiferencias(
                   faltan: dif.faltan,
                   sobran: dif.sobran,
@@ -368,7 +387,12 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
     if (contado == null) {
       estadoTexto = item.sinConteoInicial
           ? 'Sin conteo inicial'
-          : 'En la app: ${item.stock}';
+          : _aCiegas
+              ? 'Sin contar'
+              : 'En la app: ${item.stock}';
+    } else if (_aCiegas && !item.sinConteoInicial) {
+      estadoTexto = 'Contado: $contado';
+      estadoColor = tema.colorScheme.primary;
     } else if (item.sinConteoInicial) {
       estadoTexto = 'Inicial: $contado';
       estadoColor = tema.colorScheme.primary;
@@ -425,6 +449,70 @@ class _PantallaConteoState extends ConsumerState<PantallaConteo> {
           ),
           const SizedBox(height: 4),
           Text(estadoTexto, style: TextStyle(color: estadoColor)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Filtros del conteo: a ciegas, solo sin conteo inicial y por categoría.
+class _Filtros extends StatelessWidget {
+  const _Filtros({
+    required this.aCiegas,
+    required this.soloSinConteo,
+    required this.categoria,
+    required this.categorias,
+    required this.onCiegas,
+    required this.onSinConteo,
+    required this.onCategoria,
+  });
+
+  final bool aCiegas;
+  final bool soloSinConteo;
+  final String? categoria;
+  final Map<String, String> categorias;
+  final ValueChanged<bool> onCiegas;
+  final ValueChanged<bool> onSinConteo;
+  final ValueChanged<String?> onCategoria;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          FilterChip(
+            avatar: Icon(
+              aCiegas ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+              size: 18,
+            ),
+            label: const Text('A ciegas'),
+            tooltip: 'No mostrar cuánto dice la app mientras se cuenta',
+            selected: aCiegas,
+            showCheckmark: false,
+            onSelected: onCiegas,
+          ),
+          const SizedBox(width: 8),
+          FilterChip(
+            label: const Text('Sin conteo inicial'),
+            selected: soloSinConteo,
+            onSelected: onSinConteo,
+          ),
+          const SizedBox(width: 16),
+          ChoiceChip(
+            label: const Text('Todas'),
+            selected: categoria == null,
+            onSelected: (_) => onCategoria(null),
+          ),
+          for (final entrada in categorias.entries) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: Text(entrada.value),
+              selected: categoria == entrada.key,
+              onSelected: (_) => onCategoria(entrada.key),
+            ),
+          ],
         ],
       ),
     );
