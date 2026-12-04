@@ -412,6 +412,23 @@ class _Contenido extends StatelessWidget {
           const _Titulo('Compras por proveedor', Icons.storefront_outlined),
           for (final p in reporte.proveedores) _FilaProveedor(proveedor: p),
         ]),
+      if (reporte.perdidas.isNotEmpty)
+        grupo([
+          const _Titulo('Pérdidas', Icons.heart_broken_outlined),
+          for (final p in reporte.perdidas)
+            _FilaSimple(
+              '${p.tipo.etiqueta} · ${separarMiles(p.unidades)} '
+                  '${p.unidades == 1 ? 'unidad' : 'unidades'}',
+              formatoPesos(p.costo),
+            ),
+          const Divider(height: 16),
+          _FilaSimple(
+            'Total: ${separarMiles(reporte.unidadesPerdidas)} '
+                '${reporte.unidadesPerdidas == 1 ? 'unidad' : 'unidades'} '
+                '(a costo)',
+            formatoPesos(reporte.costoPerdidas),
+          ),
+        ]),
       if (diferencias.unidadesFaltantes > 0 ||
           diferencias.unidadesSobrantes > 0)
         grupo([
