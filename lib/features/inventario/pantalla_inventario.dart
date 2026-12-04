@@ -7,11 +7,13 @@ import '../../core/widgets/adaptable.dart';
 import '../../core/errores.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
+import '../../core/widgets/lector_codigo.dart';
 import '../acceso/acceso_providers.dart';
 import '../ajustes/ajustes_providers.dart';
 import '../pedido/calculos_pedido.dart';
 import '../pedido/pedido_providers.dart';
 import 'calculos.dart';
+import 'codigos_barras.dart';
 import 'exportar_productos.dart';
 import 'fotos_productos.dart';
 import 'inventario_providers.dart';
@@ -97,6 +99,33 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
         SnackBar(content: Text('No se pudo crear el Excel: $error')),
       );
     }
+  }
+
+  /// Leyó un código con la cámara: abre ese producto.
+  void _buscarPorCodigo(
+    String codigo,
+    List<ProductoConStock> lista,
+    bool esAdmin,
+  ) {
+    final codigos = ref.read(codigosBarrasProvider).value ?? const {};
+    final id = productoConCodigo(codigos, codigo);
+    for (final item in lista) {
+      if (item.producto.id == id) {
+        _abrirProducto(item, esAdmin);
+        return;
+      }
+    }
+    HapticFeedback.heavyImpact();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'El código $codigo no es de ningún producto. Agrégalo al '
+            'editar el producto.',
+          ),
+        ),
+      );
   }
 
   void _abrirProducto(ProductoConStock item, bool esAdmin) {
@@ -321,7 +350,10 @@ class _PantallaInventarioState extends ConsumerState<PantallaInventario> {
                     borderSide: BorderSide.none,
                   ),
                   suffixIcon: _busqueda.isEmpty
-                      ? null
+                      ? BotonLeerCodigo(
+                          onCodigo: (codigo) =>
+                              _buscarPorCodigo(codigo, lista, esAdmin),
+                        )
                       : IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () {
@@ -1108,7 +1140,7 @@ class _TablaProductos extends StatefulWidget {
 }
 
 /// Por qué columna se ordena la tabla.
-enum _Columna { producto, categoria, hay, costo, venta, ganas }
+enum _Columna { producto, categoria, hay, costo, venta }
 
 class _TablaProductosState extends State<_TablaProductos> {
   /// null = el orden de siempre (por categoría).
@@ -1148,9 +1180,6 @@ class _TablaProductosState extends State<_TablaProductos> {
             a.producto.costoUnitario.compareTo(b.producto.costoUnitario),
           _Columna.venta =>
             a.producto.precioVenta.compareTo(b.producto.precioVenta),
-          _Columna.ganas => (a.producto.precioVenta -
-                  a.producto.costoUnitario)
-              .compareTo(b.producto.precioVenta - b.producto.costoUnitario),
         };
     final lista = [...widget.items]
       ..sort((a, b) => _ascendente ? comparar(a, b) : comparar(b, a));
@@ -1236,7 +1265,6 @@ class _TablaProductosState extends State<_TablaProductos> {
                 if (esAdmin) ...[
                   titulo(2, 'COSTO C/U', _Columna.costo, derecha: true),
                   titulo(2, 'VENTA C/U', _Columna.venta, derecha: true),
-                  titulo(2, 'GANAS C/U', _Columna.ganas, derecha: true),
                 ],
                 const SizedBox(width: 32),
               ],
@@ -1276,10 +1304,6 @@ class _FilaTabla extends StatelessWidget {
     final tema = Theme.of(context);
     final producto = item.producto;
     final color = _colorCategoria(item);
-    final ganancia = producto.precioVenta - producto.costoUnitario;
-    final conGanancia =
-        producto.precioVenta > 0 && producto.costoUnitario > 0;
-    const verde = Color(0xFF4ADE80);
     final apagado = tema.colorScheme.onSurfaceVariant;
 
     return InkWell(
@@ -1382,24 +1406,6 @@ class _FilaTabla extends StatelessWidget {
                     color: producto.precioVenta == 0
                         ? tema.colorScheme.error
                         : null,
-                  ),
-                ),
-                derecha: true,
-              ),
-              celda(
-                2,
-                Text(
-                  conGanancia
-                      ? '${formatoPesos(ganancia)} · '
-                          '${(ganancia * 100 / producto.precioVenta).round()} %'
-                      : '—',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: !conGanancia
-                        ? apagado
-                        : ganancia < 0
-                            ? tema.colorScheme.error
-                            : verde,
                   ),
                 ),
                 derecha: true,
