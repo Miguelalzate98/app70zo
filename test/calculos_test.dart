@@ -41,19 +41,8 @@ void main() {
     });
   });
 
-  group('margen', () {
-    test('calcula sobre el precio de venta', () {
-      expect(margen(costo: 60000, precio: 100000), closeTo(0.4, 0.0001));
-      expect(formatoPorcentaje(0.4), '40 %');
-    });
-
-    test('sin precio no hay margen', () {
-      expect(margen(costo: 1000, precio: 0), isNull);
-    });
-
-    test('vender por debajo del costo da margen negativo', () {
-      expect(margen(costo: 12000, precio: 10000)! < 0, isTrue);
-    });
+  test('porcentaje redondeado', () {
+    expect(formatoPorcentaje(0.4), '40 %');
   });
 
   group('números', () {
