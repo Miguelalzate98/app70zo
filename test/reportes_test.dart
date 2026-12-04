@@ -79,7 +79,6 @@ void main() {
           categoria: 'Cerveza',
           unidades: 40,
           precioVenta: 10000,
-          costoUnitario: 4000,
         ),
         LineaVendida(
           productoId: 'cerveza',
@@ -87,7 +86,6 @@ void main() {
           categoria: 'Cerveza',
           unidades: 30,
           precioVenta: 10000,
-          costoUnitario: 4000,
         ),
         LineaVendida(
           productoId: 'aguardiente',
@@ -95,7 +93,6 @@ void main() {
           categoria: 'Aguardiente',
           unidades: 10,
           precioVenta: 120000,
-          costoUnitario: 55000,
         ),
         LineaVendida(
           productoId: 'agua',
@@ -103,7 +100,6 @@ void main() {
           categoria: 'Agua',
           unidades: 0,
           precioVenta: 5000,
-          costoUnitario: 1000,
         ),
       ],
       compras: const [
