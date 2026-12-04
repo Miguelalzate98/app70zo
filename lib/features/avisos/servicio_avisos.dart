@@ -48,7 +48,11 @@ const _maxAvisosDeuda = 20;
 
 /// Preferencias de los avisos de este celular.
 class PreferenciasAvisos {
-  const PreferenciasAvisos({required this.activos, required this.dias});
+  const PreferenciasAvisos({
+    required this.activos,
+    required this.dias,
+    this.stock = true,
+  });
 
   /// Por defecto: activos todos los días.
   static const porDefecto = PreferenciasAvisos(
@@ -62,21 +66,29 @@ class PreferenciasAvisos {
   /// avisa de las noches de esos días.
   final Set<int> dias;
 
-  PreferenciasAvisos copiar({bool? activos, Set<int>? dias}) =>
+  /// Avisar en este equipo cuando un producto llega al mínimo. Se guarda
+  /// solo en este equipo: se puede dejar prendido en el celular del dueño
+  /// y apagado en los demás.
+  final bool stock;
+
+  PreferenciasAvisos copiar({bool? activos, Set<int>? dias, bool? stock}) =>
       PreferenciasAvisos(
         activos: activos ?? this.activos,
         dias: dias ?? this.dias,
+        stock: stock ?? this.stock,
       );
 
   Map<String, Object> aJson() => {
         'activos': activos,
         'dias': (dias.toList()..sort()),
+        'stock': stock,
       };
 
   static PreferenciasAvisos desdeJson(Map<String, dynamic> json) {
     final dias = json['dias'];
     return PreferenciasAvisos(
       activos: json['activos'] != false,
+      stock: json['stock'] != false,
       dias: dias is List
           ? {for (final d in dias) if (d is int && d >= 1 && d <= 7) d}
           : porDefecto.dias,
@@ -479,7 +491,7 @@ class ServicioAvisos {
     if (yaAvisados == null || resultado.nuevos.isEmpty) return;
 
     final preferencias = await leerPreferencias();
-    if (!preferencias.activos) return;
+    if (!preferencias.activos || !preferencias.stock) return;
     await _iniciar();
     final aviso = textoAvisoStock(resultado.nuevos);
     await _plugin.show(
@@ -741,6 +753,17 @@ class SeccionAvisos extends ConsumerWidget {
               style: tema.textTheme.bodySmall
                   ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
             ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.inventory_2_outlined),
+            title: const Text('Avisar cuando un producto llega al mínimo'),
+            subtitle: const Text(
+              'Solo en este equipo. Apágalo en los celulares que no son '
+              'del dueño.',
+            ),
+            value: preferencias.stock,
+            onChanged: (stock) =>
+                _guardar(context, ref, preferencias.copiar(stock: stock)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
