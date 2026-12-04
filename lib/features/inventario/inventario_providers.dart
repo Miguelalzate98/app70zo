@@ -36,11 +36,12 @@ final productosConStockProvider =
   return ref.watch(productosRepositoryProvider).observarConStock();
 });
 
-final movimientosProductoProvider =
-    StreamProvider.family<List<MovimientoConUsuario>, String>(
-  (ref, productoId) {
+/// Últimos movimientos de un producto ([limite] = cuántos traer).
+final movimientosProductoProvider = StreamProvider.family<
+    List<MovimientoConUsuario>, ({String productoId, int limite})>(
+  (ref, p) {
     return ref
         .watch(inventarioRepositoryProvider)
-        .observarDeProducto(productoId);
+        .observarDeProducto(p.productoId, limite: p.limite);
   },
 );
