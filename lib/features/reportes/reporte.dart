@@ -70,7 +70,6 @@ class LineaVendida {
     required this.categoria,
     required this.unidades,
     required this.precioVenta,
-    required this.costoUnitario,
   });
 
   final String productoId;
@@ -78,7 +77,6 @@ class LineaVendida {
   final String categoria;
   final int unidades;
   final int precioVenta;
-  final int costoUnitario;
 }
 
 class CompraCruda {
