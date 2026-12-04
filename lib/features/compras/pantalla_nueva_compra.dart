@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/database/database.dart';
 import '../../core/errores.dart';
+import '../../core/theme/tema.dart';
 import '../../core/utils/formato.dart';
 import '../../core/widgets/campos.dart';
 import '../../core/widgets/guardado.dart';
@@ -139,6 +140,10 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
   bool _guardando = false;
   FormaPago _forma = FormaPago.contado;
 
+  /// Lo que se pidió (id del producto -> unidades), cuando la compra viene
+  /// de "Qué pedir". Sirve para comparar con lo que llegó.
+  final _pedido = <String, ({String nombre, int unidades})>{};
+
   bool get _esCompra => widget.tipo == TipoCompra.compra;
 
   @override
@@ -148,6 +153,10 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
     if (inicial == null) return;
     _proveedorId = inicial.proveedorId;
     for (final (item, unidades) in inicial.lineas) {
+      _pedido[item.producto.id] = (
+        nombre: item.producto.nombre,
+        unidades: unidades,
+      );
       final porCaja = item.producto.unidadesPorCaja;
       final porCajas = porCaja > 1;
       _lineas.add(
@@ -244,16 +253,52 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
     FormaPago.abono => leerEntero(_abono.text) ?? 0,
   };
 
+  /// Diferencias entre lo pedido y lo que llegó ("Aguardiente: llegaron 2
+  /// menos"). Vacía si la compra no viene de un pedido o llegó todo.
+  List<String> _diferenciasConPedido() {
+    if (_pedido.isEmpty) return const [];
+    final llegaron = <String, int>{
+      for (final l in _lineas) l.item.producto.id: l.unidades,
+    };
+    final textos = <String>[];
+    for (final entrada in _pedido.entries) {
+      final pedido = entrada.value;
+      final llego = llegaron[entrada.key] ?? 0;
+      if (llego == pedido.unidades) continue;
+      textos.add(
+        llego == 0
+            ? '${pedido.nombre}: no llegó (se pidieron ${pedido.unidades})'
+            : llego < pedido.unidades
+                ? '${pedido.nombre}: llegaron ${pedido.unidades - llego} '
+                    'menos (${pedido.unidades} pedidas)'
+                : '${pedido.nombre}: llegaron ${llego - pedido.unidades} '
+                    'más (${pedido.unidades} pedidas)',
+      );
+    }
+    for (final l in _lineas) {
+      if (!_pedido.containsKey(l.item.producto.id)) {
+        textos.add('${l.item.producto.nombre}: no estaba en el pedido');
+      }
+    }
+    return textos;
+  }
+
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     final mensajero = ScaffoldMessenger.of(context);
+    // Lo que no coincidió con el pedido queda anotado en la compra.
+    final diferencias = _diferenciasConPedido();
+    final nota = [
+      if (_nota.text.trim().isNotEmpty) _nota.text.trim(),
+      if (diferencias.isNotEmpty) 'Frente al pedido: ${diferencias.join('; ')}',
+    ].join('\n');
     try {
       await ref.read(comprasRepositoryProvider).registrar(
         tipo: widget.tipo,
         proveedorId: _proveedorId,
         lineas: [for (final l in _lineas) l.aLineaNueva()],
         numeroFactura: _factura.text,
-        nota: _nota.text,
+        nota: nota,
         pagado: _esCompra ? _pagado : 0,
       );
       HapticFeedback.mediumImpact();
@@ -424,6 +469,8 @@ class _PantallaNuevaCompraState extends ConsumerState<PantallaNuevaCompra> {
                 onCambio: (nueva) => setState(() => _lineas[i] = nueva),
                 onQuitar: () => _quitarLinea(i),
               ),
+            if (_pedido.isNotEmpty)
+              _FrenteAlPedido(diferencias: _diferenciasConPedido()),
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
               onPressed:
@@ -928,6 +975,69 @@ class _TarjetaLineaState extends State<_TarjetaLinea> {
 }
 
 /// − número + (tocar el número deja escribirlo).
+/// Compara lo que llegó con lo que se pidió en "Qué pedir".
+class _FrenteAlPedido extends StatelessWidget {
+  const _FrenteAlPedido({required this.diferencias});
+
+  final List<String> diferencias;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cuadra = diferencias.isEmpty;
+    final color = cuadra ? Colores70zo.verde : Colores70zo.naranja;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Radios70zo.pequeno),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            cuadra ? Icons.check_circle_rounded : Icons.compare_arrows_rounded,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  cuadra
+                      ? 'Llegó lo mismo que pediste'
+                      : 'No coincide con lo que pediste',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                ),
+                for (final texto in diferencias)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(texto, style: tema.textTheme.bodySmall),
+                  ),
+                if (!cuadra)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Corrige las cantidades a lo que llegó. La diferencia '
+                      'queda anotada en la compra.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Paso extends StatelessWidget {
   const _Paso({
     required this.etiqueta,
