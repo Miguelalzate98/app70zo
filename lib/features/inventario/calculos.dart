@@ -38,12 +38,6 @@ String describirUnidades(int unidades, int unidadesPorCaja) {
   return sueltas == 0 ? textoCajas : '$textoCajas + $sueltas und';
 }
 
-/// Margen sobre el precio de venta (0.4 = 40 %). null si no hay precio.
-double? margen({required int costo, required int precio}) {
-  if (precio <= 0) return null;
-  return (precio - costo) / precio;
-}
-
 /// "40 %"
 String formatoPorcentaje(double valor) => '${(valor * 100).round()} %';
 
