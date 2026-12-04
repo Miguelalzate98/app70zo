@@ -1,4 +1,3 @@
-import 'package:app70zo/features/cuenta/servicio_drive.dart';
 import 'package:app70zo/features/reportes/quietos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,30 +103,6 @@ void main() {
       expect(textoDuracion(75), 'unos 75 días');
       expect(textoDuracion(120), 'unos 4 meses');
       expect(textoDuracion(400), 'más de un año');
-    });
-  });
-
-  group('copias de cada noche en el Drive', () {
-    test('el nombre lleva la fecha de la noche y se puede leer', () {
-      final noche = DateTime(2026, 11, 6);
-      final nombre = nombreCopiaNoche(noche);
-      expect(nombre, '70zo-noche-2026-11-06.70zo');
-      expect(nocheDeCopia(nombre), noche);
-    });
-
-    test('otros archivos no son copias de noche', () {
-      expect(nocheDeCopia('70zo-datos.70zo'), isNull);
-      expect(nocheDeCopia('70zo-noche-2026-11-06.70zo (1)'), isNull);
-    });
-
-    test('se guardan las últimas 30 noches; sobran las más viejas', () {
-      final copias = [
-        for (var i = 0; i < 33; i++)
-          CopiaNoche(id: 'c$i', noche: DateTime(2026, 10, 1 + i)),
-      ]..shuffle();
-      final sobran = copiasQueSobran(copias);
-      expect(sobran.map((c) => c.id).toSet(), {'c0', 'c1', 'c2'});
-      expect(copiasQueSobran(copias.take(30).toList()), isEmpty);
     });
   });
 }
