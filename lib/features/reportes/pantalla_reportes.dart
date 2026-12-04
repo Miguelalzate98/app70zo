@@ -329,7 +329,6 @@ class _Contenido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = reporte.resumen;
     final productos = todosLosProductos
         ? reporte.productos
         : reporte.productos.take(10).toList();
