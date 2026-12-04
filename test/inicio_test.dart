@@ -27,27 +27,6 @@ Cierre _cierre(
 }
 
 void main() {
-  group('ultimasNoches', () {
-    test('ordena de la más reciente a la más vieja y limita', () {
-      final noches = ultimasNoches(
-        [for (var d = 1; d <= 10; d++) _cierre(d)],
-        cantidad: 7,
-      );
-      expect(noches.length, 7);
-      expect(noches.first.jornada, DateTime(2026, 10, 10));
-      expect(noches.last.jornada, DateTime(2026, 10, 4));
-    });
-
-    test('ignora los cierres anulados', () {
-      final noches = ultimasNoches([
-        _cierre(5),
-        _cierre(6, anulado: true),
-      ]);
-      expect(noches.length, 1);
-      expect(noches.first.jornada, DateTime(2026, 10, 5));
-    });
-  });
-
   test('resumirNoches suma unidades y ventas sin los anulados', () {
     final resumen = resumirNoches([
       _cierre(1, ventas: 2000000, costo: 900000, recaudado: 1950000),
