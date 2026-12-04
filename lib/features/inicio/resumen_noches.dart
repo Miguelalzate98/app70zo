@@ -15,13 +15,6 @@ class ResumenNoches {
   int get promedioVentas => noches == 0 ? 0 : (ventas / noches).round();
 }
 
-/// Los cierres vigentes más recientes, de la noche más nueva a la más vieja.
-List<Cierre> ultimasNoches(Iterable<Cierre> cierres, {int cantidad = 7}) {
-  final vigentes = cierres.where((c) => !c.anulado).toList()
-    ..sort((a, b) => b.jornada.compareTo(a.jornada));
-  return vigentes.take(cantidad).toList();
-}
-
 ResumenNoches resumirNoches(Iterable<Cierre> cierres) {
   var noches = 0;
   var unidades = 0;
