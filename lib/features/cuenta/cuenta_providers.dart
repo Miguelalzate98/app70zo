@@ -14,7 +14,6 @@ import '../../core/database/ids.dart';
 import '../../core/logo_app.dart';
 import '../../core/plataforma/almacen_texto.dart';
 import '../../core/providers.dart';
-import '../../core/utils/jornada.dart';
 import '../acceso/acceso_providers.dart';
 import '../acceso/rol.dart';
 import '../ajustes/ajustes_en_equipo.dart';
@@ -769,12 +768,6 @@ class NubeNotifier extends Notifier<EstadoNube> {
   bool _otraVez = false;
   bool _revisando = false;
 
-  /// Copia de la noche en curso en el Drive (para no buscarla cada vez).
-  String? _idCopiaNoche;
-  DateTime? _nocheDeLaCopia;
-  bool _copiasLimpias = false;
-  Future<void> _colaCopias = Future.value();
-
   /// Turno (mañana o tarde) cuya copia automática ya está en el Drive.
   DateTime? _turnoListo;
   bool _haciendoCopiaTurno = false;
@@ -1046,7 +1039,6 @@ class NubeNotifier extends Notifier<EstadoNube> {
       );
       state = EstadoNube(ultimaSubida: ahora, pendiente: otraVez);
       if (otraVez) _programar();
-      _guardarCopiaDeLaNoche(bytes);
       unawaited(copiaDelTurnoSiToca());
     } on SinPermisoDrive {
       state = state.copiar(
@@ -1076,38 +1068,6 @@ class NubeNotifier extends Notifier<EstadoNube> {
   /// colgada: si Google no responde en 3 minutos se deja para la próxima.
   Future<T> _conLimite<T>(Future<T> trabajo, {required bool pedir}) =>
       pedir ? trabajo : trabajo.timeout(const Duration(minutes: 3));
-
-  /// Además del archivo principal, guarda en el Drive cómo van quedando
-  /// los datos de esta noche ("70zo-noche-2026-11-06.70zo"). Así se puede
-  /// volver a cualquiera de las últimas 30 noches. Si falla, no pasa nada:
-  /// se intenta en la próxima subida.
-  void _guardarCopiaDeLaNoche(List<int> bytes) {
-    _colaCopias = _colaCopias.then((_) async {
-      try {
-        final db = ref.read(baseDatosProvider);
-        final configuracion = await (db.select(db.configuraciones)
-              ..where((t) => t.id.equals(idConfiguracion)))
-            .getSingleOrNull();
-        final noche = fechaDeJornada(
-          DateTime.now(),
-          horaCorte: configuracion?.horaCorteJornada ?? 16,
-        );
-        if (_nocheDeLaCopia != noche) {
-          _nocheDeLaCopia = noche;
-          _idCopiaNoche = null;
-        }
-        final drive = ref.read(servicioDriveProvider);
-        _idCopiaNoche =
-            await drive.guardarCopiaNoche(bytes, noche, id: _idCopiaNoche);
-        if (!_copiasLimpias) {
-          _copiasLimpias = true;
-          await drive.limpiarCopiasDeNoches();
-        }
-      } catch (_) {
-        _idCopiaNoche = null;
-      }
-    });
-  }
 
   /// Reemplaza los datos de este dispositivo por los que hay en el Drive.
   Future<bool> traer() async {
@@ -1184,14 +1144,4 @@ final respaldosDriveProvider =
   final cuenta = await ref.watch(cuentaProvider.future);
   if (cuenta == null) return const [];
   return ref.read(servicioDriveProvider).respaldos();
-});
-
-/// Copias de las últimas noches guardadas en el Drive, la más nueva
-/// primero. Vacía si no se ha entrado con Google. Se recarga con
-/// ref.invalidate.
-final copiasNochesProvider =
-    FutureProvider.autoDispose<List<CopiaNoche>>((ref) async {
-  final cuenta = await ref.watch(cuentaProvider.future);
-  if (cuenta == null) return const [];
-  return ref.read(servicioDriveProvider).copiasDeNoches();
 });
